@@ -13,8 +13,7 @@ static int g_scr_ready = 0;
 static int g_iop_inited = 0;
 static char g_pad_buf[2][256] __attribute__((aligned(64)));
 static int g_pad_port_open[2] = {0, 0};
-static int g_pad_ds_configured[2] = {0, 0};
-static int g_pad_act_ready[2] = {0, 0};
+static int g_pad_step[2] = {0, 0};
 
 void hal_pad_scr_init(void)
 {
@@ -71,63 +70,63 @@ void hal_link_print(const char *s, int len)
 }
 
 void hal_pad_poll(int port, int rumble, int *out_state, int *out_mode,
-                  int *out_btns, int *out_lx, int *out_ly, int *out_rx, int *out_ry)
+    int *out_btns, int *out_lx, int *out_ly, int *out_rx, int *out_ry)
 {
-    struct padButtonStatus status;
-    hal_pad_scr_init();
-
-    if (port < 0 || port > 1)
-        return;
-
-    if (!g_pad_port_open[port]) {
-        if (padPortOpen(port, 0, g_pad_buf[port]) != 0)
-            g_pad_port_open[port] = 1;
+  struct padButtonStatus status;
+  hal_pad_scr_init();
+  if (port < 0 || port > 1)
+    return;
+  if (!g_pad_port_open[port]) {
+    if (padPortOpen(port, 0, g_pad_buf[port]) != 0)
+      g_pad_port_open[port] = 1;
+  }
+  int st = padGetState(port, 0);
+  int mode = 0, btns = 0, lx = 128, ly = 128, rx = 128, ry = 128;
+  if (st == PAD_STATE_DISCONN) {
+    g_pad_step[port] = 0;
+  } else if (st == PAD_STATE_STABLE || st == PAD_STATE_FINDCTP1) {
+    if (g_pad_step[port] == 0 && st == PAD_STATE_STABLE) {
+      int modes = padInfoMode(port, 0, PAD_MODETABLE, -1);
+      for (int i = 0; i < modes; ++i) {
+        if (padInfoMode(port, 0, PAD_MODETABLE, i) == PAD_TYPE_DUALSHOCK) {
+          padSetMainMode(port, 0, PAD_MMODE_DUALSHOCK, PAD_MMODE_UNLOCK);
+          break;
+        }
+      }
+      g_pad_step[port] = 1;
+    } else if (g_pad_step[port] == 1 && st == PAD_STATE_STABLE) {
+      if (padInfoAct(port, 0, -1, 0) > 0) {
+        static char align[6] = {0, 1, (char)0xff, (char)0xff, (char)0xff, (char)0xff};
+        padSetActAlign(port, 0, align);
+      }
+      g_pad_step[port] = 2;
+    } else if (g_pad_step[port] == 2 && st == PAD_STATE_STABLE) {
+      g_pad_step[port] = 3;
     }
-
-    int st = padGetState(port, 0);
-    int mode = 0, btns = 0, lx = 128, ly = 128, rx = 128, ry = 128;
-
-    if (st == PAD_STATE_DISCONN) {
-        g_pad_ds_configured[port] = 0;
-        g_pad_act_ready[port] = 0;
-    } else if (st == PAD_STATE_STABLE || st == PAD_STATE_FINDCTP1) {
-        if (!g_pad_ds_configured[port]) {
-            int modes = padInfoMode(port, 0, PAD_MODETABLE, -1);
-            for (int i = 0; i < modes; ++i) {
-                if (padInfoMode(port, 0, PAD_MODETABLE, i) == PAD_TYPE_DUALSHOCK) {
-                    padSetMainMode(port, 0, PAD_MMODE_DUALSHOCK, PAD_MMODE_UNLOCK);
-                    break;
-                }
-            }
-            if (padInfoAct(port, 0, -1, 0) > 0) {
-                static const char align[6] = {0, 1, (char)0xff, (char)0xff, (char)0xff, (char)0xff};
-                padSetActAlign(port, 0, align);
-                g_pad_act_ready[port] = 1;
-            }
-            g_pad_ds_configured[port] = 1;
-        }
-        if (g_pad_act_ready[port] && padGetState(port, 0) == PAD_STATE_STABLE) {
-            char act[6] = {rumble ? 1 : 0, (char)(rumble ? 160 : 0), 0, 0, 0, 0};
-            padSetActDirect(port, 0, act);
-        }
-        mode = padInfoMode(port, 0, PAD_MODECURID, 0);
-        if (padRead(port, 0, &status) != 0 && status.ok == 0) {
-            btns = (int)(0xffffu ^ status.btns);
-            lx = (int)status.ljoy_h;
-            ly = (int)status.ljoy_v;
-            rx = (int)status.rjoy_h;
-            ry = (int)status.rjoy_v;
-        }
+    if (g_pad_step[port] == 3 && st == PAD_STATE_STABLE) {
+      static char act[6] = {0, 0, 0, 0, 0, 0};
+      act[0] = rumble ? 1 : 0;
+      act[1] = (char)(rumble ? 255 : 0);
+      padSetActDirect(port, 0, act);
     }
-
-    *out_state = st;
-    *out_mode = mode;
-    *out_btns = btns;
-    *out_lx = lx;
-    *out_ly = ly;
-    *out_rx = rx;
-    *out_ry = ry;
+    mode = padInfoMode(port, 0, PAD_MODECURID, 0);
+    if (padRead(port, 0, &status) != 0 && status.ok == 0) {
+      btns = (int)(0xffffu ^ status.btns);
+      lx = (int)status.ljoy_h;
+      ly = (int)status.ljoy_v;
+      rx = (int)status.rjoy_h;
+      ry = (int)status.rjoy_v;
+    }
+  }
+  *out_state = st;
+  *out_mode = mode;
+  *out_btns = btns;
+  *out_lx = lx;
+  *out_ly = ly;
+  *out_rx = rx;
+  *out_ry = ry;
 }
+
 
 int hal_mc_probe(int port, int *out_type, int *out_free, int *out_entries,
                  char *first_name, int max_name)
