@@ -1,0 +1,218 @@
+# Rationale:
+# Support an opt-in hybrid IEEE runtime layer on targets such as Sony PS2 EE
+# (mips64r5900el-ps2-elf) where hardware REAL(4) lacks IEEE NaN/Inf/subnormals
+# while soft-fp REAL(8) (libgcc binary64) implements IEEE-754 representation,
+# arithmetic, Inf/NaN propagation, and comparisons cleanly.
+# When built with -DLIBGFOR_HYBRID_NONIEEE_R4=1:
+# - IEEE_SELECTED_REAL_KIND promotes REAL(4) selections to REAL(8).
+# - IEEE_SUPPORT_{DATATYPE,DENORMAL,SUBNORMAL,DIVIDE,INF,NAN,SQRT}(x) report
+#   .false. for REAL(4)/no-arg and .true. for REAL(8); IEEE_SUPPORT_STANDARD
+#   reports .false. for both kinds; IEEE_SUPPORT_IO remains .true.
+# - ieee_value_helper_4 avoids __builtin_inff/__builtin_nanf diagnostics and
+#   returns clean finite fallbacks if invoked directly.
+# Default libgfortran builds on PS2 still leave ieee_support='no' so default
+# invocations reject IEEE modules unless explicitly opted in.
+# Scope: portable preprocessor gate in libgfortran/ieee/ (#ifdef LIBGFOR_HYBRID_NONIEEE_R4).
+
+diff --git a/libgfortran/ieee/ieee_arithmetic.F90 b/libgfortran/ieee/ieee_arithmetic.F90
+index 0560f403a..78d861e3b 100644
+--- a/libgfortran/ieee/ieee_arithmetic.F90
++++ b/libgfortran/ieee/ieee_arithmetic.F90
+@@ -1108,6 +1108,18 @@ contains
+     ! SELECTED_REAL_KIND.
+ 
+     res = SELECTED_REAL_KIND (P, R, RADIX)
++#ifdef LIBGFOR_HYBRID_NONIEEE_R4
++    ! On hybrid non-IEEE targets such as MIPS R5900, REAL(kind=4) lacks IEEE
++    ! NaN/Inf/subnormals while REAL(kind=8) uses IEEE-754 soft-fp, so promote
++    ! REAL(4) IEEE kind selections to REAL(8).
++    if (res == 4) then
++      if (present(P)) then
++        res = SELECTED_REAL_KIND (max(15, P), R, RADIX)
++      else
++        res = SELECTED_REAL_KIND (15, R, RADIX)
++      end if
++    end if
++#endif
+ 
+   end function
+ 
+@@ -1410,9 +1422,19 @@ contains
+     res = VALUE                                       ; \
+   end function
+ 
++#ifdef LIBGFOR_HYBRID_NONIEEE_R4
++# define HYBRID_R4_SUPPORT .false.
++# define HYBRID_NOARG_SUPPORT .false.
++# define HYBRID_STD_SUPPORT .false.
++#else
++# define HYBRID_R4_SUPPORT .true.
++# define HYBRID_NOARG_SUPPORT .true.
++# define HYBRID_STD_SUPPORT .true.
++#endif
++
+ ! IEEE_SUPPORT_DATATYPE
+ 
+-SUPPORTMACRO(IEEE_SUPPORT_DATATYPE,4,.true.)
++SUPPORTMACRO(IEEE_SUPPORT_DATATYPE,4,HYBRID_R4_SUPPORT)
+ SUPPORTMACRO(IEEE_SUPPORT_DATATYPE,8,.true.)
+ #ifdef HAVE_GFC_REAL_10
+ SUPPORTMACRO(IEEE_SUPPORT_DATATYPE,10,.true.)
+@@ -1420,11 +1442,11 @@ SUPPORTMACRO(IEEE_SUPPORT_DATATYPE,10,.true.)
+ #ifdef HAVE_GFC_REAL_16
+ SUPPORTMACRO(IEEE_SUPPORT_DATATYPE,16,.true.)
+ #endif
+-SUPPORTMACRO_NOARG(IEEE_SUPPORT_DATATYPE,.true.)
++SUPPORTMACRO_NOARG(IEEE_SUPPORT_DATATYPE,HYBRID_NOARG_SUPPORT)
+ 
+ ! IEEE_SUPPORT_DENORMAL and IEEE_SUPPORT_SUBNORMAL
+ 
+-SUPPORTMACRO(IEEE_SUPPORT_DENORMAL,4,.true.)
++SUPPORTMACRO(IEEE_SUPPORT_DENORMAL,4,HYBRID_R4_SUPPORT)
+ SUPPORTMACRO(IEEE_SUPPORT_DENORMAL,8,.true.)
+ #ifdef HAVE_GFC_REAL_10
+ SUPPORTMACRO(IEEE_SUPPORT_DENORMAL,10,.true.)
+@@ -1432,9 +1454,9 @@ SUPPORTMACRO(IEEE_SUPPORT_DENORMAL,10,.true.)
+ #ifdef HAVE_GFC_REAL_16
+ SUPPORTMACRO(IEEE_SUPPORT_DENORMAL,16,.true.)
+ #endif
+-SUPPORTMACRO_NOARG(IEEE_SUPPORT_DENORMAL,.true.)
++SUPPORTMACRO_NOARG(IEEE_SUPPORT_DENORMAL,HYBRID_NOARG_SUPPORT)
+ 
+-SUPPORTMACRO(IEEE_SUPPORT_SUBNORMAL,4,.true.)
++SUPPORTMACRO(IEEE_SUPPORT_SUBNORMAL,4,HYBRID_R4_SUPPORT)
+ SUPPORTMACRO(IEEE_SUPPORT_SUBNORMAL,8,.true.)
+ #ifdef HAVE_GFC_REAL_10
+ SUPPORTMACRO(IEEE_SUPPORT_SUBNORMAL,10,.true.)
+@@ -1442,11 +1464,11 @@ SUPPORTMACRO(IEEE_SUPPORT_SUBNORMAL,10,.true.)
+ #ifdef HAVE_GFC_REAL_16
+ SUPPORTMACRO(IEEE_SUPPORT_SUBNORMAL,16,.true.)
+ #endif
+-SUPPORTMACRO_NOARG(IEEE_SUPPORT_SUBNORMAL,.true.)
++SUPPORTMACRO_NOARG(IEEE_SUPPORT_SUBNORMAL,HYBRID_NOARG_SUPPORT)
+ 
+ ! IEEE_SUPPORT_DIVIDE
+ 
+-SUPPORTMACRO(IEEE_SUPPORT_DIVIDE,4,.true.)
++SUPPORTMACRO(IEEE_SUPPORT_DIVIDE,4,HYBRID_R4_SUPPORT)
+ SUPPORTMACRO(IEEE_SUPPORT_DIVIDE,8,.true.)
+ #ifdef HAVE_GFC_REAL_10
+ SUPPORTMACRO(IEEE_SUPPORT_DIVIDE,10,.true.)
+@@ -1454,11 +1476,11 @@ SUPPORTMACRO(IEEE_SUPPORT_DIVIDE,10,.true.)
+ #ifdef HAVE_GFC_REAL_16
+ SUPPORTMACRO(IEEE_SUPPORT_DIVIDE,16,.true.)
+ #endif
+-SUPPORTMACRO_NOARG(IEEE_SUPPORT_DIVIDE,.true.)
++SUPPORTMACRO_NOARG(IEEE_SUPPORT_DIVIDE,HYBRID_NOARG_SUPPORT)
+ 
+ ! IEEE_SUPPORT_INF
+ 
+-SUPPORTMACRO(IEEE_SUPPORT_INF,4,.true.)
++SUPPORTMACRO(IEEE_SUPPORT_INF,4,HYBRID_R4_SUPPORT)
+ SUPPORTMACRO(IEEE_SUPPORT_INF,8,.true.)
+ #ifdef HAVE_GFC_REAL_10
+ SUPPORTMACRO(IEEE_SUPPORT_INF,10,.true.)
+@@ -1466,7 +1488,7 @@ SUPPORTMACRO(IEEE_SUPPORT_INF,10,.true.)
+ #ifdef HAVE_GFC_REAL_16
+ SUPPORTMACRO(IEEE_SUPPORT_INF,16,.true.)
+ #endif
+-SUPPORTMACRO_NOARG(IEEE_SUPPORT_INF,.true.)
++SUPPORTMACRO_NOARG(IEEE_SUPPORT_INF,HYBRID_NOARG_SUPPORT)
+ 
+ ! IEEE_SUPPORT_IO
+ 
+@@ -1482,7 +1504,7 @@ SUPPORTMACRO_NOARG(IEEE_SUPPORT_IO,.true.)
+ 
+ ! IEEE_SUPPORT_NAN
+ 
+-SUPPORTMACRO(IEEE_SUPPORT_NAN,4,.true.)
++SUPPORTMACRO(IEEE_SUPPORT_NAN,4,HYBRID_R4_SUPPORT)
+ SUPPORTMACRO(IEEE_SUPPORT_NAN,8,.true.)
+ #ifdef HAVE_GFC_REAL_10
+ SUPPORTMACRO(IEEE_SUPPORT_NAN,10,.true.)
+@@ -1490,11 +1512,11 @@ SUPPORTMACRO(IEEE_SUPPORT_NAN,10,.true.)
+ #ifdef HAVE_GFC_REAL_16
+ SUPPORTMACRO(IEEE_SUPPORT_NAN,16,.true.)
+ #endif
+-SUPPORTMACRO_NOARG(IEEE_SUPPORT_NAN,.true.)
++SUPPORTMACRO_NOARG(IEEE_SUPPORT_NAN,HYBRID_NOARG_SUPPORT)
+ 
+ ! IEEE_SUPPORT_SQRT
+ 
+-SUPPORTMACRO(IEEE_SUPPORT_SQRT,4,.true.)
++SUPPORTMACRO(IEEE_SUPPORT_SQRT,4,HYBRID_R4_SUPPORT)
+ SUPPORTMACRO(IEEE_SUPPORT_SQRT,8,.true.)
+ #ifdef HAVE_GFC_REAL_10
+ SUPPORTMACRO(IEEE_SUPPORT_SQRT,10,.true.)
+@@ -1502,18 +1524,18 @@ SUPPORTMACRO(IEEE_SUPPORT_SQRT,10,.true.)
+ #ifdef HAVE_GFC_REAL_16
+ SUPPORTMACRO(IEEE_SUPPORT_SQRT,16,.true.)
+ #endif
+-SUPPORTMACRO_NOARG(IEEE_SUPPORT_SQRT,.true.)
++SUPPORTMACRO_NOARG(IEEE_SUPPORT_SQRT,HYBRID_NOARG_SUPPORT)
+ 
+ ! IEEE_SUPPORT_STANDARD
+ 
+-SUPPORTMACRO(IEEE_SUPPORT_STANDARD,4,.true.)
+-SUPPORTMACRO(IEEE_SUPPORT_STANDARD,8,.true.)
++SUPPORTMACRO(IEEE_SUPPORT_STANDARD,4,HYBRID_R4_SUPPORT)
++SUPPORTMACRO(IEEE_SUPPORT_STANDARD,8,HYBRID_STD_SUPPORT)
+ #ifdef HAVE_GFC_REAL_10
+-SUPPORTMACRO(IEEE_SUPPORT_STANDARD,10,.true.)
++SUPPORTMACRO(IEEE_SUPPORT_STANDARD,10,HYBRID_STD_SUPPORT)
+ #endif
+ #ifdef HAVE_GFC_REAL_16
+-SUPPORTMACRO(IEEE_SUPPORT_STANDARD,16,.true.)
++SUPPORTMACRO(IEEE_SUPPORT_STANDARD,16,HYBRID_STD_SUPPORT)
+ #endif
+-SUPPORTMACRO_NOARG(IEEE_SUPPORT_STANDARD,.true.)
++SUPPORTMACRO_NOARG(IEEE_SUPPORT_STANDARD,HYBRID_NOARG_SUPPORT)
+ 
+ end module IEEE_ARITHMETIC
+diff --git a/libgfortran/ieee/ieee_helper.c b/libgfortran/ieee/ieee_helper.c
+index 619242871..e37d606a3 100644
+--- a/libgfortran/ieee/ieee_helper.c
++++ b/libgfortran/ieee/ieee_helper.c
+@@ -146,7 +146,42 @@ internal_proto(ieee_value_helper_16);
+   }
+ 
+ 
++#ifdef LIBGFOR_HYBRID_NONIEEE_R4
++/* On hybrid targets where REAL(kind=4) lacks IEEE Inf/NaN/subnormals (such as
++   MIPS R5900), avoid __builtin_inff/__builtin_nanf diagnostics and return
++   clean finite fallbacks if ieee_value_helper_4 is invoked directly.  */
++GFC_REAL_4
++ieee_value_helper_4 (int type)
++{
++  switch (type)
++  {
++    case IEEE_NEGATIVE_INF:
++      return -__FLT_MAX__;
++
++    case IEEE_NEGATIVE_NORMAL:
++      return -42;
++
++    case IEEE_NEGATIVE_DENORMAL:
++    case IEEE_NEGATIVE_ZERO:
++      return -(GFC_REAL_4) 0;
++
++    case IEEE_POSITIVE_NORMAL:
++      return 42;
++
++    case IEEE_POSITIVE_INF:
++      return __FLT_MAX__;
++
++    case IEEE_SIGNALING_NAN:
++    case IEEE_QUIET_NAN:
++    case IEEE_POSITIVE_ZERO:
++    case IEEE_POSITIVE_DENORMAL:
++    default:
++      return 0;
++  }
++}
++#else
+ VALUEMACRO(4, f)
++#endif
+ VALUEMACRO(8, )
+ 
+ #ifdef HAVE_GFC_REAL_10

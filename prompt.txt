@@ -1,0 +1,208 @@
+PROJECT: libgfortran-ps2 — a bare-metal port of GNU libgfortran for the Sony
+PlayStation 2 Emotion Engine (MIPS R5900), targeting ps2dev/ps2sdk.
+
+GOAL
+Make `mips64r5900el-ps2-elf-gfortran` produce bootable PS2 ELFs that run
+correctly, for a documented Fortran subset. Upstreamable patches, not forks.
+This is a runtime/library porting project. Do NOT write a VU1 backend.
+
+PRIORITIES (in this order when they conflict)
+1. Correctness of the supported subset on REAL hardware
+2. Reproducible build from clean checkout (one script, pinned versions)
+3. Small .text/.data footprint and zero hidden OS dependencies
+4. Breadth of Fortran features supported
+
+=== HARDWARE REALITY (treat as axioms, not bugs to fix) ===
+- EE R5900 FPU is NOT IEEE-754 compliant:
+  * Single precision only in hardware; DOUBLE PRECISION is software-emulated
+    and slow. REAL(8) must work but must be documented as slow.
+  * No NaN, no Inf, no denormals (flush-to-zero / clamping behavior).
+  * Rounding mode: toward zero only. No fesetround.
+  * Therefore: IEEE_ARITHMETIC, IEEE_EXCEPTIONS, IEEE_FEATURES must be
+    either absent or compile-time-rejected with a clear diagnostic.
+    DO NOT silently provide fake IEEE intrinsics that return wrong answers.
+- R5900 short-loop errata: build with the appropriate -mfix-r5900 /
+  nop-insertion workaround. Document which mechanism is used and verify
+  it applies to libgfortran's own hand-written assembly too.
+- 32 MB EE RAM total, shared with IOP. No MMU-backed virtual memory in the
+  homebrew model, no mmap, no fork, no signals, no threads, no filesystem
+  unless the user explicitly mounts one.
+- PCSX2's EE FPU/IOP emulation is NOT bit-accurate to hardware. Any test
+  involving float edge cases must be validated on real hardware, not only
+  PCSX2. Mark such tests HW-REQUIRED.
+
+=== SCOPE: THE SUPPORTED SUBSET (define, publish, enforce) ===
+TIER 1 — must work (this is the deliverable)
+- Fixed-form and free-form F90/95, modules, submodules where feasible
+- Explicit-shape and automatic arrays; allocatable arrays via a static-heap
+  allocator
+- Array arithmetic, array sections, MASKED ops (WHERE/FORALL)
+- Intrinsics: MATMUL, TRANSPOSE, DOT_PRODUCT, SUM, PRODUCT, MAXVAL, MINVAL,
+  MAXLOC, MINLOC, COUNT, ANY, ALL, RESHAPE, PACK, UNPACK, SPREAD, MERGE,
+  EOSHIFT, CSHIFT
+- Math intrinsics: SIN COS TAN ASIN ACOS ATAN ATAN2 EXP LOG LOG10 SQRT ABS
+  MOD MODULO SIGN MIN MAX FLOOR CEILING NINT REAL INT CMPLX AIMAG CONJG
+  (all routed to a PS2-aware implementation; see PERFORMANCE CONTRACT)
+- KIND handling: REAL(4) native, REAL(8) emulated, INTEGER 1/2/4/8,
+  LOGICAL, CHARACTER (ASCII)
+- iso_c_binding: C_PTR, C_FUNPTR, C_LOC, C_F_POINTER, C_F_PROCPOINTER,
+  C_SIZEOF, bind(C) procedures with value/explicit-shape args.
+  THIS IS CRITICAL — it is the entire hardware-access story. Test it hard.
+- STOP / ERROR STOP with numeric code propagated to the ELF exit path
+- Internal WRITE (string formatting) and internal READ
+- CPU_TIME and SYSTEM_CLOCK via EE T0/T1 counters
+- RANDOM_NUMBER / RANDOM_SEED via a self-contained PRNG (xoshiro or
+  similar), no /dev/urandom, no time()
+
+TIER 2 — stubbed, must fail loudly not silently
+- External file I/O (OPEN/READ/WRITE on units): return a runtime error
+  unless PS2_FORTRAN_ENABLE_HOSTFS is set at build time, in which case
+  route through ps2sdk host:/fio. Default: disabled.
+- Formatted external I/O: same gate. The formatted-I/O machinery is the
+  single biggest .text contributor; keep it out of the default build.
+- NAMELIST, derived-type I/O: excluded from default build
+- COMPLEX(8), REAL(16)/libquadmath: --disable-libquadmath, hard error
+- GET_ENVIRONMENT_VARIABLE, EXECUTE_COMMAND_LINE, GET_COMMAND: return
+  failure status, never crash
+- DATE_AND_TIME: return zeros + STATUS/=0, or RTC via ps2sdk if enabled
+- Coarrays, OpenMP, FINAL/allocatable components with deep recursion:
+  out of scope, diagnose at compile time where possible
+
+TIER 3 — explicitly unsupported, must produce a clear compile/link error
+- IEEE_* modules (see hardware reality)
+- Anything requiring signals, setjmp-based backtrace, dynamic linking,
+  threads, or a hosted OS
+
+=== ARCHITECTURE: THE GLUE LAYER ===
+Create libgfortran-ps2/ providing replacements for every OS-dependent
+symbol libgfortran references. Enumerate them exhaustively by building
+and iterating on undefined-symbol errors — do not guess the list.
+Expected categories (verify against actual link errors):
+
+MEMORY
+- malloc/calloc/realloc/free: newlib's malloc over a custom _sbrk backed
+  by a fixed-size static arena. Arena size configurable at link time
+  (default 4 MB, hard-capped, placed in .bss with a documented symbol).
+- _sbrk: bounds-checked; on exhaustion call the OOM hook, never return
+  a bogus pointer.
+- Provide a compile-time option PS2_FORTRAN_NO_HEAP that makes ALLOCATE
+  a hard error, for users who want a fully static binary.
+
+ERROR / TERMINATION
+- _gfortran_runtime_error, _gfortran_runtime_error_at,
+  _gfortran_os_error, _gfortran_os_error_at,
+  _gfortran_stop_numeric, _gfortran_stop_string,
+  _gfortran_abort, _gfortran_exit_*
+- Behavior: format message to a fixed static buffer (no malloc in the
+  error path — it may be the OOM path), emit via the output hook, then
+  either halt or return a nonzero code to the loader. NEVER recurse.
+
+OUTPUT
+- A single weak-linked hook:
+    void ps2_fortran_write(const char *buf, unsigned len);
+  default implementation: ps2sdk sio/printf (ps2link-visible).
+  Overridable by the user to draw text on the GS, or to no-op for
+  shipping builds.
+
+TIME
+- CPU_TIME / SYSTEM_CLOCK: EE T0/T1 COUNT registers with documented
+  overflow handling (T0 is 16-bit, T1 32-bit — handle wrap correctly,
+  this is a real bug source).
+- SYSTEM_CLOCK COUNT_RATE derived from the actual EE clock, not a guess.
+
+MISC
+- getenv, signal, raise, abort, isatty, lseek, fstat, close, read, write,
+  open, unlink, rename: newlib syscall stubs returning ENOSYS/EBADF as
+  appropriate. No silent success.
+- Backtrace: --disable-backtrace or a no-op returning empty.
+
+=== PERFORMANCE CONTRACT (Fortran's whole reason to exist) ===
+- Math intrinsics on REAL(4) must NOT naively call newlib's double-precision
+  libm. That is the classic porting mistake and it makes Fortran look slow
+  for the wrong reason.
+- Provide a ps2 math layer: single-precision implementations, with an
+  optional build flag to route hot intrinsics (SIN/COS/SQRT/norm) through
+  hand-written R5900 COP2 128-bit vector assembly.
+- Array intrinsics over contiguous REAL(4) arrays should hit the
+  vectorized path where the generated code allows it. If gfortran's
+  generated m4 code prevents this, document it and provide an
+  overridden implementation for at least MATMUL, DOT_PRODUCT and SUM.
+- BENCHMARK GATE: report cycles for MATMUL(64x64, REAL(4)),
+  DOT_PRODUCT(n=4096), SIN over n=4096, versus (a) naive newlib-libm
+  build and (b) an equivalent hand-written C baseline. Publish the table.
+  Fortran must not be more than 1.5x slower than the C baseline on
+  these; if it is, fix it or explain precisely why.
+
+=== BUILD SYSTEM ===
+- build-libgfortran-ps2.sh: pinned binutils/gcc/newlib/ps2sdk commits.
+- Solve and DOCUMENT the bootstrap ordering explicitly:
+    binutils -> gcc stage1 (C, no libs) -> newlib + ps2sdk headers/stubs
+    -> libgcc -> libgfortran-ps2 glue -> libgfortran -> gcc rebuild
+  Chicken-and-egg failures here are the main time sink; the script must
+  be idempotent and resumable per stage.
+- Required configure flags (verify, adjust, justify any deviation):
+    --target=mips64r5900el-ps2-elf --disable-multilib --disable-nls
+    --disable-shared --disable-libquadmath --disable-libssp
+    --disable-libgomp --disable-libstdcxx --disable-threads
+    --disable-backtrace --without-headers (stage1)
+    --enable-languages=c,fortran --with-newlib
+- PATCHES/: every patch as a standalone, reviewed, upstream-shaped diff
+  with a rationale header. No monolithic "ps2.patch".
+- Prefer configure-time feature detection over #ifdef __PS2__ scattered
+  through upstream files. Upstreamability is a stated priority.
+
+=== VERIFICATION (all three gates must pass) ===
+GATE 1 — BUILD
+  Clean checkout, documented Debian/Ubuntu host, one command, produces
+  mips64r5900el-ps2-elf-gfortran and a linkable libgfortran.a.
+  Run it twice; second run must be a no-op or cleanly incremental.
+
+GATE 2 — CORRECTNESS
+  A testsuite under tests/ with, per test: source, expected stdout,
+  expected exit code, and a HW-REQUIRED flag.
+  Minimum coverage:
+   * Every Tier 1 intrinsic, including edge shapes (zero-size, rank 7,
+     non-contiguous sections, negative strides)
+   * ALLOCATE/DEALLOCATE churn: 100k cycles, assert arena high-water
+     mark returns to baseline (leak gate)
+   * OOM path: force arena exhaustion, assert clean diagnostic, no crash
+   * iso_c_binding round-trip: Fortran array -> C_ptr -> C mutation ->
+     Fortran reads updated values; and C calls a bind(C) Fortran proc
+   * REAL(8) emulated ops vs. host-computed reference values, with
+     tolerances that reflect the R5900's non-IEEE behavior (state them)
+   * SYSTEM_CLOCK/T0 wrap handling
+   * STOP code propagation to ELF exit
+  Runner: build each test as an ELF, execute via ps2client/PS2Link on
+  real hardware AND via PCSX2, capture serial output, diff against
+  expected. Report a pass/fail matrix with a HW/EMU column and flag every
+  divergence — divergences are findings, not noise.
+  Also run a filtered subset of upstream gfortran.dg and record the
+  expected-failure list WITH a reason per failure (non-IEEE FPU, no
+  filesystem, etc.). An unexplained failure blocks the gate.
+
+GATE 3 — FOOTPRINT & NO-OS-DEPS
+  `nm -u` on a minimal Fortran hello-world ELF must resolve to ZERO
+  symbols outside libgfortran-ps2 + newlib + ps2sdk. Publish the list.
+  Report .text/.data/.bss for: (a) hello world, (b) Tier-1 intrinsic
+  showcase, (c) with formatted external I/O enabled. Default build
+  hello-world .text target: under 200 KB. Justify if exceeded.
+
+=== DELIVERABLES ===
+- build-libgfortran-ps2.sh + PATCHES/ + pinned versions
+- libgfortran-ps2/ glue layer source
+- ps2 math layer (+ optional COP2 assembly)
+- tests/ + runner + pass/fail matrix (HW vs PCSX2)
+- SUBSET.md: the authoritative supported/unsupported table, with the
+  R5900 non-IEEE caveats front and center
+- BENCHMARKS.md: the cycle table from the performance contract
+- PORTING-NOTES.md: every OS dependency found, how it was resolved,
+  and what a porter to another bare-metal MIPS target should reuse
+- UPSTREAM.md: which patches are intended for upstream GCC, which are
+  ps2dev-local, and why
+- examples/: a minimal Fortran PS2 program that calls a C HAL function
+  via iso_c_binding and draws one GS triangle — proving the boundary
+  works end to end
+
+DONE WHEN all three gates pass, the HW/EMU matrix has no unexplained
+divergence, and a third party can build and boot the example from a
+clean checkout using only the README.

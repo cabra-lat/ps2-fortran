@@ -1,0 +1,19 @@
+# Rationale:
+# Mark __libcglue_exit weak in ee/libcglue/src/init.c (matching its weak
+# declaration in ee/startup/src/crt0.c) so bare-metal language runtimes such
+# as libgfortran-ps2 can intercept main() return -> exit cleanly under ps2link
+# instead of invoking KExit(0) -> Sony OSDSYS browser.
+# Scope: upstreamable ps2sdk libcglue hook symmetry fix.
+
+diff --git a/ee/libcglue/src/init.c b/ee/libcglue/src/init.c
+index 71c293f..f6803ab 100644
+--- a/ee/libcglue/src/init.c
++++ b/ee/libcglue/src/init.c
+@@ -103,6 +103,7 @@ static void __libcglue_profile_cleanup(void)
+         __gprof_cleanup();
+ }
+ 
++__attribute__((weak))
+ void __libcglue_exit(int status)
+ {
+     if (exit_initialized)

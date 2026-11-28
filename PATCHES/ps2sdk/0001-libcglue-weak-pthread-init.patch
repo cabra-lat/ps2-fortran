@@ -1,0 +1,40 @@
+# Rationale:
+# Mark pthread_init and pthread_terminate weak in ee/libcglue/src/init.c so
+# --disable-threads toolchains can link plain C executables and configure target
+# libraries (libbacktrace, libgfortran) without requiring libpthreadglue.a.
+# Scope: upstreamable ps2sdk single-thread link safety.
+
+diff --git a/ee/libcglue/src/init.c b/ee/libcglue/src/init.c
+index 18ac0b9..71c293f 100644
+--- a/ee/libcglue/src/init.c
++++ b/ee/libcglue/src/init.c
+@@ -21,8 +21,8 @@ void __init_cwd(int argc, char ** argv);
+ void _libcglue_timezone_update();
+ void _libcglue_rtc_update();
+ void __fdman_init();
+-int pthread_init(void);
+-void pthread_terminate();
++int pthread_init(void) __attribute__((weak));
++void pthread_terminate(void) __attribute__((weak));
+ void __fdman_deinit();
+ void __locks_init();
+ void __locks_deinit();
+@@ -52,7 +52,7 @@ void __gprof_cleanup();
+ __attribute__((weak))
+ void __libpthreadglue_init()
+ {
+-    if (!pthread_init())
++    if (pthread_init && !pthread_init())
+         _exit(EXIT_FAILURE);
+ }
+ #else
+@@ -66,7 +66,8 @@ void __libpthreadglue_init();
+ __attribute__((weak))
+ void __libpthreadglue_deinit()
+ {
+-	pthread_terminate();
++	if (pthread_terminate)
++		pthread_terminate();
+ }
+ #else
+ void __libpthreadglue_deinit();

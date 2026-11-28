@@ -1,0 +1,1208 @@
+# Rationale:
+# Route bare-metal PS2 runtime primitives through clean configure-gated hooks
+# (HAVE_PS2_FORTRAN_HOOKS, LIBGFOR_BARE_METAL_ENV, LIBGFOR_NO_EXTERNAL_IO):
+# - Static-buffer, malloc-free, non-recursive error/stop/exit path via
+#   ps2_fortran_write() and ps2_fortran_halt().
+# - EE T0/T1 SYSTEM_CLOCK and CPU_TIME hooks; hardware entropy PRNG seeding.
+# - Tier 2 failure status (never crash) for GET_ENVIRONMENT_VARIABLE,
+#   GET_COMMAND, EXECUTE_COMMAND_LINE, and DATE_AND_TIME when hostfs/RTC is off.
+# - Gate external file/unit I/O behind PS2_FORTRAN_ENABLE_HOSTFS while keeping
+#   Tier 1 internal WRITE/READ fully functional and avoiding init_units() bloat.
+# - Optional weak hooks in matmul_r4 and sum_r4 overridden by libps2math.
+# Scope: upstreamable feature-gated hooks (no #ifdef __PS2__ scatter); generated
+# matmul_r4.c/sum_r4.c changes correspond to m4/matmul.m4 and m4/sum.m4.
+
+diff --git a/libgfortran/generated/matmul_r4.c b/libgfortran/generated/matmul_r4.c
+index 458ebc368..46b08c318 100644
+--- a/libgfortran/generated/matmul_r4.c
++++ b/libgfortran/generated/matmul_r4.c
+@@ -74,6 +74,13 @@ extern void matmul_r4 (gfc_array_r4 * const restrict retarray,
+ 	int blas_limit, blas_call gemm);
+ export_proto(matmul_r4);
+ 
++#ifdef HAVE_PS2_FORTRAN_HOOKS
++extern int ps2_matmul_r4_hook (gfc_array_r4 * const restrict retarray,
++			       gfc_array_r4 * const restrict a,
++			       gfc_array_r4 * const restrict b)
++  __attribute__((weak));
++#endif
++
+ /* Put exhaustive list of possible architectures here here, ORed together.  */
+ 
+ #if defined(HAVE_AVX) || defined(HAVE_AVX2) || defined(HAVE_AVX512F)
+@@ -238,6 +245,11 @@ matmul_r4_avx (gfc_array_r4 * const restrict retarray,
+   bbase = b->base_addr;
+   dest = retarray->base_addr;
+ 
++#ifdef HAVE_PS2_FORTRAN_HOOKS
++  if (ps2_matmul_r4_hook && ps2_matmul_r4_hook (retarray, a, b))
++    return;
++#endif
++
+   /* Now that everything is set up, we perform the multiplication
+      itself.  */
+ 
+@@ -807,6 +819,11 @@ matmul_r4_avx2 (gfc_array_r4 * const restrict retarray,
+   bbase = b->base_addr;
+   dest = retarray->base_addr;
+ 
++#ifdef HAVE_PS2_FORTRAN_HOOKS
++  if (ps2_matmul_r4_hook && ps2_matmul_r4_hook (retarray, a, b))
++    return;
++#endif
++
+   /* Now that everything is set up, we perform the multiplication
+      itself.  */
+ 
+@@ -1376,6 +1393,11 @@ matmul_r4_avx512f (gfc_array_r4 * const restrict retarray,
+   bbase = b->base_addr;
+   dest = retarray->base_addr;
+ 
++#ifdef HAVE_PS2_FORTRAN_HOOKS
++  if (ps2_matmul_r4_hook && ps2_matmul_r4_hook (retarray, a, b))
++    return;
++#endif
++
+   /* Now that everything is set up, we perform the multiplication
+      itself.  */
+ 
+@@ -1959,6 +1981,11 @@ matmul_r4_vanilla (gfc_array_r4 * const restrict retarray,
+   bbase = b->base_addr;
+   dest = retarray->base_addr;
+ 
++#ifdef HAVE_PS2_FORTRAN_HOOKS
++  if (ps2_matmul_r4_hook && ps2_matmul_r4_hook (retarray, a, b))
++    return;
++#endif
++
+   /* Now that everything is set up, we perform the multiplication
+      itself.  */
+ 
+@@ -2601,6 +2628,11 @@ matmul_r4 (gfc_array_r4 * const restrict retarray,
+   bbase = b->base_addr;
+   dest = retarray->base_addr;
+ 
++#ifdef HAVE_PS2_FORTRAN_HOOKS
++  if (ps2_matmul_r4_hook && ps2_matmul_r4_hook (retarray, a, b))
++    return;
++#endif
++
+   /* Now that everything is set up, we perform the multiplication
+      itself.  */
+ 
+diff --git a/libgfortran/generated/sum_r4.c b/libgfortran/generated/sum_r4.c
+index a5650a603..3f870d838 100644
+--- a/libgfortran/generated/sum_r4.c
++++ b/libgfortran/generated/sum_r4.c
+@@ -33,6 +33,12 @@ extern void sum_r4 (gfc_array_r4 * const restrict,
+ 	gfc_array_r4 * const restrict, const index_type * const restrict);
+ export_proto(sum_r4);
+ 
++#ifdef HAVE_PS2_FORTRAN_HOOKS
++extern int ps2_sum_r4_hook (const GFC_REAL_4 * restrict src, index_type len,
++			    index_type delta, GFC_REAL_4 * restrict out)
++  __attribute__((weak));
++#endif
++
+ void
+ sum_r4 (gfc_array_r4 * const restrict retarray,
+ 	gfc_array_r4 * const restrict array,
+@@ -143,6 +149,10 @@ sum_r4 (gfc_array_r4 * const restrict retarray,
+   result = 0;
+ 	if (len <= 0)
+ 	  *dest = 0;
++#ifdef HAVE_PS2_FORTRAN_HOOKS
++	else if (ps2_sum_r4_hook && ps2_sum_r4_hook (src, len, delta, dest))
++	  ;
++#endif
+ 	else
+ 	  {
+ #if ! defined HAVE_BACK_ARG
+diff --git a/libgfortran/intrinsics/args.c b/libgfortran/intrinsics/args.c
+index 066a1c669..89571acbd 100644
+--- a/libgfortran/intrinsics/args.c
++++ b/libgfortran/intrinsics/args.c
+@@ -214,6 +214,17 @@ get_command_i4 (char *command, GFC_INTEGER_4 *length, GFC_INTEGER_4 *status,
+ 	memset (command, ' ', command_len);
+     }
+ 
++#ifdef LIBGFOR_BARE_METAL_ENV
++  if (argc <= 0)
++    {
++      if (length != NULL)
++	*length = 0;
++      if (status != NULL)
++	*status = GFC_GC_FAILURE;
++      return;
++    }
++#endif
++
+   for (i = 0; i < argc ; i++)
+     {
+       arglen = strlen(argv[i]);
+diff --git a/libgfortran/intrinsics/cpu_time.c b/libgfortran/intrinsics/cpu_time.c
+index 37beb2c41..027d55e41 100644
+--- a/libgfortran/intrinsics/cpu_time.c
++++ b/libgfortran/intrinsics/cpu_time.c
+@@ -46,11 +46,20 @@ __cpu_time_1 (long *sec, long *usec)
+ extern void cpu_time_4 (GFC_REAL_4 *);
+ iexport_proto(cpu_time_4);
+ 
++#ifdef HAVE_PS2_FORTRAN_HOOKS
++extern void ps2_fortran_cpu_time_4 (float *);
++extern void ps2_fortran_cpu_time_8 (double *);
++#endif
++
+ void cpu_time_4 (GFC_REAL_4 *time)
+ {
++#ifdef HAVE_PS2_FORTRAN_HOOKS
++  ps2_fortran_cpu_time_4 (time);
++#else
+   long sec, usec;
+   __cpu_time_1 (&sec, &usec);
+   *time = sec + usec * GFC_REAL_4_LITERAL(1.e-6);
++#endif
+ }
+ iexport(cpu_time_4);
+ 
+@@ -59,9 +68,13 @@ export_proto(cpu_time_8);
+ 
+ void cpu_time_8 (GFC_REAL_8 *time)
+ {
++#ifdef HAVE_PS2_FORTRAN_HOOKS
++  ps2_fortran_cpu_time_8 (time);
++#else
+   long sec, usec;
+   __cpu_time_1 (&sec, &usec);
+   *time = sec + usec * GFC_REAL_8_LITERAL(1.e-6);
++#endif
+ }
+ 
+ #ifdef HAVE_GFC_REAL_10
+diff --git a/libgfortran/intrinsics/date_and_time.c b/libgfortran/intrinsics/date_and_time.c
+index 0478c77a9..2f88fd177 100644
+--- a/libgfortran/intrinsics/date_and_time.c
++++ b/libgfortran/intrinsics/date_and_time.c
+@@ -140,6 +140,28 @@ date_and_time (char *__date, char *__time, char *__zone,
+ 
+   long usecs;
+ 
++#if defined(LIBGFOR_BARE_METAL_ENV) && defined(LIBGFOR_NO_EXTERNAL_IO)
++  if (1)
++    {
++      (void) delta_day;
++      (void) lt;
++      (void) local_time;
++      (void) UTC_time;
++      (void) usecs;
++      memset (date, ' ', DATE_LEN);
++      date[DATE_LEN] = '\0';
++
++      memset (timec, ' ', TIME_LEN);
++      timec[TIME_LEN] = '\0';
++
++      memset (zone, ' ', ZONE_LEN);
++      zone[ZONE_LEN] = '\0';
++
++      for (i = 0; i < VALUES_SIZE; i++)
++	values[i] = 0;
++    }
++  else
++#endif
+   if (!gf_gettime (&lt, &usecs))
+     {
+       values[7] = usecs / 1000;
+diff --git a/libgfortran/intrinsics/env.c b/libgfortran/intrinsics/env.c
+index a4b54f077..ac56bc9bb 100644
+--- a/libgfortran/intrinsics/env.c
++++ b/libgfortran/intrinsics/env.c
+@@ -114,6 +114,13 @@ get_environment_variable_i4 (char *name, char *value, GFC_INTEGER_4 *length,
+ 	memset (value, ' ', value_len); /* Blank the string.  */
+     }
+ 
++#ifdef LIBGFOR_BARE_METAL_ENV
++  (void) trim_name;
++  stat = GFC_NOT_SUPPORTED;
++  res_len = 0;
++  res = NULL;
++  name_nt = NULL;
++#else
+   if ((!trim_name) || *trim_name)
+     name_nt = fc_strdup (name, name_len);
+   else
+@@ -139,6 +146,7 @@ get_environment_variable_i4 (char *name, char *value, GFC_INTEGER_4 *length,
+ 	    memcpy (value, res, res_len);
+ 	}
+     }
++#endif
+ 
+   if (status != NULL)
+     *status = stat;
+diff --git a/libgfortran/intrinsics/execute_command_line.c b/libgfortran/intrinsics/execute_command_line.c
+index bf3a2ec38..fd9b1c8b3 100644
+--- a/libgfortran/intrinsics/execute_command_line.c
++++ b/libgfortran/intrinsics/execute_command_line.c
+@@ -84,6 +84,17 @@ execute_command_line (const char *command, bool wait, int *exitstat,
+ 		      gfc_charlen_type command_len,
+ 		      gfc_charlen_type cmdmsg_len)
+ {
++#ifdef LIBGFOR_BARE_METAL_ENV
++  (void) command;
++  (void) wait;
++  (void) exitstat;
++  (void) command_len;
++  set_cmdstat (cmdstat, EXEC_SYSTEMFAILED);
++  if (cmdstat && *cmdstat > EXEC_NOERROR && cmdmsg)
++    fstrcpy (cmdmsg, cmdmsg_len, cmdmsg_values[*cmdstat],
++		strlen (cmdmsg_values[*cmdstat]));
++  return;
++#else
+   /* Transform the Fortran string to a C string.  */
+   char *cmd = fc_strdup (command, command_len);
+ 
+@@ -173,6 +184,7 @@ execute_command_line (const char *command, bool wait, int *exitstat,
+   if (cmdstat && *cmdstat > EXEC_NOERROR && cmdmsg)
+     fstrcpy (cmdmsg, cmdmsg_len, cmdmsg_values[*cmdstat],
+ 		strlen (cmdmsg_values[*cmdstat]));
++#endif
+ }
+ 
+ 
+diff --git a/libgfortran/intrinsics/exit.c b/libgfortran/intrinsics/exit.c
+index fc564a0c9..201f14061 100644
+--- a/libgfortran/intrinsics/exit.c
++++ b/libgfortran/intrinsics/exit.c
+@@ -30,13 +30,21 @@ see the files COPYING3 and COPYING.RUNTIME respectively.  If not, see
+ /* SUBROUTINE EXIT(STATUS)
+    INTEGER, INTENT(IN), OPTIONAL :: STATUS  */
+ 
++#ifdef HAVE_PS2_FORTRAN_HOOKS
++extern _Noreturn void ps2_fortran_halt (int status);
++#endif
++
+ extern void exit_i4 (GFC_INTEGER_4 *);
+ export_proto(exit_i4);
+ 
+ void
+ exit_i4 (GFC_INTEGER_4 * status)
+ {
++#ifdef HAVE_PS2_FORTRAN_HOOKS
++  ps2_fortran_halt (status ? (int) *status : 0);
++#else
+   exit (status ? *status : 0);
++#endif
+ }
+ 
+ extern void exit_i8 (GFC_INTEGER_8 *);
+@@ -45,5 +53,9 @@ export_proto(exit_i8);
+ void
+ exit_i8 (GFC_INTEGER_8 * status)
+ {
++#ifdef HAVE_PS2_FORTRAN_HOOKS
++  ps2_fortran_halt (status ? (int) *status : 0);
++#else
+   exit (status ? *status : 0);
++#endif
+ }
+diff --git a/libgfortran/intrinsics/fnum.c b/libgfortran/intrinsics/fnum.c
+index f5e7cd7dd..fbe1dea6c 100644
+--- a/libgfortran/intrinsics/fnum.c
++++ b/libgfortran/intrinsics/fnum.c
+@@ -35,7 +35,12 @@ export_proto(fnum_i4);
+ GFC_INTEGER_4
+ fnum_i4 (GFC_INTEGER_4 *unit)
+ {
++#ifdef LIBGFOR_NO_EXTERNAL_IO
++  (void) unit;
++  return -1;
++#else
+   return unit_to_fd (*unit);
++#endif
+ }
+ 
+ extern GFC_INTEGER_8 fnum_i8 (GFC_INTEGER_8 *);
+@@ -44,5 +49,10 @@ export_proto(fnum_i8);
+ GFC_INTEGER_8
+ fnum_i8 (GFC_INTEGER_8 * unit)
+ {
++#ifdef LIBGFOR_NO_EXTERNAL_IO
++  (void) unit;
++  return -1;
++#else
+   return unit_to_fd (*unit);
++#endif
+ }
+diff --git a/libgfortran/intrinsics/random.c b/libgfortran/intrinsics/random.c
+index 225eb6023..73f3ee3a8 100644
+--- a/libgfortran/intrinsics/random.c
++++ b/libgfortran/intrinsics/random.c
+@@ -366,11 +366,27 @@ splitmix64 (uint64_t x)
+ /* Get some bytes from the operating system in order to seed
+    the PRNG.  */
+ 
++#ifdef HAVE_PS2_FORTRAN_HOOKS
++extern uint64_t ps2_fortran_entropy64 (void);
++#endif
++
+ static int
+ getosrandom (void *buf, size_t buflen)
+ {
+-  /* rand_s is available in MinGW-w64 but not plain MinGW.  */
+-#if defined(__MINGW64_VERSION_MAJOR)
++#ifdef HAVE_PS2_FORTRAN_HOOKS
++  uint8_t *dst = (uint8_t *) buf;
++  size_t off = 0;
++  while (off < buflen)
++    {
++      uint64_t val = ps2_fortran_entropy64 ();
++      size_t chunk = buflen - off;
++      if (chunk > sizeof (val))
++	chunk = sizeof (val);
++      memcpy (dst + off, &val, chunk);
++      off += chunk;
++    }
++  return (int) buflen;
++#elif defined(__MINGW64_VERSION_MAJOR)
+   unsigned int* b = buf;
+   for (size_t i = 0; i < buflen / sizeof (unsigned int); i++)
+     rand_s (&b[i]);
+diff --git a/libgfortran/intrinsics/system_clock.c b/libgfortran/intrinsics/system_clock.c
+index 03e1dd40e..b37ae037f 100644
+--- a/libgfortran/intrinsics/system_clock.c
++++ b/libgfortran/intrinsics/system_clock.c
+@@ -117,11 +117,19 @@ export_proto(system_clock_8);
+    system time, the number of ticks per second, and the maximum possible value
+    for COUNT.  */
+ 
++#ifdef HAVE_PS2_FORTRAN_HOOKS
++extern void ps2_fortran_system_clock_4 (int32_t *, int32_t *, int32_t *);
++extern void ps2_fortran_system_clock_8 (int64_t *, int64_t *, int64_t *);
++#endif
++
+ void
+ system_clock_4 (GFC_INTEGER_4 *count, GFC_INTEGER_4 *count_rate,
+ 	       GFC_INTEGER_4 *count_max)
+ {
+-#if defined(__MINGW32__)
++#ifdef HAVE_PS2_FORTRAN_HOOKS
++  ps2_fortran_system_clock_4 ((int32_t *) count, (int32_t *) count_rate,
++			      (int32_t *) count_max);
++#elif defined(__MINGW32__)
+   if (count)
+     {
+       /* Use GetTickCount here as the resolution and range is
+@@ -174,7 +182,10 @@ void
+ system_clock_8 (GFC_INTEGER_8 *count, GFC_INTEGER_8 *count_rate,
+ 		 GFC_INTEGER_8 *count_max)
+ {
+-#if defined(__MINGW32__)
++#ifdef HAVE_PS2_FORTRAN_HOOKS
++  ps2_fortran_system_clock_8 ((int64_t *) count, (int64_t *) count_rate,
++			      (int64_t *) count_max);
++#elif defined(__MINGW32__)
+   LARGE_INTEGER cnt;
+   LARGE_INTEGER freq;
+   bool fail = false;
+diff --git a/libgfortran/io/close.c b/libgfortran/io/close.c
+index 41d278c00..98f0dfab4 100644
+--- a/libgfortran/io/close.c
++++ b/libgfortran/io/close.c
+@@ -29,6 +29,9 @@ see the files COPYING3 and COPYING.RUNTIME respectively.  If not, see
+ #if !HAVE_UNLINK_OPEN_FILE
+ #include <string.h>
+ #endif
++#ifdef LIBGFOR_NO_EXTERNAL_IO
++#include <errno.h>
++#endif
+ 
+ typedef enum
+ { CLOSE_INVALID = - 1, CLOSE_DELETE, CLOSE_KEEP, CLOSE_UNSPECIFIED }
+@@ -47,6 +50,13 @@ export_proto(st_close);
+ void
+ st_close (st_parameter_close *clp)
+ {
++#ifdef LIBGFOR_NO_EXTERNAL_IO
++  library_start (&clp->common);
++  errno = ENOSYS;
++  generate_error (&clp->common, LIBERROR_OS,
++		  "External file CLOSE disabled (rebuild with PS2_FORTRAN_ENABLE_HOSTFS=1)");
++  library_end ();
++#else
+   close_status status;
+   gfc_unit *u;
+ #if !HAVE_UNLINK_OPEN_FILE
+@@ -140,4 +150,5 @@ st_close (st_parameter_close *clp)
+ 
+   /* CLOSE on unconnected unit is legal and a no-op: F95 std., 9.3.5. */ 
+   library_end ();
++#endif
+ }
+diff --git a/libgfortran/io/file_pos.c b/libgfortran/io/file_pos.c
+index 04f3eb36e..d871f12de 100644
+--- a/libgfortran/io/file_pos.c
++++ b/libgfortran/io/file_pos.c
+@@ -27,6 +27,9 @@ see the files COPYING3 and COPYING.RUNTIME respectively.  If not, see
+ #include "unix.h"
+ #include "async.h"
+ #include <string.h>
++#ifdef LIBGFOR_NO_EXTERNAL_IO
++#include <errno.h>
++#endif
+ 
+ /* file_pos.c-- Implement the file positioning statements, i.e. BACKSPACE,
+    ENDFILE, and REWIND as well as the FLUSH statement.  */
+@@ -192,6 +195,13 @@ export_proto(st_backspace);
+ void
+ st_backspace (st_parameter_filepos *fpp)
+ {
++#ifdef LIBGFOR_NO_EXTERNAL_IO
++  library_start (&fpp->common);
++  errno = ENOSYS;
++  generate_error (&fpp->common, LIBERROR_OS,
++		  "External file BACKSPACE disabled (rebuild with PS2_FORTRAN_ENABLE_HOSTFS=1)");
++  library_end ();
++#else
+   gfc_unit *u;
+   bool needs_unlock = false;
+ 
+@@ -293,6 +303,7 @@ st_backspace (st_parameter_filepos *fpp)
+     }
+ 
+   library_end ();
++#endif
+ }
+ 
+ 
+@@ -302,6 +313,13 @@ export_proto(st_endfile);
+ void
+ st_endfile (st_parameter_filepos *fpp)
+ {
++#ifdef LIBGFOR_NO_EXTERNAL_IO
++  library_start (&fpp->common);
++  errno = ENOSYS;
++  generate_error (&fpp->common, LIBERROR_OS,
++		  "External file ENDFILE disabled (rebuild with PS2_FORTRAN_ENABLE_HOSTFS=1)");
++  library_end ();
++#else
+   gfc_unit *u;
+   bool needs_unlock = false;
+ 
+@@ -417,6 +435,7 @@ st_endfile (st_parameter_filepos *fpp)
+   unlock_unit (u);
+ 
+   library_end ();
++#endif
+ }
+ 
+ 
+@@ -426,6 +445,13 @@ export_proto(st_rewind);
+ void
+ st_rewind (st_parameter_filepos *fpp)
+ {
++#ifdef LIBGFOR_NO_EXTERNAL_IO
++  library_start (&fpp->common);
++  errno = ENOSYS;
++  generate_error (&fpp->common, LIBERROR_OS,
++		  "External file REWIND disabled (rebuild with PS2_FORTRAN_ENABLE_HOSTFS=1)");
++  library_end ();
++#else
+   gfc_unit *u;
+   bool needs_unlock = true;
+ 
+@@ -493,6 +519,7 @@ st_rewind (st_parameter_filepos *fpp)
+     }
+ 
+   library_end ();
++#endif
+ }
+ 
+ 
+@@ -502,6 +529,13 @@ export_proto(st_flush);
+ void
+ st_flush (st_parameter_filepos *fpp)
+ {
++#ifdef LIBGFOR_NO_EXTERNAL_IO
++  library_start (&fpp->common);
++  errno = ENOSYS;
++  generate_error (&fpp->common, LIBERROR_OS,
++		  "External file FLUSH disabled (rebuild with PS2_FORTRAN_ENABLE_HOSTFS=1)");
++  library_end ();
++#else
+   gfc_unit *u;
+   bool needs_unlock = false;
+ 
+@@ -538,4 +572,5 @@ st_flush (st_parameter_filepos *fpp)
+     UNLOCK (&u->au->io_lock);
+ 
+   library_end ();
++#endif
+ }
+diff --git a/libgfortran/io/inquire.c b/libgfortran/io/inquire.c
+index c9691d402..414ac235e 100644
+--- a/libgfortran/io/inquire.c
++++ b/libgfortran/io/inquire.c
+@@ -29,6 +29,9 @@ see the files COPYING3 and COPYING.RUNTIME respectively.  If not, see
+ #include "async.h"
+ #include "unix.h"
+ #include <string.h>
++#ifdef LIBGFOR_NO_EXTERNAL_IO
++#include <errno.h>
++#endif
+ 
+ 
+ static const char yes[] = "YES", no[] = "NO", undefined[] = "UNDEFINED";
+@@ -807,6 +810,13 @@ export_proto(st_inquire);
+ void
+ st_inquire (st_parameter_inquire *iqp)
+ {
++#ifdef LIBGFOR_NO_EXTERNAL_IO
++  library_start (&iqp->common);
++  errno = ENOSYS;
++  generate_error (&iqp->common, LIBERROR_OS,
++		  "External file INQUIRE disabled (rebuild with PS2_FORTRAN_ENABLE_HOSTFS=1)");
++  library_end ();
++#else
+   gfc_unit *u;
+ 
+   library_start (&iqp->common);
+@@ -828,4 +838,5 @@ st_inquire (st_parameter_inquire *iqp)
+     unlock_unit (u);
+ 
+   library_end ();
++#endif
+ }
+diff --git a/libgfortran/io/intrinsics.c b/libgfortran/io/intrinsics.c
+index 61cb6d6f0..600c8e1d6 100644
+--- a/libgfortran/io/intrinsics.c
++++ b/libgfortran/io/intrinsics.c
+@@ -306,6 +306,10 @@ export_proto(isatty_l4);
+ GFC_LOGICAL_4
+ isatty_l4 (int *unit)
+ {
++#ifdef LIBGFOR_NO_EXTERNAL_IO
++  (void) unit;
++  return 0;
++#else
+   gfc_unit *u;
+   GFC_LOGICAL_4 ret = 0;
+ 
+@@ -316,6 +320,7 @@ isatty_l4 (int *unit)
+       unlock_unit (u);
+     }
+   return ret;
++#endif
+ }
+ 
+ 
+@@ -325,6 +330,10 @@ export_proto(isatty_l8);
+ GFC_LOGICAL_8
+ isatty_l8 (int *unit)
+ {
++#ifdef LIBGFOR_NO_EXTERNAL_IO
++  (void) unit;
++  return 0;
++#else
+   gfc_unit *u;
+   GFC_LOGICAL_8 ret = 0;
+ 
+@@ -335,6 +344,7 @@ isatty_l8 (int *unit)
+       unlock_unit (u);
+     }
+   return ret;
++#endif
+ }
+ 
+ 
+@@ -348,6 +358,10 @@ export_proto(ttynam_sub);
+ void
+ ttynam_sub (int *unit, char *name, gfc_charlen_type name_len)
+ {
++#ifdef LIBGFOR_NO_EXTERNAL_IO
++  (void) unit;
++  memset (name, ' ', name_len);
++#else
+   gfc_unit *u;
+   int nlen;
+   int err = 1;
+@@ -366,6 +380,7 @@ ttynam_sub (int *unit, char *name, gfc_charlen_type name_len)
+     }
+   if (err != 0)
+     memset (name, ' ', name_len);
++#endif
+ }
+ 
+ 
+@@ -375,6 +390,11 @@ export_proto(ttynam);
+ void
+ ttynam (char **name, gfc_charlen_type *name_len, int unit)
+ {
++#ifdef LIBGFOR_NO_EXTERNAL_IO
++  (void) unit;
++  *name_len = 0;
++  *name = NULL;
++#else
+   gfc_unit *u;
+ 
+   u = find_unit (unit);
+@@ -394,4 +414,5 @@ ttynam (char **name, gfc_charlen_type *name_len, int unit)
+ 
+   *name_len = 0;
+   *name = NULL;
++#endif
+ }
+diff --git a/libgfortran/io/open.c b/libgfortran/io/open.c
+index e9fb0a7b3..f89414456 100644
+--- a/libgfortran/io/open.c
++++ b/libgfortran/io/open.c
+@@ -35,6 +35,23 @@ see the files COPYING3 and COPYING.RUNTIME respectively.  If not, see
+ #include <string.h>
+ #include <errno.h>
+ 
++#ifdef LIBGFOR_NO_EXTERNAL_IO
++
++extern void st_open (st_parameter_open *);
++export_proto(st_open);
++
++void
++st_open (st_parameter_open *opp)
++{
++  library_start (&opp->common);
++  errno = ENOSYS;
++  generate_error (&opp->common, LIBERROR_OS,
++		  "External file OPEN disabled (rebuild with PS2_FORTRAN_ENABLE_HOSTFS=1)");
++  library_end ();
++}
++
++#else
++
+ 
+ static const st_option access_opt[] = {
+   {"sequential", ACCESS_SEQUENTIAL},
+@@ -939,6 +956,7 @@ st_open (st_parameter_open *opp)
+   if ((opp->common.flags & IOPARM_OPEN_HAS_NEWUNIT)
+       && (opp->common.flags & IOPARM_LIBRETURN_MASK) == IOPARM_LIBRETURN_OK)
+     *opp->newunit = opp->common.unit;
+-  
++
+   library_end ();
+ }
++#endif
+diff --git a/libgfortran/io/transfer.c b/libgfortran/io/transfer.c
+index 3fc53938b..3f9920215 100644
+--- a/libgfortran/io/transfer.c
++++ b/libgfortran/io/transfer.c
+@@ -3141,6 +3141,16 @@ data_transfer_init (st_parameter_dt *dtp, int read_flag)
+   if ((dtp->common.flags & IOPARM_LIBRETURN_MASK) != IOPARM_LIBRETURN_OK)
+     return;
+ 
++#ifdef LIBGFOR_NO_EXTERNAL_IO
++  if ((cf & IOPARM_DT_HAS_INTERNAL_UNIT) == 0)
++    {
++      errno = ENOSYS;
++      generate_error (&dtp->common, LIBERROR_OS,
++		      "External unit I/O disabled (rebuild with PS2_FORTRAN_ENABLE_HOSTFS=1)");
++      return;
++    }
++#endif
++
+   dtp->u.p.current_unit = get_unit (dtp, 1);
+ 
+   if (dtp->u.p.current_unit == NULL)
+@@ -3152,6 +3162,7 @@ data_transfer_init (st_parameter_dt *dtp, int read_flag)
+ 		      "opened with OPEN(NEWUNIT=...)");
+       return;
+     }
++#ifndef LIBGFOR_NO_EXTERNAL_IO
+   else if (dtp->u.p.current_unit->s == NULL)
+     {  /* Open the unit with some default flags.  */
+       st_parameter_open opp;
+@@ -3223,6 +3234,9 @@ data_transfer_init (st_parameter_dt *dtp, int read_flag)
+       if (dtp->u.p.current_unit == NULL)
+ 	return;
+     }
++#else
++  (void) u_flags;
++#endif
+ 
+   if (dtp->u.p.current_unit->child_dtio == 0)
+     {
+@@ -3680,8 +3694,10 @@ data_transfer_init_worker (st_parameter_dt *dtp, int read_flag)
+     }
+ 
+   /* Bugware for badly written mixed C-Fortran I/O.  */
++#ifndef LIBGFOR_NO_EXTERNAL_IO
+   if (!is_internal_unit (dtp))
+     flush_if_preconnected(dtp->u.p.current_unit->s);
++#endif
+ 
+   dtp->u.p.current_unit->mode = dtp->u.p.mode;
+ 
+@@ -4353,11 +4369,13 @@ next_record_w (st_parameter_dt *dtp, int done)
+ 	  if (is_stream_io (dtp))
+ 	    {
+ 	      dtp->u.p.current_unit->strm_pos += len;
++#ifndef LIBGFOR_NO_EXTERNAL_IO
+ 	      if (dtp->u.p.current_unit->strm_pos
+ 		  < ssize (dtp->u.p.current_unit->s))
+ 		unit_truncate (dtp->u.p.current_unit,
+                                dtp->u.p.current_unit->strm_pos - 1,
+                                &dtp->common);
++#endif
+ 	    }
+ 	}
+ 
+@@ -4737,10 +4755,12 @@ st_write_done_worker (st_parameter_dt *dtp, bool unlock)
+ 
+ 	  case NO_ENDFILE:
+ 	    /* Get rid of whatever is after this record.  */
++#ifndef LIBGFOR_NO_EXTERNAL_IO
+ 	    if (!is_internal_unit (dtp))
+ 	      unit_truncate (dtp->u.p.current_unit,
+ 			     stell (dtp->u.p.current_unit->s),
+ 			     &dtp->common);
++#endif
+ 	    dtp->u.p.current_unit->endfile = AT_ENDFILE;
+ 	    break;
+ 	  }
+diff --git a/libgfortran/io/unit.c b/libgfortran/io/unit.c
+index 62a8c514c..b2b02bc74 100644
+--- a/libgfortran/io/unit.c
++++ b/libgfortran/io/unit.c
+@@ -571,11 +571,50 @@ set_internal_unit (st_parameter_dt *dtp, gfc_unit *iunit, int kind)
+ /* get_unit()-- Returns the unit structure associated with the integer
+    unit or the internal file.  */
+ 
++static void
++init_units_common (void)
++{
++  static bool initialized;
++  if (initialized)
++    return;
++  initialized = true;
++
++#ifdef HAVE_POSIX_2008_LOCALE
++  c_locale = newlocale (0, "C", 0);
++#else
++#ifndef __GTHREAD_MUTEX_INIT
++  __GTHREAD_MUTEX_INIT_FUNCTION (&old_locale_lock);
++#endif
++#endif
++
++#if (!defined(__GTHREAD_RWLOCK_INIT) && !defined(__GTHREAD_MUTEX_INIT))
++  __GTHREAD_MUTEX_INIT_FUNCTION (&unit_rwlock);
++#endif
++
++  if (sizeof (max_offset) == 8)
++    {
++      max_offset = GFC_INTEGER_8_HUGE;
++      /* Why this weird value? Because if the recl specifier in the
++	 inquire statement is a 4 byte value, u->recl is truncated,
++	 and this trick ensures it becomes HUGE(0) rather than -1.
++	 The full 8 byte value of default_recl is still 0.99999999 *
++	 max_offset which is large enough for all practical
++	 purposes.  */
++      default_recl = max_offset & ~(1LL<<31);
++    }
++  else if (sizeof (max_offset) == 4)
++    max_offset = default_recl = GFC_INTEGER_4_HUGE;
++  else
++    internal_error (NULL, "sizeof (max_offset) must be 4 or 8");
++}
++
+ gfc_unit *
+ get_unit (st_parameter_dt *dtp, int do_create)
+ {
+   gfc_unit *unit;
+ 
++  init_units_common ();
++
+   if ((dtp->common.flags & IOPARM_DT_HAS_INTERNAL_UNIT) != 0)
+     {
+       int kind;
+@@ -616,38 +655,13 @@ get_unit (st_parameter_dt *dtp, int do_create)
+ /*************************/
+ /* Initialize everything.  */
+ 
++#ifndef LIBGFOR_NO_EXTERNAL_IO
+ void
+ init_units (void)
+ {
+   gfc_unit *u;
+ 
+-#ifdef HAVE_POSIX_2008_LOCALE
+-  c_locale = newlocale (0, "C", 0);
+-#else
+-#ifndef __GTHREAD_MUTEX_INIT
+-  __GTHREAD_MUTEX_INIT_FUNCTION (&old_locale_lock);
+-#endif
+-#endif
+-
+-#if (!defined(__GTHREAD_RWLOCK_INIT) && !defined(__GTHREAD_MUTEX_INIT))
+-  __GTHREAD_MUTEX_INIT_FUNCTION (&unit_rwlock);
+-#endif
+-
+-  if (sizeof (max_offset) == 8)
+-    {
+-      max_offset = GFC_INTEGER_8_HUGE;
+-      /* Why this weird value? Because if the recl specifier in the
+-	 inquire statement is a 4 byte value, u->recl is truncated,
+-	 and this trick ensures it becomes HUGE(0) rather than -1.
+-	 The full 8 byte value of default_recl is still 0.99999999 *
+-	 max_offset which is large enough for all practical
+-	 purposes.  */
+-      default_recl = max_offset & ~(1LL<<31);
+-    }
+-  else if (sizeof (max_offset) == 4)
+-    max_offset = default_recl = GFC_INTEGER_4_HUGE;
+-  else
+-    internal_error (NULL, "sizeof (max_offset) must be 4 or 8");
++  init_units_common ();
+ 
+   if (options.stdin_unit >= 0)
+     {				/* STDIN */
+@@ -748,6 +762,7 @@ init_units (void)
+   u = insert_unit (GFC_INTERNAL_UNIT4);
+   UNLOCK (&u->lock);
+ }
++#endif
+ 
+ 
+ static int
+@@ -828,6 +843,7 @@ close_unit (gfc_unit *u)
+    (e.g. waiting for input from some pipe) and close_units shouldn't
+    delay the program too much.  */
+ 
++#ifndef LIBGFOR_NO_EXTERNAL_IO
+ void
+ close_units (void)
+ {
+@@ -907,6 +923,7 @@ filename_from_unit (int n)
+   else
+     return (char *) NULL;
+ }
++#endif
+ 
+ void
+ finish_last_advance_record (gfc_unit *u)
+diff --git a/libgfortran/io/unix.c b/libgfortran/io/unix.c
+index 129e2dbf0..856bc113e 100644
+--- a/libgfortran/io/unix.c
++++ b/libgfortran/io/unix.c
+@@ -128,7 +128,7 @@ id_from_fd (const int fd)
+ #endif
+ 
+ 
+-#ifndef HAVE_ACCESS
++#if !defined(HAVE_ACCESS) && !defined(LIBGFOR_NO_EXTERNAL_IO)
+ 
+ #ifndef W_OK
+ #define W_OK 2
+@@ -193,8 +193,10 @@ fallback_access (const char *path, int mode)
+ 
+ /* Unix and internal stream I/O module */
+ 
++#ifndef LIBGFOR_NO_EXTERNAL_IO
+ static const int FORMATTED_BUFFER_SIZE_DEFAULT = 8192;
+ static const int UNFORMATTED_BUFFER_SIZE_DEFAULT = 128*1024;
++#endif
+ 
+ typedef struct
+ {
+@@ -222,6 +224,7 @@ typedef struct
+ unix_stream;
+ 
+ 
++#ifndef LIBGFOR_NO_EXTERNAL_IO
+ /* fix_fd()-- Given a file descriptor, make sure it is not one of the
+    standard descriptors, returning a non-standard descriptor.  If the
+    user specifies that system errors should go to standard output,
+@@ -488,6 +491,7 @@ raw_close (unix_stream *s)
+   free (s);
+   return retval;
+ }
++#endif /* !LIBGFOR_NO_EXTERNAL_IO */
+ 
+ static int
+ raw_markeor (unix_stream *s __attribute__ ((unused)))
+@@ -495,6 +499,7 @@ raw_markeor (unix_stream *s __attribute__ ((unused)))
+   return 0;
+ }
+ 
++#ifndef LIBGFOR_NO_EXTERNAL_IO
+ static const struct stream_vtable raw_vtable = {
+   .read = (void *) raw_read,
+   .write = (void *) raw_write,
+@@ -725,6 +730,7 @@ buf_tell (unix_stream *s)
+ {
+   return buf_seek (s, 0, SEEK_CUR);
+ }
++#endif /* !LIBGFOR_NO_EXTERNAL_IO */
+ 
+ static gfc_offset
+ buf_size (unix_stream *s)
+@@ -732,6 +738,7 @@ buf_size (unix_stream *s)
+   return s->file_length;
+ }
+ 
++#ifndef LIBGFOR_NO_EXTERNAL_IO
+ static int
+ buf_truncate (unix_stream *s, gfc_offset length)
+ {
+@@ -795,6 +802,7 @@ buf_init (unix_stream *s, bool unformatted)
+   s->buffer = xmalloc (s->buffer_size);
+   return 0;
+ }
++#endif /* !LIBGFOR_NO_EXTERNAL_IO */
+ 
+ 
+ /*********************************************************************
+@@ -1106,6 +1114,7 @@ open_internal4 (char *base, size_t length, gfc_offset offset)
+ }
+ 
+ 
++#ifndef LIBGFOR_NO_EXTERNAL_IO
+ /* fd_to_stream()-- Given an open file descriptor, build a stream
+    around it. */
+ 
+@@ -2110,6 +2119,7 @@ stream_ttyname (stream *s  __attribute__ ((unused)),
+   return ENOSYS;
+ #endif
+ }
++#endif /* !LIBGFOR_NO_EXTERNAL_IO */
+ 
+ 
+ 
+diff --git a/libgfortran/runtime/environ.c b/libgfortran/runtime/environ.c
+index 7c4a831d2..1fe7e91b7 100644
+--- a/libgfortran/runtime/environ.c
++++ b/libgfortran/runtime/environ.c
+@@ -221,8 +221,14 @@ init_variables (void)
+     {
+       if (v->var)
+ 	*v->var = v->default_value;
++#ifndef LIBGFOR_BARE_METAL_ENV
+       v->init (v);
++#endif
+     }
++#ifdef LIBGFOR_BARE_METAL_ENV
++  options.separator = " ";
++  options.separator_len = 1;
++#endif
+ }
+ 
+ 
+diff --git a/libgfortran/runtime/error.c b/libgfortran/runtime/error.c
+index d2ae7be16..d06c16ea2 100644
+--- a/libgfortran/runtime/error.c
++++ b/libgfortran/runtime/error.c
+@@ -104,13 +104,24 @@ see the files COPYING3 and COPYING.RUNTIME respectively.  If not, see
+  */
+ 
+ 
++#ifdef HAVE_PS2_FORTRAN_HOOKS
++extern void ps2_fortran_write (const char *buf, unsigned len);
++extern _Noreturn void ps2_fortran_halt (int status);
++#endif
++
+ /* Write a null-terminated C string to standard error. This function
+    is async-signal-safe.  */
+ 
+ ssize_t
+ estr_write (const char *str)
+ {
++#ifdef HAVE_PS2_FORTRAN_HOOKS
++  size_t len = strlen (str);
++  ps2_fortran_write (str, (unsigned) len);
++  return (ssize_t) len;
++#else
+   return write (STDERR_FILENO, str, strlen (str));
++#endif
+ }
+ 
+ 
+@@ -120,7 +131,16 @@ estr_write (const char *str)
+ ssize_t
+ estr_writev (const struct iovec *iov, int iovcnt)
+ {
+-#ifdef HAVE_WRITEV
++#ifdef HAVE_PS2_FORTRAN_HOOKS
++  ssize_t w = 0;
++  for (int i = 0; i < iovcnt; i++)
++    {
++      ps2_fortran_write ((const char *) iov[i].iov_base,
++			 (unsigned) iov[i].iov_len);
++      w += (ssize_t) iov[i].iov_len;
++    }
++  return w;
++#elif defined(HAVE_WRITEV)
+   return writev (STDERR_FILENO, iov, iovcnt);
+ #else
+   ssize_t w = 0;
+@@ -172,6 +192,23 @@ gf_vsnprintf (char *str, size_t size, const char *format, va_list ap)
+ int
+ st_printf (const char * format, ...)
+ {
++#ifdef HAVE_PS2_FORTRAN_HOOKS
++  static char buffer[ST_ERRBUF_SIZE];
++  int written;
++  va_list ap;
++  va_start (ap, format);
++  written = vsnprintf (buffer, ST_ERRBUF_SIZE, format, ap);
++  va_end (ap);
++  if (written > 0)
++    {
++      unsigned len = (unsigned) (written >= ST_ERRBUF_SIZE
++				 ? ST_ERRBUF_SIZE - 1
++				 : written);
++      ps2_fortran_write (buffer, len);
++      return (int) len;
++    }
++  return written;
++#else
+   char buffer[ST_ERRBUF_SIZE];
+   int written;
+   va_list ap;
+@@ -180,6 +217,7 @@ st_printf (const char * format, ...)
+   va_end (ap);
+   written = write (STDERR_FILENO, buffer, written);
+   return written;
++#endif
+ }
+ 
+ 
+@@ -189,6 +227,9 @@ st_printf (const char * format, ...)
+ void
+ sys_abort (void)
+ {
++#ifdef HAVE_PS2_FORTRAN_HOOKS
++  ps2_fortran_halt (134);
++#else
+   /* If backtracing is enabled, print backtrace and disable signal
+      handler for ABRT.  */
+   if (options.backtrace == 1
+@@ -200,6 +241,7 @@ sys_abort (void)
+     }
+ 
+   abort();
++#endif
+ }
+ 
+ 
+@@ -209,6 +251,9 @@ sys_abort (void)
+ void
+ exit_error (int status)
+ {
++#ifdef HAVE_PS2_FORTRAN_HOOKS
++  ps2_fortran_halt (status ? status : 1);
++#else
+   if (options.backtrace == 1
+       || (options.backtrace == -1 && compile_options.backtrace == 1))
+     {
+@@ -216,6 +261,7 @@ exit_error (int status)
+       show_backtrace (false);
+     }
+   exit (status);
++#endif
+ }
+ 
+ 
+@@ -277,6 +323,7 @@ show_locus (st_parameter_common *cmp)
+   if (!options.locus || cmp == NULL || cmp->filename == NULL)
+     return;
+   
++#ifndef LIBGFOR_NO_EXTERNAL_IO
+   if (cmp->unit > 0)
+     {
+       filename = filename_from_unit (cmp->unit);
+@@ -294,6 +341,9 @@ show_locus (st_parameter_common *cmp)
+ 	}
+       return;
+     }
++#else
++  (void) filename;
++#endif
+ 
+   st_printf ("At line %d of file %s\n", (int) cmp->line, cmp->filename);
+ }
+@@ -308,6 +358,12 @@ static __gthread_key_t recursion_key;
+ static void
+ recursion_check (void)
+ {
++#ifdef HAVE_PS2_FORTRAN_HOOKS
++  static bool recur;
++  if (recur)
++    ps2_fortran_halt (4);
++  recur = true;
++#else
+   if (__gthread_active_p ())
+     {
+       bool* p = __gthread_getspecific (recursion_key);
+@@ -327,6 +383,7 @@ recursion_check (void)
+ 	sys_abort ();
+       recur = true;
+     }
++#endif
+ }
+ 
+ #ifdef __GTHREADS
+diff --git a/libgfortran/runtime/main.c b/libgfortran/runtime/main.c
+index 53b32f83c..0317d41ba 100644
+--- a/libgfortran/runtime/main.c
++++ b/libgfortran/runtime/main.c
+@@ -67,7 +67,9 @@ init (void)
+   /* Must be first */
+   init_variables ();
+ 
++#ifndef LIBGFOR_NO_EXTERNAL_IO
+   init_units ();
++#endif
+ 
+   /* If (and only if) the user asked for it, set up the FPU state.  */
+   if (options.fpe != 0)
+@@ -82,5 +84,7 @@ init (void)
+ static void __attribute__((destructor))
+ cleanup (void)
+ {
++#ifndef LIBGFOR_NO_EXTERNAL_IO
+   close_units ();
++#endif
+ }
+diff --git a/libgfortran/runtime/stop.c b/libgfortran/runtime/stop.c
+index cd980cd06..c0e9e6118 100644
+--- a/libgfortran/runtime/stop.c
++++ b/libgfortran/runtime/stop.c
+@@ -113,6 +113,10 @@ report_exception (void)
+ }
+ iexport (report_exception);
+ 
++#ifdef HAVE_PS2_FORTRAN_HOOKS
++extern _Noreturn void ps2_fortran_halt (int status);
++#endif
++
+ /* A numeric STOP statement.  */
+ 
+ extern _Noreturn void stop_numeric (int, bool);
+@@ -126,7 +130,11 @@ stop_numeric (int code, bool quiet)
+       report_exception ();
+       st_printf ("STOP %d\n", code);
+     }
++#ifdef HAVE_PS2_FORTRAN_HOOKS
++  ps2_fortran_halt (code);
++#else
+   exit (code);
++#endif
+ }
+ 
+ 
+@@ -150,7 +158,11 @@ stop_string (const char *string, size_t len, bool quiet)
+ 	  estr_writev (iov, 3);
+ 	}
+     }
++#ifdef HAVE_PS2_FORTRAN_HOOKS
++  ps2_fortran_halt (0);
++#else
+   exit (0);
++#endif
+ }
+ 
+ 

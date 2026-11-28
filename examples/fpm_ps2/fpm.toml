@@ -1,0 +1,22 @@
+name = "fpm_ps2"
+version = "0.1.0"
+license = "MIT"
+author = "ps2-fortran"
+description = "Cross-compiled Fortran Package Manager example targeting Sony PlayStation 2 EE"
+
+[build]
+auto-executables = false
+auto-examples = false
+auto-tests = false
+
+[fortran]
+implicit-typing = false
+implicit-external = false
+
+[library]
+source-dir = "src"
+
+[[executable]]
+name = "fpm_ps2"
+source-dir = "app"
+main = "main.f90"

@@ -1,0 +1,154 @@
+# Rationale:
+# Configure libgfortran cleanly for Sony PlayStation 2 EE (mips64r5900el-ps2-elf):
+# - Force fpu-generic and ieee_support=no in configure.host (R5900 FPU lacks NaN,
+#   Inf, denormals, and fesetround, so IEEE_* modules must not be emitted).
+# - Add config/t-ps2 enforcing -mfix-r5900, section GC flags, bare-metal hook
+#   macros, and LIBGFOR_NO_EXTERNAL_IO=1 unless PS2_FORTRAN_ENABLE_HOSTFS=1.
+# - Wire libps2math and libgfortran-ps2 (or -noheap) + ps2sdk linkfile into
+#   libgfortran.spec via configure-substituted single-line spec variables.
+# Scope: upstreamable configure.host / tmake_file pattern (cf. config/t-nvptx).
+
+diff --git a/libgfortran/config/t-ps2 b/libgfortran/config/t-ps2
+new file mode 100644
+index 000000000..27308de53
+--- /dev/null
++++ b/libgfortran/config/t-ps2
+@@ -0,0 +1,13 @@
++# Bare-metal Sony PlayStation 2 (MIPS R5900 EE) target configuration.
++# Enforce R5900 short-loop errata workaround across all runtime objects.
++AM_CFLAGS += -mfix-r5900 -ffunction-sections -fdata-sections \
++	     -DHAVE_PS2_FORTRAN_HOOKS=1 -DLIBGFOR_BARE_METAL_ENV=1
++AM_FCFLAGS += -mfix-r5900 -ffunction-sections -fdata-sections
++
++ifndef PS2_FORTRAN_ENABLE_HOSTFS
++AM_CFLAGS += -DLIBGFOR_NO_EXTERNAL_IO=1
++else
++ifeq ($(PS2_FORTRAN_ENABLE_HOSTFS),0)
++AM_CFLAGS += -DLIBGFOR_NO_EXTERNAL_IO=1
++endif
++endif
+diff --git a/libgfortran/configure b/libgfortran/configure
+index 9898a94a3..698176d0a 100755
+--- a/libgfortran/configure
++++ b/libgfortran/configure
+@@ -636,6 +636,9 @@ ac_subst_vars='am__EXEEXT_FALSE
+ am__EXEEXT_TRUE
+ LTLIBOBJS
+ LIBOBJS
++PS2_LINK_LINE
++PS2_RENAME_LINK
++PS2_LIB_SPEC
+ get_gcc_base_ver
+ HAVE_AVX128_FALSE
+ HAVE_AVX128_TRUE
+@@ -12847,7 +12850,7 @@ else
+   lt_dlunknown=0; lt_dlno_uscore=1; lt_dlneed_uscore=2
+   lt_status=$lt_dlunknown
+   cat > conftest.$ac_ext <<_LT_EOF
+-#line 12850 "configure"
++#line 12853 "configure"
+ #include "confdefs.h"
+ 
+ #if HAVE_DLFCN_H
+@@ -12953,7 +12956,7 @@ else
+   lt_dlunknown=0; lt_dlno_uscore=1; lt_dlneed_uscore=2
+   lt_status=$lt_dlunknown
+   cat > conftest.$ac_ext <<_LT_EOF
+-#line 12956 "configure"
++#line 12959 "configure"
+ #include "confdefs.h"
+ 
+ #if HAVE_DLFCN_H
+@@ -31453,6 +31456,20 @@ fi
+ 
+ 
+ 
++PS2_LIB_SPEC=""
++PS2_RENAME_LINK=""
++PS2_LINK_LINE=""
++case "${target}" in
++  mips*r5900*-ps2-elf*)
++    PS2_LIB_SPEC='%{!mno-ps2math:-lps2math} %{fps2-no-heap:-lgfortran-ps2-noheap;:-lgfortran-ps2} -lm --start-group %{g:-lg} %{!g:-lc} %{pg:-lprofglue} %{fps2-no-heap:-lgfortran-ps2-noheap;:-lgfortran-ps2} -lcdvd %{pthread:-lpthread -lpthreadglue} -lcglue -lkernel --end-group'
++    PS2_RENAME_LINK='%rename link linkorig'
++    PS2_LINK_LINE='*link: %{!T*:%{!shared:%{!r:-T linkfile%s --gc-sections}}} %(linkorig)'
++    ;;
++esac
++
++
++
++
+ cat >confcache <<\_ACEOF
+ # This file is a shell script that caches the results of configure
+ # tests run on this system so they can be shared between configure
+diff --git a/libgfortran/configure.ac b/libgfortran/configure.ac
+index cca1ea0ea..25c335f99 100644
+--- a/libgfortran/configure.ac
++++ b/libgfortran/configure.ac
+@@ -792,6 +792,20 @@ LIBGFOR_CHECK_AVX128
+ # Determine what GCC version number to use in filesystem paths.
+ GCC_BASE_VER
+ 
++PS2_LIB_SPEC=""
++PS2_RENAME_LINK=""
++PS2_LINK_LINE=""
++case "${target}" in
++  mips*r5900*-ps2-elf*)
++    PS2_LIB_SPEC='%{!mno-ps2math:-lps2math} %{fps2-no-heap:-lgfortran-ps2-noheap;:-lgfortran-ps2} -lm --start-group %{g:-lg} %{!g:-lc} %{pg:-lprofglue} %{fps2-no-heap:-lgfortran-ps2-noheap;:-lgfortran-ps2} -lcdvd %{pthread:-lpthread -lpthreadglue} -lcglue -lkernel --end-group'
++    PS2_RENAME_LINK='%rename link linkorig'
++    PS2_LINK_LINE='*link: %{!T*:%{!shared:%{!r:-T linkfile%s --gc-sections}}} %(linkorig)'
++    ;;
++esac
++AC_SUBST(PS2_LIB_SPEC)
++AC_SUBST(PS2_RENAME_LINK)
++AC_SUBST(PS2_LINK_LINE)
++
+ AC_CACHE_SAVE
+ 
+ if test ${multilib} = yes; then
+diff --git a/libgfortran/configure.host b/libgfortran/configure.host
+index 9abd40f51..8f0debdea 100644
+--- a/libgfortran/configure.host
++++ b/libgfortran/configure.host
+@@ -95,6 +95,14 @@ case "${target}" in
+ 	tmake_file="$tmake_file t-nvptx"
+ 	;;
+ 
++  mips*r5900*-ps2-elf*)
++	# R5900 FPU is single-precision only and non-IEEE-754 (no NaN, Inf,
++	# denormals, or dynamic rounding modes). Never emit fake IEEE modules.
++	fpu_host='fpu-generic'
++	ieee_support='no'
++	tmake_file="$tmake_file t-ps2"
++	;;
++
+   *)
+ 	;;
+ 
+diff --git a/libgfortran/libgfortran.spec.in b/libgfortran/libgfortran.spec.in
+index 058ee5775..49197e0ee 100644
+--- a/libgfortran/libgfortran.spec.in
++++ b/libgfortran/libgfortran.spec.in
+@@ -5,4 +5,9 @@
+ #
+ 
+ %rename lib liborig
+-*lib: @LIBQUADSPEC@ @LIBM@ %(liborig)
++*lib: @LIBQUADSPEC@ @PS2_LIB_SPEC@ @LIBM@ %(liborig)
++
++@PS2_RENAME_LINK@
++
++@PS2_LINK_LINE@
++
+ diff --git a/gcc/config/mips/mips.opt b/gcc/config/mips/mips.opt
+index e24565469..4dbaee6df 100644
+--- a/gcc/config/mips/mips.opt
++++ b/gcc/config/mips/mips.opt
+@@ -508,3 +508,7 @@ Use Loongson EXTension (EXT) instructions.
+ mloongson-ext2
+ Target Var(TARGET_LOONGSON_EXT2)
+ Use Loongson EXTension R2 (EXT2) instructions.
++
++mps2math
++Target Var(TARGET_PS2MATH) Init(1)
++Link libps2math PS2 single-precision and COP2 math overrides (disable with -mno-ps2math).
+

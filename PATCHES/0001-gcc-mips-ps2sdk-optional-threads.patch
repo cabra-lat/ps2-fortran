@@ -1,0 +1,48 @@
+# Rationale:
+# ps2dev/gcc unconditionally links -lpthread and -lpthreadglue in LIB_SPEC on
+# mips64r5900*-ps2-elf*, which breaks builds configured with --disable-threads
+# where pthread-embedded is omitted. Define PS2SDK_DEFAULT_THREADS in config.gcc
+# only when threads are enabled, and otherwise gate -lpthread -lpthreadglue on
+# an explicit -pthread flag.
+# Scope: ps2dev-local (upstreamable if PS2 target support is upstreamed).
+
+diff --git a/gcc/config.gcc b/gcc/config.gcc
+index 0e438c354..6e5d9f863 100644
+--- a/gcc/config.gcc
++++ b/gcc/config.gcc
+@@ -2812,6 +2812,11 @@ mips64r5900-*-elf* | mips64r5900el-*-elf*)
+ 	tm_file="elfos.h newlib-stdint.h ${tm_file} mips/elf.h mips/n32-elf.h mips/ps2sdk.h"
+ 	tmake_file="mips/t-elf"
+ 	tm_defines="${tm_defines} MIPS_ISA_DEFAULT=MIPS_ISA_MIPS3 MIPS_ABI_DEFAULT=ABI_N32"
++	case ${enable_threads} in
++	  "" | yes | posix)
++	    tm_defines="${tm_defines} PS2SDK_DEFAULT_THREADS=1"
++	    ;;
++	esac
+ 	;;
+ mips64-*-elf* | mips64el-*-elf*)
+ 	tm_file="elfos.h newlib-stdint.h ${tm_file} mips/elf.h"
+diff --git a/gcc/config/mips/ps2sdk.h b/gcc/config/mips/ps2sdk.h
+index f19e794e7..edcf491d9 100644
+--- a/gcc/config/mips/ps2sdk.h
++++ b/gcc/config/mips/ps2sdk.h
+@@ -1,3 +1,9 @@
++#ifdef PS2SDK_DEFAULT_THREADS
++#define PS2SDK_PTHREAD_SPEC "-lpthread -lpthreadglue"
++#else
++#define PS2SDK_PTHREAD_SPEC "%{pthread:-lpthread -lpthreadglue}"
++#endif
++
+ #undef  LIB_SPEC
+ #define LIB_SPEC "\
+     -lm \
+@@ -5,8 +11,7 @@
+         %{g:-lg} %{!g:-lc} \
+         %{pg:-lprofglue} \
+         -lcdvd \
+-        -lpthread \
+-        -lpthreadglue \
++        " PS2SDK_PTHREAD_SPEC " \
+         -lcglue \
+         -lkernel \
+     --end-group"

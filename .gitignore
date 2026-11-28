@@ -1,0 +1,13 @@
+.build/
+.ps2dev/
+build/
+*.o
+*.a
+*.elf
+*.map
+*.mod
+*.smod
+__pycache__/
+*.pyc
+tests/results/
+*~

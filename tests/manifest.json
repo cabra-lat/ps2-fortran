@@ -1,0 +1,243 @@
+{
+  "tests": [
+    {
+      "name": "test_hello_minimal",
+      "kind": "runtime",
+      "sources": ["tests/src/test_hello_minimal.f90"],
+      "mode": "default",
+      "math": "cop2",
+      "expect_marker": "__PS2_DONE__ 0",
+      "expect_substrings": ["Hello, PS2!"],
+      "forbid_substrings": ["FAIL"],
+      "check_size_under_bytes": 204800,
+      "check_nm_u": true
+    },
+    {
+      "name": "test_array_ops",
+      "kind": "runtime",
+      "sources": ["tests/common/ps2_test_io.f90", "tests/src/test_array_ops.f90"],
+      "mode": "default",
+      "math": "cop2",
+      "expect_marker": "__PS2_DONE__ 0",
+      "expect_substrings": ["SUMMARY failures=0"],
+      "forbid_substrings": ["FAIL "]
+    },
+    {
+      "name": "test_intrinsics_array",
+      "kind": "runtime",
+      "sources": ["tests/common/ps2_test_io.f90", "tests/src/test_intrinsics_array.f90"],
+      "mode": "default",
+      "math": "cop2",
+      "expect_marker": "__PS2_DONE__ 0",
+      "expect_substrings": ["SUMMARY failures=0"],
+      "forbid_substrings": ["FAIL "]
+    },
+    {
+      "name": "test_math_r4_cop2",
+      "kind": "runtime",
+      "sources": ["tests/common/ps2_test_io.f90", "tests/src/test_math_r4.f90"],
+      "mode": "default",
+      "math": "cop2",
+      "expect_marker": "__PS2_DONE__ 0",
+      "expect_substrings": ["SUMMARY failures=0"],
+      "forbid_substrings": ["FAIL "]
+    },
+    {
+      "name": "test_math_r4_scalar",
+      "kind": "runtime",
+      "sources": ["tests/common/ps2_test_io.f90", "tests/src/test_math_r4.f90"],
+      "mode": "default",
+      "math": "scalar",
+      "expect_marker": "__PS2_DONE__ 0",
+      "expect_substrings": ["SUMMARY failures=0"],
+      "forbid_substrings": ["FAIL "]
+    },
+    {
+      "name": "test_real8_emulated",
+      "kind": "runtime",
+      "sources": ["tests/common/ps2_test_io.f90", "tests/src/test_real8_emulated.f90"],
+      "mode": "default",
+      "math": "cop2",
+      "expect_marker": "__PS2_DONE__ 0",
+      "expect_substrings": ["SUMMARY failures=0"],
+      "forbid_substrings": ["FAIL "]
+    },
+    {
+      "name": "test_kinds_chars",
+      "kind": "runtime",
+      "sources": ["tests/common/ps2_test_io.f90", "tests/src/test_kinds_chars.f90"],
+      "mode": "default",
+      "math": "cop2",
+      "expect_marker": "__PS2_DONE__ 0",
+      "expect_substrings": ["SUMMARY failures=0"],
+      "forbid_substrings": ["FAIL "]
+    },
+    {
+      "name": "test_internal_io",
+      "kind": "runtime",
+      "sources": ["tests/common/ps2_test_io.f90", "tests/src/test_internal_io.f90"],
+      "mode": "default",
+      "math": "cop2",
+      "expect_marker": "__PS2_DONE__ 0",
+      "expect_substrings": ["SUMMARY failures=0"],
+      "forbid_substrings": ["FAIL "]
+    },
+    {
+      "name": "test_alloc_leak",
+      "kind": "runtime",
+      "sources": ["tests/common/ps2_test_io.f90", "tests/src/test_alloc_leak.f90"],
+      "mode": "default",
+      "math": "cop2",
+      "expect_marker": "__PS2_DONE__ 0",
+      "expect_substrings": ["PASS leak_gate_live_heap", "PASS leak_gate_arena_hwm", "SUMMARY failures=0"],
+      "forbid_substrings": ["FAIL "]
+    },
+    {
+      "name": "test_oom",
+      "kind": "runtime",
+      "sources": ["tests/common/ps2_test_io.f90", "tests/src/test_oom.f90"],
+      "mode": "default",
+      "math": "cop2",
+      "timeout_sec": 6,
+      "expect_any_marker": ["Operating system error", "Cannot allocate memory", "ps2-fortran OOM", "Fortran runtime error"],
+      "expect_substrings": ["PASS oom_stat_nonzero", "PASS post_oom_small_alloc", "triggering unguarded OOM..."],
+      "forbid_substrings": ["FAIL "]
+    },
+    {
+      "name": "test_iso_c_binding",
+      "kind": "runtime",
+      "sources": ["tests/common/ps2_test_io.f90", "tests/src/test_iso_c_helper.c", "tests/src/test_iso_c_binding.f90"],
+      "mode": "default",
+      "math": "cop2",
+      "expect_marker": "__PS2_DONE__ 0",
+      "expect_substrings": ["SUMMARY failures=0"],
+      "forbid_substrings": ["FAIL "]
+    },
+    {
+      "name": "test_timer_wrap",
+      "kind": "runtime",
+      "sources": ["tests/common/ps2_test_io.f90", "tests/src/test_timer_wrap.f90"],
+      "mode": "default",
+      "math": "cop2",
+      "expect_marker": "__PS2_DONE__ 0",
+      "expect_substrings": ["PASS system_clock_rates", "PASS t0_wraps_monotonic", "SUMMARY failures=0"],
+      "forbid_substrings": ["FAIL "]
+    },
+    {
+      "name": "test_random",
+      "kind": "runtime",
+      "sources": ["tests/common/ps2_test_io.f90", "tests/src/test_random.f90"],
+      "mode": "default",
+      "math": "cop2",
+      "expect_marker": "__PS2_DONE__ 0",
+      "expect_substrings": ["SUMMARY failures=0"],
+      "forbid_substrings": ["FAIL "]
+    },
+    {
+      "name": "test_stop_code",
+      "kind": "runtime",
+      "sources": ["tests/common/ps2_test_io.f90", "tests/src/test_stop_code.f90"],
+      "mode": "default",
+      "math": "cop2",
+      "expect_marker": "__PS2_DONE__ 42",
+      "expect_substrings": ["STOP 42"],
+      "forbid_substrings": ["FAIL "]
+    },
+    {
+      "name": "test_error_stop",
+      "kind": "runtime",
+      "sources": ["tests/common/ps2_test_io.f90", "tests/src/test_error_stop.f90"],
+      "mode": "default",
+      "math": "cop2",
+      "expect_marker": "__PS2_DONE__ 7",
+      "expect_substrings": ["ERROR STOP 7"],
+      "forbid_substrings": ["FAIL "]
+    },
+    {
+      "name": "test_tier2_stubs",
+      "kind": "runtime",
+      "sources": ["tests/common/ps2_test_io.f90", "tests/src/test_tier2_stubs.f90"],
+      "mode": "default",
+      "math": "cop2",
+      "expect_marker": "__PS2_DONE__ 0",
+      "expect_substrings": ["SUMMARY failures=0"],
+      "forbid_substrings": ["FAIL "]
+    },
+    {
+      "name": "test_fixed",
+      "kind": "runtime",
+      "sources": ["tests/common/ps2_test_io.f90", "tests/src/test_fixed.f"],
+      "mode": "default",
+      "math": "cop2",
+      "expect_marker": "__PS2_DONE__ 0",
+      "expect_substrings": ["SUMMARY failures=0"],
+      "forbid_substrings": ["FAIL "]
+    },
+    {
+      "name": "test_noheap",
+      "kind": "runtime",
+      "sources": ["tests/common/ps2_test_io.f90", "tests/src/test_noheap.f90"],
+      "mode": "noheap",
+      "math": "cop2",
+      "expect_marker": "__PS2_DONE__ 0",
+      "expect_substrings": ["PASS noheap_static_int_sum", "PASS noheap_dot_product"],
+      "forbid_substrings": ["FAIL ", "ps2-fortran OOM"]
+    },
+    {
+      "name": "test_submodules",
+      "kind": "runtime",
+      "sources": ["tests/common/ps2_test_io.f90", "tests/src/test_submodules.f90"],
+      "mode": "default",
+      "math": "cop2",
+      "expect_marker": "__PS2_DONE__ 0",
+      "expect_substrings": ["SUMMARY failures=0"],
+      "forbid_substrings": ["FAIL "]
+    },
+    {
+      "name": "test_hostfs_io",
+      "kind": "runtime",
+      "sources": ["tests/src/test_hostfs_io.f90"],
+      "mode": "hostfs",
+      "math": "cop2",
+      "expect_marker": "__PS2_DONE__ 0",
+      "expect_substrings": ["Hello from formatted external stdout on PS2!", "HOSTFS_OK 2026"],
+      "forbid_substrings": ["FAIL "]
+    },
+    {
+      "name": "test_reject_ieee",
+      "kind": "compile_fail",
+      "sources": ["tests/src/test_reject_ieee.f90"],
+      "mode": "default",
+      "expect_error_substrings": ["ieee_arithmetic"]
+    },
+    {
+      "name": "test_ieee_hybrid",
+      "kind": "runtime",
+      "sources": [
+        "tests/common/ps2_test_io.f90",
+        "tests/src/test_ieee_hybrid_ops.f90",
+        "tests/src/test_ieee_hybrid.f90"
+      ],
+      "mode": "default",
+      "ieee_hybrid": true,
+      "math": "cop2",
+      "expect_marker": "__PS2_DONE__ 0",
+      "expect_substrings": ["SUMMARY failures=0"],
+      "forbid_substrings": ["FAIL "]
+    },
+    {
+      "name": "test_reject_noheap",
+      "kind": "compile_fail",
+      "sources": ["tests/src/test_reject_noheap.f90"],
+      "mode": "noheap",
+      "expect_error_substrings": ["-fps2-no-heap"]
+    },
+    {
+      "name": "test_reject_real16",
+      "kind": "compile_fail",
+      "sources": ["tests/src/test_reject_real16.f90"],
+      "mode": "default",
+      "expect_error_substrings": ["16"]
+    }
+  ]
+}

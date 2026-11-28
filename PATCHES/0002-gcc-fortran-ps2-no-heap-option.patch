@@ -1,0 +1,37 @@
+# Rationale:
+# Provide -fps2-no-heap so users targeting bare-metal PS2 static binaries can
+# make Fortran ALLOCATE statements a compile-time hard error (PS2_FORTRAN_NO_HEAP)
+# rather than silently linking a 4 MiB .bss heap arena.
+# Scope: upstreamable GCC Fortran frontend opt-in diagnostic.
+
+diff --git a/gcc/fortran/lang.opt b/gcc/fortran/lang.opt
+index 7826a1ab5..4003eb6fb 100644
+--- a/gcc/fortran/lang.opt
++++ b/gcc/fortran/lang.opt
+@@ -958,4 +958,8 @@ v
+ Fortran
+ ; Documented in C
+ 
++fps2-no-heap
++Fortran Var(flag_ps2_no_heap) Init(0)
++Disallow dynamic ALLOCATE statements for fully static bare-metal builds.
++
+ ; This comment is to ensure we retain the blank line above.
+diff --git a/gcc/fortran/trans-stmt.cc b/gcc/fortran/trans-stmt.cc
+index 37f8acaea..7f6835383 100644
+--- a/gcc/fortran/trans-stmt.cc
++++ b/gcc/fortran/trans-stmt.cc
+@@ -6558,6 +6558,13 @@ gfc_trans_allocate (gfc_code * code, gfc_omp_namelist *omp_allocate)
+   if (!code->ext.alloc.list)
+     return NULL_TREE;
+ 
++  if (flag_ps2_no_heap)
++    {
++      gfc_fatal_error ("ALLOCATE statement disabled by -fps2-no-heap / "
++		       "PS2_FORTRAN_NO_HEAP at %L", &code->loc);
++      return NULL_TREE;
++    }
++
+   stat = tmp = memsz = al_vptr = al_len = NULL_TREE;
+   expr3 = expr3_vptr = expr3_len = expr3_esize = NULL_TREE;
+   label_errmsg = label_finish = errmsg = errlen = NULL_TREE;
