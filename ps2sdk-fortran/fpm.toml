@@ -1,0 +1,18 @@
+name = "ps2sdk"
+version = "0.1.0"
+license = "MIT"
+author = "ps2-fortran"
+description = "Companion PS2SDK Fortran 2003+ bindings for Sony PlayStation 2 EE (mips64r5900el-ps2-elf)"
+
+[build]
+auto-executables = false
+auto-examples = false
+auto-tests = false
+link = ["ps2math", "debug", "draw", "graph", "dma", "packet", "pad", "mc", "patches", "math3d", "audsrv", "ps2ip", "netman"]
+
+[fortran]
+implicit-typing = false
+implicit-external = false
+
+[library]
+source-dir = "src"
