@@ -80,16 +80,30 @@ vuomp_cop2_add_n4:
 	beqz	$a3, 2f
 	nop
 1:
+	sltiu	$t0, $a3, 2
+	bnez	$t0, 3f
+	nop
+	lqc2	$vf1, 0($a1)
+	lqc2	$vf2, 0($a2)
+	lqc2	$vf5, 16($a1)
+	lqc2	$vf6, 16($a2)
+	vadd.xyzw $vf3, $vf1, $vf2
+	vadd.xyzw $vf7, $vf5, $vf6
+	sqc2	$vf3, 0($a0)
+	sqc2	$vf7, 16($a0)
+	addiu	$a0, $a0, 32
+	addiu	$a1, $a1, 32
+	addiu	$a2, $a2, 32
+	addiu	$a3, $a3, -2
+	b	1b
+	nop
+3:
+	beqz	$a3, 2f
+	nop
 	lqc2	$vf1, 0($a1)
 	lqc2	$vf2, 0($a2)
 	vadd.xyzw $vf3, $vf1, $vf2
 	sqc2	$vf3, 0($a0)
-	addiu	$a0, $a0, 16
-	addiu	$a1, $a1, 16
-	addiu	$a2, $a2, 16
-	addiu	$a3, $a3, -1
-	bnez	$a3, 1b
-	nop
 2:
 	jr	$ra
 	nop
@@ -102,16 +116,30 @@ vuomp_cop2_mul_n4:
 	beqz	$a3, 2f
 	nop
 1:
+	sltiu	$t0, $a3, 2
+	bnez	$t0, 3f
+	nop
+	lqc2	$vf1, 0($a1)
+	lqc2	$vf2, 0($a2)
+	lqc2	$vf5, 16($a1)
+	lqc2	$vf6, 16($a2)
+	vmul.xyzw $vf3, $vf1, $vf2
+	vmul.xyzw $vf7, $vf5, $vf6
+	sqc2	$vf3, 0($a0)
+	sqc2	$vf7, 16($a0)
+	addiu	$a0, $a0, 32
+	addiu	$a1, $a1, 32
+	addiu	$a2, $a2, 32
+	addiu	$a3, $a3, -2
+	b	1b
+	nop
+3:
+	beqz	$a3, 2f
+	nop
 	lqc2	$vf1, 0($a1)
 	lqc2	$vf2, 0($a2)
 	vmul.xyzw $vf3, $vf1, $vf2
 	sqc2	$vf3, 0($a0)
-	addiu	$a0, $a0, 16
-	addiu	$a1, $a1, 16
-	addiu	$a2, $a2, 16
-	addiu	$a3, $a3, -1
-	bnez	$a3, 1b
-	nop
 2:
 	jr	$ra
 	nop

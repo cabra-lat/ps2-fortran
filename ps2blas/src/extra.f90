@@ -35,7 +35,6 @@ subroutine scopy(n, sx, incx, sy, incy)
   integer :: i, ix, iy
   if (n <= 0) return
   if (incx == 1 .and. incy == 1) then
-     !$omp simd
      do i = 1, n
         sy(i) = sx(i)
      end do
