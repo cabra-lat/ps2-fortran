@@ -15,9 +15,10 @@ All Tier 1 and Tier 2 runtime items below were verified on real Sony PlayStation
 | Internal `READ` / `WRITE` | Supported | Formatted & list-directed internal string I/O (`test_internal_io`). **Caveat under `-fps2-no-heap`**: `open_internal()` calls `xmalloc` (32/48 B), so `-fps2-no-heap` binaries must avoid internal formatted `WRITE`/`READ`. |
 | `-fps2-no-heap` static mode | Supported | Rejects `ALLOCATE` at compile time (`test_reject_noheap`), replaces weak `libcglue` init hooks so no startup `malloc()` occurs, and shrinks binary size (`test_noheap`: 96,176 B `.text+.data`, 13,036 B `.bss`). |
 | `iso_c_binding` C/PS2SDK interop | Supported | Tested with EE GS, `libmc`, `libpad`, and `libps2math` (`test_iso_c_binding`, examples). |
+| Pure-Fortran `ps2sdk-fortran` (`use ps2sdk`) | Supported | Companion bindings in [`ps2sdk-fortran/`](ps2sdk-fortran/) wrapping kernel/IOP/SIF, GS 2D/3D (`libdraw`/`libgraph`/`libpacket`/`libdma`), `scr_printf`, `libpad`, `libmc`, `libaudsrv`, and `libcdvd` with zero user C files ([`examples/pure_fortran_ps2/`](examples/pure_fortran_ps2/), `test_ps2sdk_fortran`). |
 | Timers & PRNG | Supported | `SYSTEM_CLOCK` (4-byte and 8-byte, `T0`/`T1`), `CPU_TIME`, `RANDOM_SEED` / `RANDOM_NUMBER` (`test_timer_wrap`, `test_random`). |
 | `STOP` / `ERROR STOP` | Supported | Integer exit codes & messages routed through `ps2_fortran_write` / `ps2_fortran_halt` (`test_stop_code`, `test_error_stop`). |
-| Package builds with `fpm` | Supported | Works with `fortran-fpm` (v0.13.0 in `nixpkgs`) via [`scripts/fpm-ps2.sh`](scripts/fpm-ps2.sh) ([`examples/fpm_ps2`](examples/fpm_ps2)). |
+| Package builds with `fpm` | Supported | Works with `fortran-fpm` (v0.13.0 in `nixpkgs`) via [`scripts/fpm-ps2.sh`](scripts/fpm-ps2.sh) ([`examples/fpm_ps2`](examples/fpm_ps2), [`examples/pure_fortran_ps2`](examples/pure_fortran_ps2)); opt into `PS2_FPM_HOSTFS=1`, `PS2_FPM_HYBRID_IEEE=1`, `PS2_FPM_PS2SDK=1`, or `PS2_FPM_DLFCN_STUB=1` as needed. |
 
 ## Tier 2 — Optional / Degrades Cleanly on Bare Metal
 
@@ -37,5 +38,6 @@ All Tier 1 and Tier 2 runtime items below were verified on real Sony PlayStation
     - **`REAL(8)` (`libgcc` binary64 soft-fp)**: Truthfully reports `.true.` for `IEEE_SUPPORT_DATATYPE`, `DENORMAL`, `SUBNORMAL`, `DIVIDE`, `INF`, `NAN`, `SQRT`, and `IO` (while `IEEE_SUPPORT_STANDARD`, rounding, exception flags, halting, and underflow control report `.false.`); `IEEE_VALUE`, `IEEE_CLASS`, `IEEE_IS_NAN`, `IEEE_IS_FINITE`, `NaN`, `+Inf`/`-Inf`, and subnormals execute accurately via `libgcc`. `IEEE_SELECTED_REAL_KIND` automatically promotes non-IEEE `REAL(4)` requests to `REAL(8)`.
     - **`REAL(4)` (PS2 R5900 hardware FPU)**: Keeps `-mhard-float` speed and reports `.false.` for `IEEE_SUPPORT_DATATYPE`, `DENORMAL`, `SUBNORMAL`, `DIVIDE`, `INF`, `NAN`, `SQRT`, and `STANDARD` (only `IEEE_SUPPORT_IO` is `.true.`, and no-arg support queries return `.false.`).
 - **`REAL(10)` and `REAL(16)` (`libquadmath`)**: Disabled (`--disable-libquadmath`) and rejected cleanly at compile time (`test_reject_real16`).
+- **Dynamic shared libraries (`<dlfcn.h>`)**: Not supported by PS2 EE's static ELF environment; an opt-in static stub (`lib/dlfcn-stub/{include/dlfcn.h,libdl.a}`, activated via `PS2_FPM_DLFCN_STUB=1`) satisfies build-time references cleanly while returning `"dynamic loading is not supported on PS2 EE"` at runtime (`dlopen` returns `NULL`).
 - **OpenMP, Coarrays, POSIX threads**: Toolchain configured `--disable-threads --disable-libgomp`.
 - **Runtime DWARF stack backtraces**: Disabled (`--disable-backtrace`); `show_backtrace()` is a safe no-op.

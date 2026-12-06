@@ -36,7 +36,8 @@ LIBS := $(BUILD_DIR)/libgfortran-ps2.a \
         $(BUILD_DIR)/libgfortran-ps2-noheap.a \
         $(BUILD_DIR)/libgfortran-ps2-hostfs.a \
         $(BUILD_DIR)/libps2math.a \
-        $(BUILD_DIR)/libps2math-scalar.a
+        $(BUILD_DIR)/libps2math-scalar.a \
+        $(BUILD_DIR)/libdl_stub.a
 
 all: $(LIBS)
 
@@ -93,9 +94,20 @@ $(BUILD_DIR)/libps2math-scalar.a: $(MATH_SCALAR_OBJS)
 	$(AR) rc $@ $^
 	$(RANLIB) $@
 
+$(BUILD_DIR)/dlfcn_stub/ps2_dlfcn_stub.o: src/ps2_dlfcn_stub.c include/dlfcn-stub/dlfcn.h
+	@mkdir -p $(@D)
+	$(CC) $(BASE_CFLAGS) -c $< -o $@
+
+$(BUILD_DIR)/libdl_stub.a: $(BUILD_DIR)/dlfcn_stub/ps2_dlfcn_stub.o
+	rm -f $@
+	$(AR) rc $@ $^
+	$(RANLIB) $@
+
 install: all
-	install -d $(PREFIX)/lib $(PREFIX)/include
+	install -d $(PREFIX)/lib $(PREFIX)/include $(PREFIX)/lib/dlfcn-stub/include
 	install -m 644 include/ps2_fortran.h include/ps2_math.h $(PREFIX)/include/
+	install -m 644 include/dlfcn-stub/dlfcn.h $(PREFIX)/lib/dlfcn-stub/include/dlfcn.h
+	install -m 644 $(BUILD_DIR)/libdl_stub.a $(PREFIX)/lib/dlfcn-stub/libdl.a
 	install -m 644 $(BUILD_DIR)/libgfortran-ps2.a \
 	               $(BUILD_DIR)/libgfortran-ps2-noheap.a \
 	               $(BUILD_DIR)/libgfortran-ps2-hostfs.a \
