@@ -1,0 +1,197 @@
+read/write allocate memory 4000
+open name host:/ps2client.ping flag 202 data 41378
+open fd = 3
+loadelf: fname host:../underwater_fantasy.elf secname all
+Input ELF format filename = host:../underwater_fantasy.elf
+1 00100000 0008e884 .........
+Loaded, host:../underwater_fantasy.elf
+start address 0x123958
+gp address 00000000
+BOOT: ps2sdk init starting...
+loadmodule: fname rom0:SIO2MAN args 0 arg 
+loadmodule: id 33, ret 0
+loadmodule: fname rom0:MCMAN args 0 arg 
+loadmodule: id 34, ret 0
+loadmodule: fname rom0:MCSERV args 0 arg 
+loadmodule: id 35, ret 0
+loadmodule: fname rom0:PADMAN args 0 arg 
+Pad driver. (99/11/22)
+loadmodule: id 36, ret 0
+BOOT: iop+pad ok, gs_init...
+MODE: 480p60 (640x448 PSM32 progressive)
+BOOT: gs+cop2 ok, textures_init...
+TEX: cluts built, building caustics 256x256 PSM8...
+TEX: caustics built, building seabed + 128x128...
+TEX: allocating GS eDRAM & uploading static textures...
+BOOT: textures ok, meshes_init...
+BOOT: meshes ok, sim_init...
+GEOMETRY seabed_tris=578 ship_tris=572 whale_tris=672 crag_tris=288
+=== MEMORY MAP REPORT (EE RAM + GS eDRAM) ===
+EE _edata=0x0018E884 _end=0x00B4A830 total_ee_image=10538 KB (< 24576 KB limit)
+EE DMA ring (double-buf)=5000 KB  Fortran arena=169/4096 KB
+EE Heap steady=174032 B, at 60s=174032 B, delta=0
+GS eDRAM: FB0=0w FB1=286720w Z24=573440w tex+clut_peak=987136w / 1048576w
+GS eDRAM utilization=3856 KB / 4096 KB
+PROGRESS frame=300 active_ms= 23.58 total_ms= 33.36 qwc=12534 sorted=67
+PROGRESS frame=600 active_ms= 18.34 total_ms= 33.36 qwc=5922 sorted=119
+PROGRESS frame=900 active_ms= 28.89 total_ms= 33.36 qwc=16291 sorted=53
+PROGRESS frame=1200 active_ms= 28.49 total_ms= 33.36 qwc=11698 sorted=154
+PROGRESS frame=1500 active_ms= 23.34 total_ms= 33.36 qwc=12751 sorted=129
+PROGRESS frame=1800 active_ms= 40.07 total_ms= 50.05 qwc=23636 sorted=128
+=== GATE 3 PERFORMANCE REPORT (60s @ 30 FPS) ===
+FRAME_MS active_avg=  24.46 paced_avg=  34.76 p50=  33.36 p95=  50.05 p99=  50.05 max=  50.05
+SORT_MS avg= 0.048 max= 0.282 | PARTICLE_MS avg= 1.259 | particles=312
+DMA avg_qwc= 12052.3 max_qwc= 28386.0 | DMA_GIF_MBps=  5.52 | COP2_calls/f=41 | COP2_occ%=   1.29
+=== MEMORY MAP REPORT (EE RAM + GS eDRAM) ===
+EE _edata=0x0018E884 _end=0x00B4A830 total_ee_image=10538 KB (< 24576 KB limit)
+EE DMA ring (double-buf)=5000 KB  Fortran arena=169/4096 KB
+EE Heap steady=174032 B, at 60s=174032 B, delta=0
+GS eDRAM: FB0=0w FB1=286720w Z24=573440w tex+clut_peak=987136w / 1048576w
+GS eDRAM utilization=3856 KB / 4096 KB
+open name host:fly_01.tga flag 602 data 41378
+open fd = 3
+open name host:fly_02.tga flag 602 data 41378
+open fd = 3
+open name host:fly_03.tga flag 602 data 41378
+open fd = 3
+open name host:pose_1.tga flag 602 data 41378
+open fd = 3
+open name host:fly_04.tga flag 602 data 41378
+open fd = 3
+open name host:fly_05.tga flag 602 data 41378
+open fd = 3
+CAPTURE progress=5/60
+open name host:fly_06.tga flag 602 data 41378
+open fd = 3
+open name host:fly_07.tga flag 602 data 41378
+open fd = 3
+open name host:fly_08.tga flag 602 data 41378
+open fd = 3
+open name host:fly_09.tga flag 602 data 41378
+open fd = 3
+open name host:fly_10.tga flag 602 data 41378
+open fd = 3
+CAPTURE progress=10/60
+open name host:fly_11.tga flag 602 data 41378
+open fd = 3
+open name host:fly_12.tga flag 602 data 41378
+open fd = 3
+open name host:pose_2.tga flag 602 data 41378
+open fd = 3
+open name host:fly_13.tga flag 602 data 41378
+open fd = 3
+open name host:fly_14.tga flag 602 data 41378
+open fd = 3
+open name host:fly_15.tga flag 602 data 41378
+open fd = 3
+CAPTURE progress=15/60
+open name host:fly_16.tga flag 602 data 41378
+open fd = 3
+open name host:fly_17.tga flag 602 data 41378
+open fd = 3
+open name host:fly_18.tga flag 602 data 41378
+open fd = 3
+open name host:fly_19.tga flag 602 data 41378
+open fd = 3
+open name host:fly_20.tga flag 602 data 41378
+open fd = 3
+CAPTURE progress=20/60
+open name host:fly_21.tga flag 602 data 41378
+open fd = 3
+open name host:pose_3.tga flag 602 data 41378
+open fd = 3
+open name host:fly_22.tga flag 602 data 41378
+open fd = 3
+open name host:fly_23.tga flag 602 data 41378
+open fd = 3
+open name host:fly_24.tga flag 602 data 41378
+open fd = 3
+open name host:fly_25.tga flag 602 data 41378
+open fd = 3
+CAPTURE progress=25/60
+open name host:fly_26.tga flag 602 data 41378
+open fd = 3
+open name host:fly_27.tga flag 602 data 41378
+open fd = 3
+open name host:fly_28.tga flag 602 data 41378
+open fd = 3
+open name host:fly_29.tga flag 602 data 41378
+open fd = 3
+open name host:fly_30.tga flag 602 data 41378
+open fd = 3
+CAPTURE progress=30/60
+open name host:fly_31.tga flag 602 data 41378
+open fd = 3
+open name host:fly_32.tga flag 602 data 41378
+open fd = 3
+open name host:pose_4.tga flag 602 data 41378
+open fd = 3
+open name host:fly_33.tga flag 602 data 41378
+open fd = 3
+open name host:fly_34.tga flag 602 data 41378
+open fd = 3
+open name host:fly_35.tga flag 602 data 41378
+open fd = 3
+CAPTURE progress=35/60
+open name host:fly_36.tga flag 602 data 41378
+open fd = 3
+open name host:fly_37.tga flag 602 data 41378
+open fd = 3
+open name host:fly_38.tga flag 602 data 41378
+open fd = 3
+open name host:fly_39.tga flag 602 data 41378
+open fd = 3
+open name host:fly_40.tga flag 602 data 41378
+open fd = 3
+CAPTURE progress=40/60
+open name host:fly_41.tga flag 602 data 41378
+open fd = 3
+open name host:fly_42.tga flag 602 data 41378
+open fd = 3
+open name host:fly_43.tga flag 602 data 41378
+open fd = 3
+open name host:fly_44.tga flag 602 data 41378
+open fd = 3
+open name host:fly_45.tga flag 602 data 41378
+open fd = 3
+CAPTURE progress=45/60
+open name host:pose_5.tga flag 602 data 41378
+open fd = 3
+open name host:fly_46.tga flag 602 data 41378
+open fd = 3
+open name host:fly_47.tga flag 602 data 41378
+open fd = 3
+open name host:fly_48.tga flag 602 data 41378
+open fd = 3
+open name host:fly_49.tga flag 602 data 41378
+open fd = 3
+open name host:fly_50.tga flag 602 data 41378
+open fd = 3
+CAPTURE progress=50/60
+open name host:fly_51.tga flag 602 data 41378
+open fd = 3
+open name host:fly_52.tga flag 602 data 41378
+open fd = 3
+open name host:pose_6.tga flag 602 data 41378
+open fd = 3
+open name host:fly_53.tga flag 602 data 41378
+open fd = 3
+open name host:fly_54.tga flag 602 data 41378
+open fd = 3
+open name host:fly_55.tga flag 602 data 41378
+open fd = 3
+CAPTURE progress=55/60
+open name host:fly_56.tga flag 602 data 41378
+open fd = 3
+open name host:fly_57.tga flag 602 data 41378
+open fd = 3
+open name host:fly_58.tga flag 602 data 41378
+open fd = 3
+open name host:fly_59.tga flag 602 data 41378
+open fd = 3
+open name host:fly_60.tga flag 602 data 41378
+open fd = 3
+CAPTURE progress=60/60
+UNDERWATER_FANTASY_COMPLETE
+__PS2_DONE__ 0
+STOP 0

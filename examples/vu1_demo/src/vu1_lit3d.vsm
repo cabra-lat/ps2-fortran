@@ -1,0 +1,95 @@
+; Double-buffered (XTOP) VU1 3D Lit Gouraud Shader -> GS XGKICK PATH1
+;
+; Global VU1 Memory (0..14, unpacked once per object/frame with dbl_buf=0):
+;   0..3  : MVP matrix columns 0..3 (VF01..VF04)
+;   4     : screen scale (sx, sy, sz, 0) (VF05)
+;   5     : screen offset (ox, oy, oz, 0) (VF06)
+;   6..8  : Model rotation 3x3 columns 0..2 (VF07..VF09)
+;   9     : Primary light dir (VF10)
+;   10    : Primary light color (VF11)
+;   11    : Ambient color (VF12)
+;   12    : Max color clamp (255, 255, 255, 255) (VF13)
+;   13    : Secondary fill light dir (VF14)
+;   14    : Secondary fill light color (VF15)
+;
+; Per-Batch Double-Buffered VU1 Memory (BASE=16, OFFSET=496, dbl_buf=1):
+;   0(iBase)               : [0, 0, 0, vertCount]
+;   1(iBase)               : GIFTAG (NLOOP=vertCount, EOP=1, PRE=1, PRIM=TRIANGLE+IIP, FLG=PACKED, NREG=2, REGS=0x51)
+;   2 .. 2+N-1             : vertex positions (x, y, z, 1.0)
+;   2+N .. 2+2N-1          : vertex normals   (nx, ny, nz, 0.0)
+;   2+2N .. 2+3N-1         : vertex base RGBA (r, g, b, 128.0)
+;   2+3N .. 2+5N           : output GIFTAG + N * (RGBAQ, XYZ2) -> XGKICK
+
+.vu
+.align 4
+
+vu1_lit3d_start:
+  NOP                                       lq      VF01, 0(VI00)
+  NOP                                       xtop    VI02
+  NOP                                       lq      VF02, 1(VI00)
+  NOP                                       lq      VF03, 2(VI00)
+  NOP                                       lq      VF04, 3(VI00)
+  NOP                                       lq      VF05, 4(VI00)
+  NOP                                       lq      VF06, 5(VI00)
+  NOP                                       lq      VF07, 6(VI00)
+  NOP                                       lq      VF08, 7(VI00)
+  NOP                                       lq      VF09, 8(VI00)
+  NOP                                       lq      VF10, 9(VI00)
+  NOP                                       lq      VF11, 10(VI00)
+  NOP                                       lq      VF12, 11(VI00)
+  NOP                                       lq      VF13, 12(VI00)
+  NOP                                       lq      VF14, 13(VI00)
+  NOP                                       lq      VF15, 14(VI00)
+  NOP                                       ilw.w   VI07, 0(VI02)
+  NOP                                       fcset   0
+  NOP                                       iaddiu  VI03, VI02, 2
+  NOP                                       iadd    VI04, VI03, VI07
+  NOP                                       iadd    VI05, VI04, VI07
+  NOP                                       iadd    VI06, VI05, VI07
+  NOP                                       iadd    VI08, VI05, VI07
+  NOP                                       lq      VF16, 1(VI02)
+  NOP                                       iadd    VI07, VI02, VI07
+  NOP                                       sqi     VF16, (VI06++)
+
+vloop:
+  NOP                                       lq      VF16, 0(VI03)
+  NOP                                       lq      VF17, 0(VI04)
+  NOP                                       lq      VF18, 0(VI05)
+  mulax     ACC, VF01, VF16x                iaddiu  VI03, VI03, 1
+  madday    ACC, VF02, VF16y                iaddiu  VI04, VI04, 1
+  maddaz    ACC, VF03, VF16z                iaddiu  VI05, VI05, 1
+  maddw     VF19, VF04, VF16w               NOP
+  clipw.xyz VF19xyz, VF19w                  div     Q, VF00w, VF19w
+  mulax.xyz ACC, VF07, VF17x                NOP
+  madday.xyz ACC, VF08, VF17y               NOP
+  maddz.xyz VF20, VF09, VF17z               NOP
+  mul.xyz   VF21, VF20, VF10                NOP
+  mul.xyz   VF22, VF20, VF14                NOP
+  addy.x    VF21, VF21, VF21y               fcand   VI01, 0x3FFFF
+  addz.x    VF21, VF21, VF21z               iaddiu  VI01, VI01, 0x7FFF
+  maxx.x    VF21, VF21, VF00x               NOP
+  addy.x    VF22, VF22, VF22y               NOP
+  addz.x    VF22, VF22, VF22z               NOP
+  maxx.x    VF22, VF22, VF00x               NOP
+  mulaw.xyz ACC, VF12, VF00w                NOP
+  maddax.xyz ACC, VF11, VF21x               NOP
+  maddx.xyz VF21, VF15, VF22x               NOP
+  mul.xyz   VF18, VF18, VF21                NOP
+  mini.xyz  VF18, VF18, VF13                NOP
+  ftoi0.xyzw VF18, VF18                     isubiu  VI07, VI07, 1
+  mulq.xyz  VF19, VF19, Q                   NOP
+  mulaw.xyz ACC, VF06, VF00w                NOP
+  madd.xyz  VF19, VF19, VF05                NOP
+  ftoi4.xyz VF19, VF19                      sq      VF18, 0(VI06)
+  NOP                                       isw.w   VI01, 1(VI06)
+  NOP                                       iaddiu  VI06, VI06, 2
+  NOP                                       ibne    VI07, VI02, vloop
+  NOP                                       sq.xyz  VF19, -1(VI06)
+
+  NOP                                       xgkick  VI08
+  NOP                                       NOP
+  NOP                                       NOP
+  NOP                                       NOP
+  NOP                                       NOP
+  NOP[E]                                    NOP
+  NOP                                       NOP

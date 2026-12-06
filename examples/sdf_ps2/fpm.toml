@@ -1,0 +1,28 @@
+name = "sdf_ps2"
+version = "0.1.0"
+license = "AGPL-3.0-only"
+author = "cabra-lat contributors"
+description = "Sibling PS2 GS demo rendering sdf_core Mesh<->CSG geometry and sphere tracing on PlayStation 2 EE"
+
+[build]
+auto-executables = false
+auto-examples = false
+auto-tests = false
+link = ["debug", "draw", "graph", "dma", "packet", "pad", "mc", "patches", "math3d", "ps2ip", "netman"]
+
+[fortran]
+implicit-typing = false
+implicit-external = false
+
+[library]
+source-dir = "src"
+
+[[executable]]
+name = "sdf_ps2"
+source-dir = "app"
+main = "main.f90"
+
+[dependencies]
+ps2sdk   = { path = "../../ps2sdk-fortran" }
+sdf_core = { path = "../../../sdf-fortran" }
+# Or remotely once pushed: sdf_core = { git = "https://github.com/cabra-lat/sdf-fortran" }

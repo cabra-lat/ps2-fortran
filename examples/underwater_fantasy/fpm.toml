@@ -1,0 +1,27 @@
+name = "underwater_fantasy"
+version = "0.1.0"
+license = "MIT"
+author = "ps2-fortran"
+description = "Real-time 2004-2005 style fantasy underwater world in pure Fortran for Sony PlayStation 2"
+
+[build]
+auto-executables = false
+auto-examples = false
+auto-tests = false
+link = ["debug", "draw", "graph", "dma", "packet", "pad", "mc", "patches", "math3d", "ps2ip", "netman"]
+
+[fortran]
+implicit-typing = false
+implicit-external = false
+
+[library]
+source-dir = "src"
+
+[[executable]]
+name = "underwater_fantasy"
+source-dir = "app"
+main = "main.f90"
+
+[dependencies]
+ps2sdk = { path = "../../ps2sdk-fortran" }
+stdlib = { path = "../../.build/fpm_packages/repos/stdlib" }

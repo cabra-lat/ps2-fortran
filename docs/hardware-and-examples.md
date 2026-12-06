@@ -57,3 +57,16 @@ cd examples/fpm_ps2
 ../../scripts/fpm-ps2.sh build
 ../../scripts/fpm-ps2.sh run-hw 192.168.2.2
 ```
+
+### 5. Pure-Fortran PS2SDK Hardware Demo (`examples/pure_fortran_ps2`, Zero C Files)
+[`examples/pure_fortran_ps2/`](../examples/pure_fortran_ps2/app/main.f90) uses the companion [`ps2sdk-fortran`](ps2sdk-fortran.md) bindings (`use ps2sdk`) to run a 60-frame GS rotating triangle, restore the TV debug screen (`ps2_scr_init`) and tee console output (`ps2_con_line`), load IOP `SIO2MAN`/`MCMAN`/`MCSERV`/`PADMAN`, probe `mc0:`/`mc1:` and DualShock 2 port 0, read the hardware RTC (`sceCdReadClock`), and benchmark a Fortran `MATMUL(32x32)` with zero user C source files:
+
+```bash
+# Option A: Makefile against installed libps2sdk-fortran.a
+make -C examples/pure_fortran_ps2
+make -C examples/pure_fortran_ps2 run PS2_IP=192.168.2.2
+
+# Option B: Pure-Fortran fpm dependency (`ps2sdk = { path = "../../ps2sdk-fortran" }`)
+cd examples/pure_fortran_ps2
+nix-shell --run '../../scripts/fpm-ps2.sh run-hw 192.168.2.2'
+```

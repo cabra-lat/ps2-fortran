@@ -1,0 +1,26 @@
+name = "vu_omp_demo"
+version = "0.1.0"
+license = "MIT"
+author = "ps2-fortran"
+description = "Pure-Fortran showcase using OpenMP-like !$vu0 simd and !$vu1 parallel do directives"
+
+[build]
+auto-executables = false
+auto-examples = false
+auto-tests = false
+link = ["debug", "draw", "graph", "dma", "packet", "pad", "mc", "patches", "math3d", "ps2ip", "netman"]
+
+[fortran]
+implicit-typing = false
+implicit-external = false
+
+[library]
+source-dir = "src"
+
+[[executable]]
+name = "vu_omp_demo"
+source-dir = "app"
+main = "main.f90"
+
+[dependencies]
+ps2sdk = { path = "../../ps2sdk-fortran" }

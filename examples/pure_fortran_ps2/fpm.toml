@@ -1,0 +1,22 @@
+name = "pure_fortran_ps2"
+version = "0.1.0"
+license = "MIT"
+author = "ps2-fortran"
+description = "100% pure Fortran PS2 hardware demo (GS, TV screen, DualShock 2, MemCard, RTC) with zero C files"
+
+[build]
+auto-executables = false
+auto-examples = false
+auto-tests = false
+
+[fortran]
+implicit-typing = false
+implicit-external = false
+
+[[executable]]
+name = "pure_fortran_ps2"
+source-dir = "app"
+main = "main.f90"
+
+[dependencies]
+ps2sdk = { path = "../../ps2sdk-fortran" }
