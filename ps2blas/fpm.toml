@@ -1,0 +1,14 @@
+name = "ps2blas"
+version = "0.1.0"
+license = "BSD-3-Clause"
+author = "ps2-fortran"
+description = "Single-precision BLAS (Level 1/2/3) for PS2, with ps2_vu_omp-friendly kernels"
+
+[build]
+auto-executables = false
+auto-examples = false
+auto-tests = false
+
+[fortran]
+source-form = "default"
+implicit-external = true

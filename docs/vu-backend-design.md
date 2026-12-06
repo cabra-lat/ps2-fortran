@@ -1,0 +1,166 @@
+# VU0 Vector Backend for GCC/MIPS (R5900) -- Design
+
+Status: design draft.  Companion to `gcc-plugin/ps2_vu_omp/` (the current
+OpenMP-SIMD + GIMPLE-plugin path).
+
+## 1. Motivation
+
+The current approach lowers only loop shapes the plugin recognises, and only
+when the source carries `!$omp simd` / `#pragma omp simd`.  Measured on a real
+PS2 (EE, bus clock 147.456 MHz) with the single-precision BLAS in `ps2blas/`:
+
+| routine | scalar | plugin | speedup |
+|---------|--------|--------|---------|
+| saxpy   | 60.7 ns/elem | 40.2 | 1.51x |
+| sdot    | 47.1 | 26.2 | 1.80x |
+| sscal   | 37.4 | 20.7 | 1.81x |
+| scopy   | 23.2 | 32.4 | 0.72x |
+| sgemv   | 40.7 MFLOPS | 67.1 | 1.65x |
+| sger    | 40.7 MFLOPS | 66.6 | 1.63x |
+| sgemm   | 40.8 MFLOPS | 63.3 | 1.55x |
+
+Two ceilings are visible: (a) plain reference-BLAS loops without directives are
+never touched, and (b) the runtime issues a `jal` per 4 elements, so even a
+matched loop is call-bound.  A backend that models VU0 as a vector ISA would let
+GCC's own vectorizer handle arbitrary vectorizable float loops, and would let
+the scheduler/register allocator keep COP2 instructions together.
+
+## 2. VU0 macro-mode constraints
+
+- 32 VF registers, 128 bits each; `vf0` is not a general zero register --
+  its w lane is the constant 1.0 (`ps2_math_cop2.S:52`).
+- `lqc2`/`sqc2` require 16-byte alignment.
+- Float only: no integer vector arithmetic in macro mode.
+- No gather/scatter; only contiguous unit-stride vector loads/stores.
+- No mask-producing vector compares (only the CLIP flag); masked/conditional
+  vector code is out of reach.
+- High latency and interlock with the EE pipeline; 4-wide throughput is only a
+  win if the loop body is big enough.
+
+## 3. Scope / non-goals
+
+In scope:
+- `V4SFmode` (128-bit float) vectorisation of countable loops.
+- Contiguous loads/stores, add/sub/mul, FMA (`vmad`), sqrt/rsqrt.
+- `+` reduction (dot/sum) as a best-effort pattern.
+- Correct fallback to scalar for anything unsupported.
+
+Out of scope (v1):
+- Integer vectors (note: R5900 also has unmodelled MMI; a separate GPR-based
+  vector mode is possible but orthogonal).
+- Gather/scatter, masked loops, vector compares, min/max via compares.
+- Automatic VU1 microprogram generation (that is a different execution model:
+  DMA + instruction memory, not COP2 macro mode).
+
+## 4. Backend design
+
+### 4.1 Target flag and modes
+
+- Add `-mvu0` (TARGET_VU0) for R5900, default off.
+- Reuse/define `V4SFmode` if the MIPS backend does not already provide a
+  128-bit float mode usable without MSA.  Set
+  `TARGET_VECTOR_MODE_SUPPORTED_P(V4SFmode) = true` under `-mvu0`.
+- `UNITS_PER_SIMD_WORD` = 16 under `-mvu0`.
+
+### 4.2 Register file
+
+- New register class `VU0_REGS` holding 32 128-bit registers mapped to COP2
+  data registers.  COP2 is a separate file from GPR/FPR, so it needs its own
+  `HARD_REG_SET`, class, and constraints.
+- VF registers are call-clobbered; no V4SF values cross calls in v1 (vectors
+  live only inside a loop).  Spilling uses `sqc2`/`lqc2` to the stack.
+- `vf0` must be excluded from allocation or handled specially (its w lane is
+  1.0), which means the allocator needs a reserved hard register.
+
+### 4.3 Moves and memory
+
+- `movv4sf` reg-reg: VU has no plain move; use `vmul.xyzw d,s,vOne` with a
+  reserved all-ones register, or build a zero register once per function with
+  `vsub.xyzw vZero, vf0, vf0` and use `vadd.xyzw d,s,vZero`.
+- Load: `lqc2 d,0(addr)`; store: `sqc2 s,0(addr)`.  These are the only
+  aligned vector accesses.
+- `movmisalignv4sf`: expand to scalar `lwc1`/`swc1` lane assembly (correct but
+  slow), or rely on the vectorizer's alignment peeling so the vector loop is
+  always aligned.  Prefer peeling; keep the scalar expansion as a correctness
+  fallback.
+- `vec_load_lanes`/`vec_store_lanes` for interleaved groups: only the
+  unit-stride case maps cleanly.
+
+### 4.4 Arithmetic
+
+- `addv4sf3` -> `vadd.xyzw`, `subv4sf3` -> `vsub.xyzw`, `mulv4sf3` ->
+  `vmul.xyzw`, `negv4sf2` -> `vsub.xyzw d,vZero,src`.
+- FMA: `vmad.xyzw d,a,b,c` computes `a*b+c`; expose as `fmasf4` so the
+  vectorizer can contract `mul`+`add`.
+- `sqrtv4sf2`/`rsqrtv4sf2` via the Q register sequence (`vrsqrt`, `vwaitq`,
+  `vdiv`/`vmulq`), likely a multi-instruction expander.
+- No abs/max/min vector patterns in v1 unless a cheap sequence is found.
+
+### 4.5 Reductions
+
+GCC's vectorizer ends reductions with `reduc_plus_scal_v4sf` etc.  VU has no
+cheap horizontal add.  Options:
+- Extract lanes (`mfvfc2`/`qmfc2` + scalar `add.s`) -- correct, moderate cost.
+- Dot trick: `vmul.xyzw t,v,ones` then `vaddx/y/z/w` chain into a scalar.
+- v1: implement `reduc_plus_scal_v4sf` by lane extraction; measure.  If it
+  loses to the hand-written `ps2_cop2_dot_n4`, keep dot as a library call.
+
+### 4.6 Cost model
+
+- Extend `mips_rtx_cost_data` / `TARGET_VECTORIZE_COST` for V4SF ops with COP2
+  latencies.
+- Require known 16-byte alignment or enough trip count to amortise peeling.
+- Bias against vectorising tiny loops where the per-loop VU setup dominates.
+- Prefer V4SF only when the loop body has several vector ops (memory-bound
+  loops like copy should stay scalar, matching the measured 0.72x for scopy).
+
+### 4.7 Alignment and peeling
+
+- Set `TARGET_VECTORIZE_PREFER_ALIGNED`; let the vectorizer peel to a 16-byte
+  boundary so `lqc2`/`sqc2` are always aligned.
+- Ensure `-mfix-r5900` padding still applies to the generated vector loop
+  (R5900 short-loop erratum).
+
+## 5. Alternatives
+
+- Extend the GIMPLE plugin (current): cheap, safe, but pattern-limited and
+  directive-driven.
+- MMI vector mode on GPR pairs: R5900's 128-bit integer SIMD is unmodelled by
+  GCC too, and works on integers; it would complement (not replace) VU0 for
+  integer/branchless code.
+- Hand-written VU1 microprograms for the hot BLAS kernels: biggest peak
+  throughput, but no compiler integration and a very different programming
+  model.
+
+## 6. Testing plan
+
+- GCC testsuite `vect` tests under `-mvu0` on the EE toolchain.
+- Official BLAS testers (`sblat1/2/3`) on target via hostfs -- these already
+  pass on the host against the assembled `ps2blas` library.
+- `ps2blas/bench` (plugin on/off) extended with a backend-on/off variant.
+- PCSX2 for fast iteration, real PS2 for sign-off (PCSX2 is not cycle
+  accurate).
+
+## 7. Milestones
+
+- M0: `-mvu0`, V4SF mode, VU0 register class, `lqc2`/`sqc2` move patterns,
+  add/sub/mul.  Goal: one simple array loop vectorised and correct.
+- M1: alignment peeling, `movmisalign` fallback, cost model; recheck copy-type
+  loops stay scalar.
+- M2: FMA, sqrt/rsqrt, `+` reduction; validate dot.
+- M3: full BLAS testers on target; benchmark against the plugin path.
+- M4: decide per-pattern retirement of the plugin; keep it for anything the
+  backend cannot express.
+
+## 8. Risks / open questions
+
+- `vf0.w = 1.0` and the absence of a plain vector move force a reserved
+  constant register and complicate reg allocation.
+- Horizontal reductions may never beat the hand-written dot.
+- The vectorizer may generate misaligned accesses or vector compares that
+  cannot be lowered; the cost model and `TARGET_VECTORIZE_*` hooks must veto
+  those early.
+- 32 VF registers is tight; spills to memory are expensive.
+- Maintaining a GCC backend patch against a pinned toolchain has an ongoing
+  rebase cost (the repo already pins GCC 15.2.0).
+- No integer vector support means many BLAS index/packing loops stay scalar.

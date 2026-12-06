@@ -48,6 +48,8 @@ STAGES=(
   gcc-stage2
   libgfortran-hostfs
   ieee-hybrid
+  ps2sdk-fortran
+  ps2blas
 )
 
 FROM_STAGE=""
@@ -412,6 +414,21 @@ stage_ieee_hybrid() {
 
   install -m 644 "$bdir/ieee_features.mod" "$bdir/ieee_exceptions.mod" "$bdir/ieee_arithmetic.mod" \
     "$inst/finclude/"
+}
+
+stage_ps2sdk_fortran() {
+  make -C "$ROOT_DIR/ps2sdk-fortran" clean
+  make -C "$ROOT_DIR/ps2sdk-fortran" PS2DEV="$PS2DEV" PS2SDK="$PS2SDK" PREFIX="$SYSROOT" -j"$JOBS" install
+}
+
+stage_ps2blas() {
+  # libvuomp (VU0 COP2 runtime) + the single-precision BLAS.  The VU0 plugin is
+  # picked up automatically by ps2blas/Makefile when its .so has been built.
+  local ee_prefix="$TARGET_PREFIX/bin/$TARGET-"
+  make -C "$ROOT_DIR/libvuomp" EE_PREFIX="$ee_prefix" PS2DEV="$PS2DEV" \
+    PS2SDK="$PS2SDK" PREFIX="$SYSROOT" -j"$JOBS" install
+  make -C "$ROOT_DIR/ps2blas" EE_PREFIX="$ee_prefix" PS2DEV="$PS2DEV" \
+    PS2SDK="$PS2SDK" PREFIX="$SYSROOT" -j"$JOBS" install
 }
 
 run_stage() {
