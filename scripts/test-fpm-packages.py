@@ -349,15 +349,66 @@ end program
         "branch": "stdlib-fpm",
         "hostfs": True,
         "hybrid_ieee": True,
+        "dlfcn_stub": True,
+        "build_timeout": 1200,
         "extra_fflags": [],
-        "expect": None,
+        "expect": "STDLIB_PASS",
         "main_f90": """\
 program test_ps2_stdlib
-  use stdlib_kinds, only: sp
+  use ps2_pkg_log
+  use stdlib_kinds, only: dp
+  use stdlib_linalg, only: solve
+  use stdlib_stats, only: mean, var
+  use stdlib_quadrature, only: simps
+  use stdlib_specialfunctions, only: legendre
+  use stdlib_sorting, only: ord_sort
+  use stdlib_strings, only: strip
+  use stdlib_load_library, only: load_library, shared_library_type
+  use stdlib_system, only: is_directory
+  use stdlib_error, only: state_type
   implicit none
-  real(sp) :: x
-  x = 1.0_sp
-  stop 0
+  type(shared_library_type) :: lib
+  type(state_type) :: err
+  real(dp) :: A(2,2), b(2), x(2), v(5), integral, p2
+  integer :: idx(4)
+  logical :: ok, has_host
+  character(len=160) :: line
+
+  A = reshape([3.0_dp, 1.0_dp, 1.0_dp, 2.0_dp], [2, 2])
+  b = [9.0_dp, 8.0_dp]
+  x = solve(A, b)
+  v = [1.0_dp, 2.0_dp, 3.0_dp, 4.0_dp, 5.0_dp]
+  integral = simps([0.0_dp, 0.25_dp, 1.0_dp], 0.5_dp)
+  p2 = legendre(2, 0.5_dp)
+  idx = [40, 10, 30, 20]
+  call ord_sort(idx)
+
+  ! POSIX shims: dlopen fails cleanly via dlerror(), host: directory probe works via libcglue
+  lib = load_library("missing_ps2_plugin", err=err)
+  has_host = is_directory("host:")
+
+  ok = (abs(x(1) - 2.0_dp) < 1.0e-12_dp) .and. &
+       (abs(x(2) - 3.0_dp) < 1.0e-12_dp) .and. &
+       (abs(mean(v) - 3.0_dp) < 1.0e-12_dp) .and. &
+       (abs(var(v) - 2.5_dp) < 1.0e-12_dp) .and. &
+       (abs(integral - 1.0_dp / 3.0_dp) < 1.0e-12_dp) .and. &
+       (abs(p2 + 0.125_dp) < 1.0e-12_dp) .and. &
+       all(idx == [10, 20, 30, 40]) .and. &
+       (.not. err%ok()) .and. has_host
+
+  write(line, '(A,A,A,F6.3,A,F6.3,A,L1,A,L1)') "stdlib ", trim(strip("  ok  ")), &
+    " x1=", x(1), " int=", integral, " dir=", has_host, " dl_ok=", err%ok()
+  call out_line(trim(line))
+
+  if (ok) then
+    call out_line("STDLIB_PASS")
+    call out_line("__PS2_DONE__ 0")
+    stop 0
+  else
+    call out_line("STDLIB_FAIL")
+    call out_line("__PS2_DONE__ 1")
+    stop 1
+  end if
 end program
 """,
     },
@@ -390,13 +441,15 @@ def ensure_repo(pkg: dict[str, Any]) -> Path:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--ps2-ip", default="192.168.2.2")
+    ap.add_argument("--filter", default="")
     ap.add_argument("--no-run", action="store_true")
     args = ap.parse_args()
 
     CONSUMERS.mkdir(parents=True, exist_ok=True)
     summary: list[dict[str, Any]] = []
 
-    for pkg in PACKAGES:
+    pkgs = [p for p in PACKAGES if not args.filter or re.search(args.filter, p["name"])]
+    for pkg in pkgs:
         name = pkg["name"]
         repo_dir = ensure_repo(pkg)
         cdir = CONSUMERS / name
@@ -426,6 +479,8 @@ def main() -> int:
             fflags.extend(["-fintrinsic-modules-path", f"{PS2DEV}/ee/{TARGET}/lib/ieee-hybrid/finclude"])
         cflags = ["-D_EE", "-G0", "-O2", "-mfix-r5900", "-ffunction-sections", "-fdata-sections",
                   f"-I{PS2SDK}/ee/include", f"-I{PS2SDK}/common/include"]
+        if pkg.get("dlfcn_stub"):
+            cflags.extend([f"-I{PS2DEV}/ee/{TARGET}/lib/dlfcn-stub/include"])
         lib_dirs = []
         if pkg["hostfs"]:
             lib_dirs.append(f"-L{PS2DEV}/ee/{TARGET}/lib/hostfs")
@@ -433,6 +488,8 @@ def main() -> int:
         ldflags = ["-mfix-r5900", f"-B{PS2SDK}/ee/startup/", *lib_dirs, f"-T{PS2SDK}/ee/startup/linkfile", "-Wl,--gc-sections"]
         if pkg.get("hybrid_ieee"):
             ldflags.extend([f"-L{PS2DEV}/ee/{TARGET}/lib/ieee-hybrid", "-lgfortran-ieee"])
+        if pkg.get("dlfcn_stub"):
+            ldflags.extend([f"-L{PS2DEV}/ee/{TARGET}/lib/dlfcn-stub", "-ldl"])
 
         bres = run_cmd([
             FPM, "build",
@@ -442,7 +499,7 @@ def main() -> int:
             "--flag", " ".join(fflags),
             "--c-flag", " ".join(cflags),
             "--link-flag", " ".join(ldflags),
-        ], cwd=cdir, timeout=180)
+        ], cwd=cdir, timeout=int(pkg.get("build_timeout", 180)))
 
         if bres.returncode != 0:
             err_lines = [ln for ln in bres.stdout.splitlines() if "Fatal Error:" in ln or "fatal error:" in ln or "Error:" in ln]

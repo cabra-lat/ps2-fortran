@@ -226,6 +226,18 @@
       "forbid_substrings": ["FAIL "]
     },
     {
+      "name": "test_ps2sdk_fortran",
+      "kind": "runtime",
+      "sources": ["tests/src/test_ps2sdk_fortran.f90"],
+      "mode": "default",
+      "ps2sdk_fortran": true,
+      "math": "cop2",
+      "timeout_sec": 25,
+      "expect_marker": "__PS2_DONE__ 0",
+      "expect_substrings": ["SUMMARY failures=0"],
+      "forbid_substrings": ["FAIL "]
+    },
+    {
       "name": "test_reject_noheap",
       "kind": "compile_fail",
       "sources": ["tests/src/test_reject_noheap.f90"],

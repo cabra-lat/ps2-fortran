@@ -20,7 +20,13 @@ nix-shell --run 'PS2_FPM_HOSTFS=1 ../../scripts/fpm-ps2.sh build'
 # 3. Opt into Hybrid IEEE (REAL(8) soft-fp Inf/NaN + non-IEEE REAL(4) hardware queries)
 nix-shell --run 'PS2_FPM_HOSTFS=1 PS2_FPM_HYBRID_IEEE=1 ../../scripts/fpm-ps2.sh build'
 
-# 4. Override default 4 MiB static heap arena (e.g. 8 MiB) and run on PS2 hardware
+# 4. Opt into PS2SDK Fortran bindings (`use ps2sdk` with zero C wrappers)
+nix-shell --run 'PS2_FPM_PS2SDK=1 ../../scripts/fpm-ps2.sh build'
+
+# 5. Opt into POSIX `<dlfcn.h>` stub (needed by e.g. fortran-lang/stdlib)
+nix-shell --run 'PS2_FPM_HOSTFS=1 PS2_FPM_HYBRID_IEEE=1 PS2_FPM_DLFCN_STUB=1 ../../scripts/fpm-ps2.sh build'
+
+# 6. Override default 4 MiB static heap arena (e.g. 8 MiB) and run on PS2 hardware
 nix-shell --run 'PS2_FPM_HOSTFS=1 PS2_FPM_ARENA=8388608 ../../scripts/fpm-ps2.sh run-hw 192.168.2.2'
 ```
 
@@ -36,7 +42,7 @@ All 7 packages below were fetched from GitHub, cross-compiled via `fortran-fpm` 
 | [`test-drive`](https://github.com/fortran-lang/test-drive) | `main` | `hostfs` | **PASS** | 357,548 B / 4,226,192 B | **PASS** (`Starting r5900_math ... (1/2)`) | Needs `hostfs` because `run_testsuite(..., output_unit, stat)` writes to `output_unit`. |
 | [`toml-f`](https://github.com/toml-f/toml-f) | `main` | `hostfs` | **PASS** | 414,844 B / 4,210,112 B | **PASS** (`toml-f title=ps2-fortran year=2000`) | Library `[library]` compiles and parses TOML cleanly without IEEE; enabling `PS2_FPM_HYBRID_IEEE=1` also builds `toml2json` (`test/compliance/json_lexer.f90`). |
 | [`json-fortran`](https://github.com/jacobwilliams/json-fortran) | `master` | `hostfs` + `ieee-hybrid` | **PASS** | 514,484 B / 4,209,856 B | **PASS** (`json-fortran engine=r5900 mhz= 294.912 nports=2 nan_sup=T`) | Deserializes, queries, IEEE-checks `REAL(8)`, and serializes JSON cleanly on PS2 via `PS2_FPM_HYBRID_IEEE=1` and `_flush_cache()` trampoline support. |
-| [`stdlib`](https://github.com/fortran-lang/stdlib) | `stdlib-fpm` | `hostfs` + `ieee-hybrid` | **FAIL** | — | — | `fatal error: dlfcn.h: No such file or directory` (`src/stdlib_load_library_c.c:26`); assumes POSIX `<dlfcn.h>` whenever `_WIN32` is undefined. |
+| [`stdlib`](https://github.com/fortran-lang/stdlib) | `stdlib-fpm` | `hostfs` + `ieee-hybrid` + `dlfcn-stub` | **PASS** | 444,052 B / 4,226,144 B | **PASS** (`stdlib ok x1= 2.000 int= 0.333 dir=T dl_ok=F`) | Compiles all 204 files / 64 modules cleanly via opt-in `PS2_FPM_DLFCN_STUB=1`; linear algebra, stats, quadrature, sorting, strings, `host:` check, and `dlopen()` stub fallback verified on EE. |
 
 ## Porting Tips for Desktop `fpm` Dependencies
 
@@ -45,7 +51,7 @@ All 7 packages below were fetched from GitHub, cross-compiled via `fortran-fpm` 
 3. **Opt into Hybrid IEEE (`PS2_FPM_HYBRID_IEEE=1`) when needed**: Packages such as `json-fortran` (or `toml-f`'s `toml2json`) that import `ieee_arithmetic` can opt in via `PS2_FPM_HYBRID_IEEE=1`. Under this mode, `REAL(8)` (`libgcc` soft-fp) supports `NaN`, `+Inf`, `-Inf`, subnormals, and `IEEE_SELECTED_REAL_KIND`, whereas hardware `REAL(4)` keeps full R5900 COP1 speed and reports `.false.` for `IEEE_SUPPORT_NAN`/`INF`/`DATATYPE`. Do **not** pass `-msoft-float`: this toolchain uses hard-float N32 ABI across `newlib`, `ps2sdk`, and `libgcc`. If you write fast `REAL(4)` code needing a missing-value sentinel, use a finite value such as `huge(1.0_4)` (and treat hardware `0x7F800000` cleanly as finite `2^128` on EE).
 4. **Prefer `REAL(4)` / `-DREAL32` when offered**: Packages such as `bspline-fortran` expose `-DREAL32` to map `wp` to hardware R5900 single precision rather than `libgcc` soft-fp `REAL(8)`.
 5. **Watch the 4 MiB default heap**: Raise `_ps2_fortran_arena_size` cleanly within PS2's 32 MiB physical limit via `PS2_FPM_ARENA=<bytes>` if an algorithm allocates larger work arrays.
-6. **Known hard blockers**: Packages unconditionally requiring `REAL(16)`, OpenMP, Coarrays, or POSIX C headers (`dlfcn.h`, `sys/socket.h`, etc.) require upstream `#ifdef`/feature gating or PS2SDK shims.
+6. **Opt-in `<dlfcn.h>` stub & known blockers**: Dynamic shared libraries do not exist on PS2 EE, so `<dlfcn.h>` is intentionally excluded from default sysroot headers; packages like `stdlib` that `#include <dlfcn.h>` unconditionally can opt into `$PS2DEV/ee/mips64r5900el-ps2-elf/lib/dlfcn-stub` via `PS2_FPM_DLFCN_STUB=1` (returning `"dynamic loading is not supported on PS2 EE"` at runtime). Packages requiring `REAL(16)`, OpenMP, Coarrays, sockets (`sys/socket.h`), or child processes (`fork()`/`waitpid()` pipes) still require upstream gating or PS2SDK shims.
 
 Reproduce this full check anytime with:
 ```bash

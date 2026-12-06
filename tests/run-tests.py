@@ -62,7 +62,12 @@ def detect_hostfs_lib() -> Path | None:
     return None
 
 
-def base_compile_flags(mode: str, mod_dir: Path, ieee_hybrid: bool = False) -> list[str]:
+def base_compile_flags(
+    mode: str,
+    mod_dir: Path,
+    ieee_hybrid: bool = False,
+    ps2sdk_fortran: bool = False,
+) -> list[str]:
     flags = [
         "-O2",
         "-mfix-r5900",
@@ -72,9 +77,11 @@ def base_compile_flags(mode: str, mod_dir: Path, ieee_hybrid: bool = False) -> l
         f"-I{PS2SDK}/ee/include",
         f"-I{PS2SDK}/common/include",
     ]
+    ee_lib = PS2DEV / "ee" / TARGET / "lib"
     if ieee_hybrid:
-        ee_lib = PS2DEV / "ee" / TARGET / "lib"
         flags.extend(["-fintrinsic-modules-path", str(ee_lib / "ieee-hybrid" / "finclude")])
+    if ps2sdk_fortran:
+        flags.extend(["-I", str(ee_lib / "ps2sdk-fortran" / "finclude")])
     if mode == "noheap":
         flags.append("-fps2-no-heap")
     elif mode == "hostfs":
@@ -82,7 +89,13 @@ def base_compile_flags(mode: str, mod_dir: Path, ieee_hybrid: bool = False) -> l
     return flags
 
 
-def link_flags(mode: str, math_mode: str, map_path: Path, ieee_hybrid: bool = False) -> list[str]:
+def link_flags(
+    mode: str,
+    math_mode: str,
+    map_path: Path,
+    ieee_hybrid: bool = False,
+    ps2sdk_fortran: bool = False,
+) -> list[str]:
     linkfile = PS2SDK / "ee" / "startup" / "linkfile"
     ee_lib = PS2DEV / "ee" / TARGET / "lib"
     flags = [
@@ -100,6 +113,15 @@ def link_flags(mode: str, math_mode: str, map_path: Path, ieee_hybrid: bool = Fa
     ]
     if ieee_hybrid:
         flags.extend([f"-L{ee_lib / 'ieee-hybrid'}", "-lgfortran-ieee"])
+    if ps2sdk_fortran:
+        flags.extend([
+            f"-L{ee_lib / 'ps2sdk-fortran'}",
+            "-lps2sdk-fortran",
+            "-Wl,--start-group",
+            "-ldebug", "-ldraw", "-lgraph", "-lpacket", "-ldma",
+            "-lpad", "-lmc", "-lpatches", "-lmath3d", "-laudsrv",
+            "-Wl,--end-group",
+        ])
     if mode == "noheap":
         flags.append("-fps2-no-heap")
 
@@ -232,6 +254,7 @@ def build_test(spec: dict[str, Any]) -> dict[str, Any]:
     kind = spec["kind"]
     mode = spec.get("mode", "default")
     ieee_hybrid = bool(spec.get("ieee_hybrid", False))
+    ps2sdk_fortran = bool(spec.get("ps2sdk_fortran", False))
     math_mode = spec.get("math", "cop2")
     sources = [ROOT / s for s in spec["sources"]]
 
@@ -240,7 +263,9 @@ def build_test(spec: dict[str, Any]) -> dict[str, Any]:
     mod_dir = tdir / "mods"
     mod_dir.mkdir(exist_ok=True)
 
-    cflags = base_compile_flags(mode, mod_dir, ieee_hybrid=ieee_hybrid)
+    cflags = base_compile_flags(
+        mode, mod_dir, ieee_hybrid=ieee_hybrid, ps2sdk_fortran=ps2sdk_fortran
+    )
     objs: list[Path] = []
     compile_logs: list[str] = []
 
@@ -294,7 +319,13 @@ def build_test(spec: dict[str, Any]) -> dict[str, Any]:
     lcmd = [
         GFORTRAN,
         *[str(o) for o in objs],
-        *link_flags(mode, math_mode, map_path, ieee_hybrid=ieee_hybrid),
+        *link_flags(
+            mode,
+            math_mode,
+            map_path,
+            ieee_hybrid=ieee_hybrid,
+            ps2sdk_fortran=ps2sdk_fortran,
+        ),
         "-o",
         str(elf_path),
     ]
