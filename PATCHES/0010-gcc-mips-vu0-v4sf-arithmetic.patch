@@ -1,0 +1,104 @@
+diff --git a/gcc/config/mips/mips.cc b/gcc/config/mips/mips.cc
+--- a/gcc/config/mips/mips.cc
++++ b/gcc/config/mips/mips.cc
+@@ -21054,7 +21054,8 @@
+       operand_reg_set |= reg_class_contents[COP2_REGS];
+       for (int r = COP2_REG_FIRST; r <= COP2_REG_LAST; r++)
+ 	{
+-	  fixed_regs[r] = 0;
++	  /* $vf0 is hardwired to (0, 0, 0, 1) and cannot be written.  */
++	  fixed_regs[r] = (r == COP2_REG_FIRST);
+ 	  call_used_regs[r] = 1;
+ 	}
+     }
+diff --git a/gcc/config/mips/mips-msa.md b/gcc/config/mips/mips-msa.md
+--- a/gcc/config/mips/mips-msa.md
++++ b/gcc/config/mips/mips-msa.md
+@@ -957,32 +957,69 @@
+    (set_attr "mode" "<MODE>")])
+ 
+ ;; Floating-point operations
++;; Under -mvu0 (VU0 macro mode) V4SF lives in COP2 registers and the
++;; arithmetic is done with the VU single-precision instructions.
++(define_attr "vu0_msa_mode" "none,msa,vu0"
++  (cond [(match_test "TARGET_VU0 && !ISA_HAS_MSA") (const_string "vu0")
++	 (match_test "ISA_HAS_MSA") (const_string "msa")]
++	(const_string "none")))
++
+ (define_insn "add<mode>3"
+-  [(set (match_operand:FMSA 0 "register_operand" "=f")
+-	(plus:FMSA (match_operand:FMSA 1 "register_operand" "f")
+-		   (match_operand:FMSA 2 "register_operand" "f")))]
+-  "ISA_HAS_MSA"
+-  "fadd.<msafmt>\t%w0,%w1,%w2"
++  [(set (match_operand:FMSA 0 "register_operand" "=f,C")
++	(plus:FMSA (match_operand:FMSA 1 "register_operand" "f,C")
++		   (match_operand:FMSA 2 "register_operand" "f,C")))]
++  "ISA_HAS_MSA || (TARGET_VU0 && <MODE>mode == V4SFmode)"
++  "@
++   fadd.<msafmt>\t%w0,%w1,%w2
++   vadd.xyzw\t%K0,%K1,%K2"
+   [(set_attr "type" "simd_fadd")
+-   (set_attr "mode" "<MODE>")])
++   (set_attr "mode" "<MODE>")
++   (set (attr "enabled")
++	(cond [(and (eq_attr "alternative" "1")
++		    (eq_attr "vu0_msa_mode" "vu0"))
++	       (const_string "yes")
++	       (and (eq_attr "alternative" "0")
++		    (eq_attr "vu0_msa_mode" "msa"))
++	       (const_string "yes")]
++	      (const_string "no")))])
+ 
+ (define_insn "sub<mode>3"
+-  [(set (match_operand:FMSA 0 "register_operand" "=f")
+-	(minus:FMSA (match_operand:FMSA 1 "register_operand" "f")
+-		    (match_operand:FMSA 2 "register_operand" "f")))]
+-  "ISA_HAS_MSA"
+-  "fsub.<msafmt>\t%w0,%w1,%w2"
++  [(set (match_operand:FMSA 0 "register_operand" "=f,C")
++	(minus:FMSA (match_operand:FMSA 1 "register_operand" "f,C")
++		    (match_operand:FMSA 2 "register_operand" "f,C")))]
++  "ISA_HAS_MSA || (TARGET_VU0 && <MODE>mode == V4SFmode)"
++  "@
++   fsub.<msafmt>\t%w0,%w1,%w2
++   vsub.xyzw\t%K0,%K1,%K2"
+   [(set_attr "type" "simd_fadd")
+-   (set_attr "mode" "<MODE>")])
++   (set_attr "mode" "<MODE>")
++   (set (attr "enabled")
++	(cond [(and (eq_attr "alternative" "1")
++		    (eq_attr "vu0_msa_mode" "vu0"))
++	       (const_string "yes")
++	       (and (eq_attr "alternative" "0")
++		    (eq_attr "vu0_msa_mode" "msa"))
++	       (const_string "yes")]
++	      (const_string "no")))])
+ 
+ (define_insn "mul<mode>3"
+-  [(set (match_operand:FMSA 0 "register_operand" "=f")
+-	(mult:FMSA (match_operand:FMSA 1 "register_operand" "f")
+-		   (match_operand:FMSA 2 "register_operand" "f")))]
+-  "ISA_HAS_MSA"
+-  "fmul.<msafmt>\t%w0,%w1,%w2"
++  [(set (match_operand:FMSA 0 "register_operand" "=f,C")
++	(mult:FMSA (match_operand:FMSA 1 "register_operand" "f,C")
++		   (match_operand:FMSA 2 "register_operand" "f,C")))]
++  "ISA_HAS_MSA || (TARGET_VU0 && <MODE>mode == V4SFmode)"
++  "@
++   fmul.<msafmt>\t%w0,%w1,%w2
++   vmul.xyzw\t%K0,%K1,%K2"
+   [(set_attr "type" "simd_fmul")
+-   (set_attr "mode" "<MODE>")])
++   (set_attr "mode" "<MODE>")
++   (set (attr "enabled")
++	(cond [(and (eq_attr "alternative" "1")
++		    (eq_attr "vu0_msa_mode" "vu0"))
++	       (const_string "yes")
++	       (and (eq_attr "alternative" "0")
++		    (eq_attr "vu0_msa_mode" "msa"))
++	       (const_string "yes")]
++	      (const_string "no")))])
+ 
+ (define_insn "div<mode>3"
+   [(set (match_operand:FMSA 0 "register_operand" "=f")
