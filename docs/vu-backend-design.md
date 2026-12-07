@@ -5,6 +5,8 @@ OpenMP-SIMD + GIMPLE-plugin path).
 
 Worked examples of the generated code (Fortran snippets next to the
 assembly) are in [vu0-codegen-examples.md](vu0-codegen-examples.md).
+The separate VU1 annotation layer is designed in
+[vu1-annotation-design.md](vu1-annotation-design.md).
 
 ## 1. Motivation
 
