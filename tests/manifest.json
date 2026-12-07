@@ -252,7 +252,7 @@
     {
       "name": "test_vu1_kernel",
       "kind": "runtime",
-      "sources": ["tests/common/ps2_test_io.f90", "tests/src/vu1_memcpy_ucode.f90", "tests/src/test_vu1_kernel.f90"],
+      "sources": ["tests/common/ps2_test_io.f90", "tests/src/test_vu1_kernel.f90"],
       "mode": "default",
       "ps2sdk_fortran": true,
       "math": "cop2",

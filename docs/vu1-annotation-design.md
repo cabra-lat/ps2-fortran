@@ -177,6 +177,30 @@ must have set up the GS environment.
 
 ## 9. Phases
 
+Implemented so far (P0):
+
+- `ps2sdk_vu1_kernels` (`vu1_copy_qwords`) in `ps2sdk-fortran`, backed by
+  the checked-in microcode module `ps2sdk_vu1_ucode`;
+- `scripts/vu1pp.f90`, an annotation preprocessor written in Fortran:
+
+  ```fortran
+  !$vu1 kernel(copy) dst(y) src(x) n(n)
+  do i = 1, n
+    y(i) = x(i)
+  end do
+  ```
+
+  becomes `call vu1_copy_qwords(y, x, n)`.  The optional loop is checked
+  against the kernel template (bound and body), so the annotation cannot
+  silently disagree with the code it replaces.  It is pure Fortran:
+
+  ```sh
+  gfortran -O2 scripts/vu1pp.f90 -o vu1pp
+  vu1pp < app.f90 > app_expanded.f90
+  ```
+
+
+
 - **P0**: Fortran kernel library (Level C) for one simple kernel (copy
   or axpy) using existing validated microcode and the `vuomp_vu1_*`
   runtime.  Deliverable: `ps2sdk-fortran` module + on-target test.

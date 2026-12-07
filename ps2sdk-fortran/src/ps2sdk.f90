@@ -7,6 +7,7 @@ module ps2sdk
   use ps2sdk_gs_dma
   use ps2sdk_hud
   use ps2sdk_vu
+  use ps2sdk_vu1_kernels
   use ps2sdk_pad
   use ps2sdk_remote
   use ps2sdk_mc
