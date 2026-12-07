@@ -32,6 +32,7 @@ LEAF_FSRCS := src/ps2sdk_c_abi.f90 \
               src/ps2sdk_mc.f90 \
               src/ps2sdk_audio_cd.f90 \
               src/ps2sdk_vu1_ucode.f90 \
+              src/ps2sdk_vu1_ucode_add.f90 \
               src/ps2sdk_vu1_kernels.f90
 
 COBJS      := $(patsubst src/%.c,build/obj/%.o,$(CSRCS))
@@ -55,7 +56,7 @@ build/obj/ps2sdk_debug.o: build/obj/ps2sdk_kernel.o
 build/obj/ps2sdk_gs.o: build/obj/ps2sdk_debug.o build/obj/ps2sdk_kernel.o
 build/obj/ps2sdk_gs_dma.o: build/obj/ps2sdk_gs.o build/obj/ps2sdk_kernel.o
 build/obj/ps2sdk_vu.o: build/obj/ps2sdk_gs.o build/obj/ps2sdk_kernel.o
-build/obj/ps2sdk_vu1_kernels.o: build/obj/ps2sdk_vu.o build/obj/ps2sdk_gs.o build/obj/ps2sdk_vu1_ucode.o
+build/obj/ps2sdk_vu1_kernels.o: build/obj/ps2sdk_vu.o build/obj/ps2sdk_gs.o build/obj/ps2sdk_vu1_ucode.o build/obj/ps2sdk_vu1_ucode_add.o
 
 $(UMB_OBJ): src/ps2sdk.f90 $(LEAF_FOBJS)
 	@mkdir -p $(@D) build/mods

@@ -24,7 +24,7 @@ program vu1pp
   character(len=MAX_LEN), allocatable :: lines(:)
   character(len=MAX_LEN) :: line, body
   integer :: n_lines, i, pos, ios, lineno
-  character(len=64) :: kernel, dst, src, nval, iv, want
+  character(len=64) :: kernel, dst, src, src2, nval, iv, want
 
   allocate (lines(MAX_LINES))
   n_lines = 0
@@ -40,7 +40,7 @@ program vu1pp
     line = lines(i)
     if (index(adjustl(line), '!$vu1') == 1) then
       lineno = i
-      call parse_directive (line, kernel, dst, src, nval, lineno)
+      call parse_directive (line, kernel, dst, src, src2, nval, lineno)
       i = i + 1
       ! Optional loop right after the directive.
       do while (i <= n_lines .and. len_trim(lines(i)) == 0)
@@ -54,7 +54,13 @@ program vu1pp
         do while (i <= n_lines .and. .not. starts_enddo(strip(lines(i))))
           body = strip(lines(i))
           if (len_trim(body) > 0) then
-            want = trim(dst) // "(" // trim(iv) // ")=" // trim(src) // "(" // trim(iv) // ")"
+            select case (trim(kernel))
+            case ('add')
+              want = trim(dst) // "(" // trim(iv) // ")=" // trim(src) // &
+                     "(" // trim(iv) // ")+" // trim(src2) // "(" // trim(iv) // ")"
+            case default
+              want = trim(dst) // "(" // trim(iv) // ")=" // trim(src) // "(" // trim(iv) // ")"
+            end select
             if (body /= want) &
               call fatal(lineno, "loop body does not match kernel " // trim(kernel))
           end if
@@ -67,6 +73,10 @@ program vu1pp
       case ('copy')
         write (*, '(A)') 'call vu1_copy_qwords(' // trim(dst) // ', ' // &
                         trim(src) // ', ' // trim(nval) // ')'
+      case ('add')
+        write (*, '(A)') 'call vu1_add_qwords(' // trim(dst) // ', ' // &
+                        trim(src) // ', ' // trim(src2) // ', ' // &
+                        trim(nval) // ')'
       case default
         call fatal(lineno, "unknown kernel '" // trim(kernel) // "'")
       end select
@@ -85,14 +95,14 @@ contains
     stop 1
   end subroutine fatal
 
-  subroutine parse_directive (line, kernel, dst, src, nval, lineno)
+  subroutine parse_directive (line, kernel, dst, src, src2, nval, lineno)
     character(len=*), intent(in) :: line
-    character(len=*), intent(out) :: kernel, dst, src, nval
+    character(len=*), intent(out) :: kernel, dst, src, src2, nval
     integer, intent(in) :: lineno
     character(len=MAX_LEN) :: rest, tok
     integer :: p
 
-    kernel = ''; dst = ''; src = ''; nval = ''
+    kernel = ''; dst = ''; src = ''; src2 = ''; nval = ''
     rest = adjustl(line)
     do
       rest = adjustl(rest)
@@ -107,6 +117,8 @@ contains
         kernel = value_of(tok)
       else if (index(tok, 'dst(') == 1) then
         dst = value_of(tok)
+      else if (index(tok, 'src2(') == 1) then
+        src2 = value_of(tok)
       else if (index(tok, 'src(') == 1) then
         src = value_of(tok)
       else if (index(tok, 'n(') == 1) then
@@ -117,6 +129,8 @@ contains
     end do
     if (kernel == '' .or. dst == '' .or. src == '' .or. nval == '') &
       call fatal(lineno, "directive needs kernel(), dst(), src() and n()")
+    if (trim(kernel) == 'add' .and. src2 == '') &
+      call fatal(lineno, "kernel add needs src2()")
   end subroutine parse_directive
 
   function value_of (tok) result (val)

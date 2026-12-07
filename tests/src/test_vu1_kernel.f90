@@ -2,12 +2,12 @@
 ! qwords inside VU1 memory; the EE checks the result it gets back.
 program test_vu1_kernel
   use, intrinsic :: iso_c_binding
-  use ps2sdk, only: vu1_copy_qwords
+  use ps2sdk, only: vu1_copy_qwords, vu1_add_qwords
   use ps2_test_io
   implicit none
 
   integer, parameter :: NQ = 4
-  real(c_float), target, save :: src(4 * 8), dst(4 * 8)
+  real(c_float), target, save :: src(4 * 8), dst(4 * 8), a(4 * 8), b(4 * 8)
   integer :: i, status, failures
   character(len=64) :: line_fmt
 
@@ -22,6 +22,15 @@ program test_vu1_kernel
   call check_bool("vu1_copy_status", status == 0, failures)
   call check_bool("vu1_copy_data", all(dst(1:4 * NQ) == src(1:4 * NQ)), failures)
   call check_bool("vu1_copy_guard", all(dst(4 * NQ + 1:) == -777.0_c_float), failures)
+
+  do i = 1, 4 * NQ
+    a(i) = real(i, c_float)
+    b(i) = real(2 * i, c_float)
+  end do
+  call vu1_add_qwords (dst, a, b, NQ, status)
+  call check_bool("vu1_add_status", status == 0, failures)
+  call check_bool("vu1_add_data", &
+       all(abs(dst(1:4 * NQ) - (a(1:4 * NQ) + b(1:4 * NQ))) < 1e-5_c_float), failures)
 
   write(line_fmt, '(A,I0)') "SUMMARY failures=", failures
   call out_line(trim(line_fmt))

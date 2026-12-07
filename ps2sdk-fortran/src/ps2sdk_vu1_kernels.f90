@@ -1,10 +1,11 @@
-!! Reusable VU1 kernel runner: microcode from ps2sdk_vu1_ucode, data in
-!! through VIF1, results read back from VU1 data memory by the EE.
+!! Reusable VU1 kernel runner: microcode from ps2sdk_vu1_ucode(_add),
+!! data in through VIF1, results read back from VU1 data memory by the EE.
 module ps2sdk_vu1_kernels
   use, intrinsic :: iso_c_binding
   use ps2sdk_vu
   use ps2sdk_gs, only: DMA_TAG_CNT
   use ps2sdk_vu1_ucode, only: vu1_memcpy_ucode, vu1_memcpy_count
+  use ps2sdk_vu1_ucode_add, only: vu1_add_ucode, vu1_add_count
   implicit none
   private
 
@@ -12,20 +13,22 @@ module ps2sdk_vu1_kernels
   ! micro memory at 0x11008000, data memory at 0x1100C000.
   integer(c_intptr_t), parameter :: VU1_DATA_EE = int(z'1100C000', c_intptr_t)
 
-  integer, parameter :: PARAM_QW = 0      ! parameter block (qword 0)
-  integer, parameter :: SRC_QW   = 1      ! source data starts after params
-  integer, parameter :: MAX_NQ   = 500    ! fits src+dst in 16 KB
-  integer, parameter :: GUARD_MAX = 200000000
+  integer, parameter :: MAX_COPY_NQ = 500   ! 1 input + output fit in 16 KB
+  integer, parameter :: MAX_ADD_NQ  = 340    ! 2 inputs + output fit in 16 KB
+  integer, parameter :: MAX_NQ      = MAX_COPY_NQ
+  integer, parameter :: GUARD_MAX   = 200000000
 
   interface vu1_copy_qwords
     module procedure vu1_copy_qwords_i4, vu1_copy_qwords_r4
-  end interface vu1_copy_qwords
-
-  public :: vu1_copy_qwords
+  end interface
+  interface vu1_add_qwords
+    module procedure vu1_add_qwords_i4, vu1_add_qwords_r4
+  end interface
+  public :: vu1_copy_qwords, vu1_add_qwords
 
 contains
 
-  !! INTEGER(4) variant.
+  !! DST = SRC copied through VU1 (NQ qwords).
   subroutine vu1_copy_qwords_i4 (dst, src, nq, status)
     integer(c_int32_t), target, intent(out) :: dst(*)
     integer(c_int32_t), target, intent(in)  :: src(*)
@@ -35,7 +38,7 @@ contains
     call vu1_copy_core (dst, src, nq, status)
   end subroutine vu1_copy_qwords_i4
 
-  !! REAL(4) variant (same qword copy, different element type).
+  !! REAL(4) variant.
   subroutine vu1_copy_qwords_r4 (dst, src, nq, status)
     real(c_float), target, intent(out) :: dst(*)
     real(c_float), target, intent(in)  :: src(*)
@@ -48,19 +51,74 @@ contains
       call c_f_pointer (c_loc (src(1)), s, [4 * nq])
       call vu1_copy_core (d, s, nq, status)
     else
-      if (present(status)) then
-        status = 0
-        if (nq < 0) status = 1
-      end if
+      if (present(status)) status = merge (1, 0, nq < 0)
     end if
   end subroutine vu1_copy_qwords_r4
 
-  ! Shared qword copy core.
-  ! STATUS: 0 ok, 1 bad NQ, 2 NQ too large, 3 DMA error, 4 kernel timeout.
+  !! DST = A + B through VU1 (NQ qwords).
+  subroutine vu1_add_qwords_i4 (dst, a, b, nq, status)
+    integer(c_int32_t), target, intent(out) :: dst(*)
+    integer(c_int32_t), target, intent(in)  :: a(*), b(*)
+    integer, intent(in) :: nq
+    integer, intent(out), optional :: status
+
+    call vu1_add_core (dst, a, b, nq, status)
+  end subroutine vu1_add_qwords_i4
+
+  !! REAL(4) variant.
+  subroutine vu1_add_qwords_r4 (dst, a, b, nq, status)
+    real(c_float), target, intent(out) :: dst(*)
+    real(c_float), target, intent(in)  :: a(*), b(*)
+    integer, intent(in) :: nq
+    integer, intent(out), optional :: status
+    integer(c_int32_t), pointer :: d(:), pa(:), pb(:)
+
+    if (nq > 0) then
+      call c_f_pointer (c_loc (dst(1)), d, [4 * nq])
+      call c_f_pointer (c_loc (a(1)), pa, [4 * nq])
+      call c_f_pointer (c_loc (b(1)), pb, [4 * nq])
+      call vu1_add_core (d, pa, pb, nq, status)
+    else
+      if (present(status)) status = merge (1, 0, nq < 0)
+    end if
+  end subroutine vu1_add_qwords_r4
+
   subroutine vu1_copy_core (dst, src, nq, status)
     integer(c_int32_t), intent(out) :: dst(*)
     integer(c_int32_t), intent(in)  :: src(*)
     integer, intent(in) :: nq
+    integer, intent(out), optional :: status
+    integer(c_int32_t) :: params(4)
+
+    params = [nq, 1, 1 + nq, 0]
+    call vu1_exec (vu1_memcpy_ucode, params, 1 + nq, 1 + nq, &
+                   src, nq=nq, dst=dst, max_nq=MAX_COPY_NQ, status=status)
+  end subroutine vu1_copy_core
+
+  subroutine vu1_add_core (dst, a, b, nq, status)
+    integer(c_int32_t), intent(out) :: dst(*)
+    integer(c_int32_t), intent(in)  :: a(*), b(*)
+    integer, intent(in) :: nq
+    integer, intent(out), optional :: status
+    integer(c_int32_t) :: params(4)
+
+    params = [nq, 1, 1 + nq, 1 + 2 * nq]
+    call vu1_exec (vu1_add_ucode, params, 1 + 2 * nq, 1 + 2 * nq, &
+                   a, in1=b, nq=nq, dst=dst, max_nq=MAX_ADD_NQ, status=status)
+  end subroutine vu1_add_core
+
+  ! Upload UCODE, DMA params + inputs into VU1 memory, run it, and read the
+  ! output qwords back.  STATUS: 0 ok, 1 bad NQ, 2 NQ too large, 3 DMA error,
+  ! 4 kernel timeout.
+  subroutine vu1_exec (ucode, params, n_in_qw, dst_qw, in0, in1, &
+                       nq, dst, max_nq, status)
+    integer(c_int64_t), intent(in) :: ucode(:)
+    integer(c_int32_t), intent(in) :: params(4)
+    integer, intent(in) :: n_in_qw, dst_qw
+    integer(c_int32_t), intent(in) :: in0(*)
+    integer(c_int32_t), intent(in), optional :: in1(*)
+    integer, intent(in) :: nq, max_nq
+    integer(c_int32_t), intent(out) :: dst(*)
     integer, intent(out), optional :: status
 
     integer(c_int32_t), allocatable, target, save :: raw(:)
@@ -68,33 +126,29 @@ contains
     integer(c_int32_t), pointer, save :: vu1i(:) => null()
     integer(c_intptr_t) :: addr
     type(vu1_packet_t) :: pkt
-    integer :: st, i, guard, dst_qw
+    integer :: st, i, guard
 
     st = 0
     if (nq < 0) then
       st = 1
-    else if (nq > MAX_NQ) then
+    else if (nq > max_nq) then
       st = 2
     else if (nq > 0) then
-      if (.not. allocated(raw)) allocate(raw(4 * (MAX_NQ + 1) + 4))
+      if (.not. allocated(raw)) allocate(raw(4 * (MAX_NQ + 2) + 4))
       if (.not. associated(buf)) then
         ! Align the DMA source to 16 bytes (VIF1 REF needs qword alignment).
         addr = iand(transfer(c_loc(raw(1)), 0_c_intptr_t) + 15_c_intptr_t, &
                     not(15_c_intptr_t))
-        call c_f_pointer(transfer(addr, c_null_ptr), buf, [4 * (MAX_NQ + 1)])
+        call c_f_pointer(transfer(addr, c_null_ptr), buf, [4 * (MAX_NQ + 2)])
       end if
       if (.not. associated(vu1i)) then
         call c_f_pointer(transfer(VU1_DATA_EE, c_null_ptr), vu1i, [4096])
       end if
 
-      dst_qw = SRC_QW + nq
-      buf(1) = nq
-      buf(2) = SRC_QW
-      buf(3) = dst_qw
-      buf(4) = 0
-      do i = 1, 4 * nq
-        buf(4 + i) = src(i)
-      end do
+      buf(1:4) = params
+      buf(5:4 + 4 * nq) = in0(1:4 * nq)
+      if (present(in1)) &
+        buf(5 + 4 * nq:4 + 8 * nq) = in1(1:4 * nq)
 
       ! Sentinel so the EE can tell when the microprogram has run.
       do i = 0, 4 * nq - 1
@@ -102,11 +156,11 @@ contains
       end do
 
       call ps2_vu1_init ()
-      call ps2_vu1_upload_microcode (vu1_memcpy_ucode, 0)
-      call ps2_vu1_pkt_init (pkt, nq + 16)
+      call ps2_vu1_upload_microcode (ucode, 0)
+      call ps2_vu1_pkt_init (pkt, n_in_qw + 16)
       call ps2_vu1_pkt_add_tag (pkt, DMA_TAG_CNT, 0, c_null_ptr, &
                                 vif1_flushe(), vif1_nop())
-      call ps2_vu1_pkt_add_unpack_ref (pkt, PARAM_QW, c_loc(buf(1)), nq + 1, &
+      call ps2_vu1_pkt_add_unpack_ref (pkt, 0, c_loc(buf(1)), n_in_qw, &
                                        dbl_buf=.false.)
       call ps2_vu1_pkt_add_mscal (pkt, addr=0, do_flush=.true.)
       call ps2_vu1_pkt_send (pkt, wait_done=.true., timeout=10000000, &
@@ -130,6 +184,6 @@ contains
     end if
 
     if (present(status)) status = st
-  end subroutine vu1_copy_core
+  end subroutine vu1_exec
 
 end module ps2sdk_vu1_kernels
