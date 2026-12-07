@@ -1,0 +1,14 @@
+diff --git a/gcc/config/mips/mips.opt b/gcc/config/mips/mips.opt
+--- a/gcc/config/mips/mips.opt
++++ b/gcc/config/mips/mips.opt
+@@ -328,6 +328,10 @@ mmsa
+ Target Mask(MSA)
+ Use MIPS MSA Extension instructions.
+ 
++mvu0
++Target Mask(VU0)
++Use the R5900 VU0 (COP2) vector unit.
++
+ mmt
+ Target Var(TARGET_MT)
+ Allow the use of MT instructions.
