@@ -151,8 +151,11 @@ cheap horizontal add.  Options:
   fallback would be a long scalar sequence.  Cost-model tuning is open.
 - M2 [PARTIAL]: `+` reduction works with `-ffast-math` (vector accumulator
   kept in COP2, `vec_extract` through memory).  FMA is not worthwhile on
-  VU0 (VMADD needs a prefilled ACC, so it never saves an instruction);
-  sqrt/rsqrt are open.
+  VU0 (VMADD needs a prefilled ACC, so it never saves an instruction).
+  `vsqrt`/`vdiv` do execute in macro mode on hardware, but a 4-lane sqrt
+  needs one serialized divide-unit pass per lane (`vwaitq` each time) and
+  measured 40% slower than scalar `sqrt.s` (2.45M vs 1.75M ticks), so
+  `sqrtv4sf2` is deliberately not provided.
 - M3 [PARTIAL]: `sblat1` passes on target with the backend.  `sblat2/3`
   are blocked by the testers' own non-IEEE FP assumptions on the R5900,
   not by the backend.  Benchmarks against the plugin are done.
