@@ -1,5 +1,6 @@
 # Cross-build/install the single-precision BLAS for the PS2 EE toolchain.
-# The VU0 plugin is used when its .so is present (PLUGIN=... to override).
+# The VU0 plugin is used when its .so is present (PLUGIN=... to override);
+# VU0=1 selects the compiler's -mvu0 autovectorizer instead.
 EE_PREFIX ?= mips64r5900el-ps2-elf-
 FC        := $(EE_PREFIX)gfortran
 AR        := $(EE_PREFIX)ar
@@ -10,11 +11,19 @@ PS2SDK ?= $(PS2DEV)/ps2sdk
 PREFIX ?= $(PS2DEV)/ee/mips64r5900el-ps2-elf
 PLUGIN ?= $(abspath ../gcc-plugin/ps2_vu_omp/ps2_vu_omp.so)
 
-BUILD_DIR := build-ee
+# VU0=1 builds with the compiler's -mvu0 autovectorizer instead of the plugin.
+VU0 ?= 0
 
+ifeq ($(VU0),1)
+BUILD_DIR := build-ee-vu0
+FFLAGS := -O3 -mfix-r5900 -mvu0 -funroll-loops \
+          -ffunction-sections -fdata-sections
+else
+BUILD_DIR := build-ee
 FFLAGS := -O2 -mfix-r5900 -ffunction-sections -fdata-sections -fopenmp-simd
 ifneq ($(wildcard $(PLUGIN)),)
 FFLAGS += -fplugin=$(PLUGIN)
+endif
 endif
 
 SRCS := $(wildcard src/*.f) $(wildcard src/*.f90)
