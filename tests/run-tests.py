@@ -266,6 +266,7 @@ def build_test(spec: dict[str, Any]) -> dict[str, Any]:
     cflags = base_compile_flags(
         mode, mod_dir, ieee_hybrid=ieee_hybrid, ps2sdk_fortran=ps2sdk_fortran
     )
+    cflags += spec.get("extra_flags", [])
     objs: list[Path] = []
     compile_logs: list[str] = []
 
@@ -359,17 +360,29 @@ def build_test(spec: dict[str, Any]) -> dict[str, Any]:
         nm_ok = nm_ok and ok_lib
         nm_detail = detail
 
+    objdump_ok = True
+    objdump_missing: list[str] = []
+    expected_asm = spec.get("expect_objdump_substrings", [])
+    if expected_asm:
+        od = run_cmd([OBJDUMP, "-d", str(elf_path)])
+        for s in expected_asm:
+            if s not in od.stdout:
+                objdump_ok = False
+                objdump_missing.append(s)
+
     return {
         "name": name,
         "kind": kind,
-        "build_ok": r5900_ok and size_ok and nm_ok,
-        "status": "BUILT" if (r5900_ok and size_ok and nm_ok) else "FAIL",
+        "build_ok": r5900_ok and size_ok and nm_ok and objdump_ok,
+        "status": "BUILT" if (r5900_ok and size_ok and nm_ok and objdump_ok) else "FAIL",
         "elf": str(elf_path),
         "sizes": sizes,
         "r5900_check": r5900_msg,
         "elf_undefs": elf_undefs,
         "nm_detail": nm_detail,
-        "detail": f"text+data={sizes.get('text',0)+sizes.get('data',0)} bss={sizes.get('bss',0)} {r5900_msg}",
+        "objdump_missing": objdump_missing,
+        "detail": f"text+data={sizes.get('text',0)+sizes.get('data',0)} bss={sizes.get('bss',0)} {r5900_msg}"
+                  + (f" missing-asm={objdump_missing}" if objdump_missing else ""),
         "log": "\n".join(compile_logs),
     }
 
