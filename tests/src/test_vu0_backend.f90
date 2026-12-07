@@ -69,6 +69,28 @@ subroutine vec_max(a, b, c, n)
   end do
 end subroutine vec_max
 
+subroutine vec_min(a, b, c, n)
+  implicit none
+  integer, intent(in) :: n
+  real, intent(in) :: a(n), b(n)
+  real, intent(out) :: c(n)
+  integer :: i
+  do i = 1, n
+    c(i) = min(a(i), b(i))
+  end do
+end subroutine vec_min
+
+real function vec_sumabs(a, n)
+  implicit none
+  integer, intent(in) :: n
+  real, intent(in) :: a(n)
+  integer :: i
+  vec_sumabs = 0.0
+  do i = 1, n
+    vec_sumabs = vec_sumabs + abs(a(i))
+  end do
+end function vec_sumabs
+
 program test_vu0_backend
   use ps2_test_io
   use vu0_backend_data
@@ -76,6 +98,7 @@ program test_vu0_backend
 
   integer :: failures, i, n
   character(len=64) :: line
+  real, external :: vec_sumabs
 
   failures = 0
   n = 64
@@ -102,6 +125,11 @@ program test_vu0_backend
 
   call vec_max(a, b, c, n)
   call check_bool("vmax", all(abs(c(1:n) - max(a(1:n), b(1:n))) < 1e-4), failures)
+
+  call vec_min(a, b, c, n)
+  call check_bool("vmin", all(abs(c(1:n) - min(a(1:n), b(1:n))) < 1e-4), failures)
+
+  call check_bool("vsumabs", abs(vec_sumabs(a, n) - sum(abs(a(1:n)))) < 1e-2, failures)
 
   ! Unaligned base addresses must fall back to scalar code but stay correct.
   call vec_add(a(2), b(3), c(4), n - 8)

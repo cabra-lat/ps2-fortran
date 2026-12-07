@@ -159,9 +159,11 @@ cheap horizontal add.  Options:
 - M3 [PARTIAL]: `sblat1` passes on target with the backend.  `sblat2/3`
   are blocked by the testers' own non-IEEE FP assumptions on the R5900,
   not by the backend.  Benchmarks against the plugin are done.
-- M4 [OPEN]: per-pattern retirement decision.  The backend now matches or
-  beats the plugin everywhere except `sgemv`, so the plugin is still
-  needed for now.
+- M4 [DECIDED]: keep the plugin for `sgemv` only.  Its edge there comes
+  from calling the hand-written `vuomp_vu0_axpy` kernel, not from
+  codegen; the backend matches or beats it on every other kernel.  The
+  plugin can be dropped from a build entirely when that kernel is not
+  needed.
 
 ## 8. Status snapshot
 
