@@ -1,0 +1,13 @@
+diff --git a/gcc/config/mips/mips.cc b/gcc/config/mips/mips.cc
+--- a/gcc/config/mips/mips.cc
++++ b/gcc/config/mips/mips.cc
+@@ -13524,7 +13524,8 @@
+   /* COP2 registers are opaque 128-bit VU registers.  No sub-word or
+      cross-class views of a V4SF value are supported; force such
+      extractions to go through memory instead.  */
+-  if (TARGET_VU0 && reg_classes_intersect_p (COP2_REGS, rclass))
++  if (TARGET_VU0 && !ISA_HAS_MSA
++      && (from == V4SFmode || to == V4SFmode))
+     return false;
+ 
+   /* Otherwise, there are several problems with changing the modes of

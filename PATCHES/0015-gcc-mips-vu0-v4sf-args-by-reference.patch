@@ -1,0 +1,27 @@
+diff --git a/gcc/config/mips/mips.cc b/gcc/config/mips/mips.cc
+--- a/gcc/config/mips/mips.cc
++++ b/gcc/config/mips/mips.cc
+@@ -6570,6 +6570,11 @@
+ static bool
+ mips_pass_by_reference (cumulative_args_t, const function_arg_info &arg)
+ {
++  /* V4SF lives in COP2 under -mvu0 and cannot be moved to or from the
++     GPRs that the n32 ABI would use for the argument.  */
++  if (TARGET_VU0 && !ISA_HAS_MSA && arg.mode == V4SFmode)
++    return true;
++
+   if (mips_abi == ABI_EABI)
+     {
+       int size;
+@@ -6953,6 +6958,11 @@
+ static bool
+ mips_return_in_memory (const_tree type, const_tree fndecl ATTRIBUTE_UNUSED)
+ {
++  /* V4SF lives in COP2 under -mvu0 and cannot be moved to or from the
++     GPRs that the n32 ABI would use for the return value.  */
++  if (TARGET_VU0 && !ISA_HAS_MSA && TYPE_MODE (type) == V4SFmode)
++    return true;
++
+   if (TARGET_OLDABI)
+     /* Ensure that any floating point vector types are returned via memory
+        even if they are supported through a vector mode with some ASEs.  */
