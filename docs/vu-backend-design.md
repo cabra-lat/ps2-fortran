@@ -163,7 +163,7 @@ loaded from memory) rather than an impossible `$0` move.
 
 `ps2blas` compiled with the backend (no plugin) passes the on-target test
 suite, and `sblat1` rebuilt with the backend passes 13/13 on hardware.
-With `-ffast-math` the vectorised `sdot` improves to 31.0 ns/elem.
+With `-ffast-math` the vectorised `sdot` improves to 26.2 ns/elem, matching the plugin exactly.
 Benchmarks (real PS2, same sources, plain `-O3`):
 
 | kernel | scalar | plugin | backend |
