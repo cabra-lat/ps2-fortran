@@ -244,7 +244,7 @@
       "mode": "default",
       "math": "cop2",
       "extra_flags": ["-O3", "-mvu0", "-funroll-loops"],
-      "expect_objdump_substrings": ["lqc2", "sqc2", "vadd.xyzw", "vmul.xyzw", "vsub.xyzw"],
+      "expect_objdump_substrings": ["lqc2", "sqc2", "vadd.xyzw", "vmul.xyzw", "vsub.xyzw", "vabs.xyzw", "vmax.xyzw"],
       "expect_marker": "__PS2_DONE__ 0",
       "expect_substrings": ["SUMMARY failures=0"],
       "forbid_substrings": ["FAIL "]

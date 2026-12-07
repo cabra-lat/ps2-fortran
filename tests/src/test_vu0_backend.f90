@@ -36,6 +36,39 @@ subroutine vec_sub(a, b, c, n)
   end do
 end subroutine vec_sub
 
+subroutine vec_abs(a, b, n)
+  implicit none
+  integer, intent(in) :: n
+  real, intent(in) :: a(n)
+  real, intent(out) :: b(n)
+  integer :: i
+  do i = 1, n
+    b(i) = abs(a(i))
+  end do
+end subroutine vec_abs
+
+subroutine vec_neg(a, b, n)
+  implicit none
+  integer, intent(in) :: n
+  real, intent(in) :: a(n)
+  real, intent(out) :: b(n)
+  integer :: i
+  do i = 1, n
+    b(i) = -a(i)
+  end do
+end subroutine vec_neg
+
+subroutine vec_max(a, b, c, n)
+  implicit none
+  integer, intent(in) :: n
+  real, intent(in) :: a(n), b(n)
+  real, intent(out) :: c(n)
+  integer :: i
+  do i = 1, n
+    c(i) = max(a(i), b(i))
+  end do
+end subroutine vec_max
+
 program test_vu0_backend
   use ps2_test_io
   use vu0_backend_data
@@ -60,6 +93,15 @@ program test_vu0_backend
 
   call vec_sub(a, b, c, n)
   call check_bool("vsub", all(abs(c(1:n) - (a(1:n) - b(1:n))) < 1e-4), failures)
+
+  call vec_abs(a, c, n)
+  call check_bool("vabs", all(abs(c(1:n) - abs(a(1:n))) < 1e-4), failures)
+
+  call vec_neg(a, c, n)
+  call check_bool("vneg", all(abs(c(1:n) + a(1:n)) < 1e-4), failures)
+
+  call vec_max(a, b, c, n)
+  call check_bool("vmax", all(abs(c(1:n) - max(a(1:n), b(1:n))) < 1e-4), failures)
 
   ! Unaligned base addresses must fall back to scalar code but stay correct.
   call vec_add(a(2), b(3), c(4), n - 8)

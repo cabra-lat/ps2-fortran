@@ -1,0 +1,125 @@
+diff --git a/gcc/config/mips/mips-msa.md b/gcc/config/mips/mips-msa.md
+--- a/gcc/config/mips/mips-msa.md
++++ b/gcc/config/mips/mips-msa.md
+@@ -125,6 +125,12 @@
+ ;; Only floating-point modes.
+ (define_mode_iterator FMSA     [V2DF V4SF])
+ 
++;; Which path a pattern with an MSA and a VU0 alternative should use.
++(define_attr "vu0_msa_mode" "none,msa,vu0"
++  (cond [(match_test "TARGET_VU0 && !ISA_HAS_MSA") (const_string "vu0")
++	 (match_test "ISA_HAS_MSA") (const_string "msa")]
++	(const_string "none")))
++
+ ;; Only used for reduce_plus_scal: V4SI, V8HI, V16QI have HADD.
+ (define_mode_iterator MSA_NO_HADD [V2DF V4SF V2DI])
+ 
+@@ -638,13 +644,31 @@
+   operands[2] = reg;
+ })
+ 
++(define_insn "absv4sf2"
++  [(set (match_operand:V4SF 0 "register_operand" "=C")
++	(abs:V4SF (match_operand:V4SF 1 "register_operand" "C")))]
++  "TARGET_VU0 && !ISA_HAS_MSA"
++  "vabs.xyzw\t%K0,%K1"
++  [(set_attr "type" "simd_bit")
++   (set_attr "mode" "V4SF")])
++
+ (define_insn "neg<mode>2"
+-  [(set (match_operand:FMSA 0 "register_operand" "=f")
+-	(neg:FMSA (match_operand:FMSA 1 "register_operand" "f")))]
+-  "ISA_HAS_MSA"
+-  "bnegi.<msafmt>\t%w0,%w1,<elmsgnbit>"
++  [(set (match_operand:FMSA 0 "register_operand" "=f,C")
++	(neg:FMSA (match_operand:FMSA 1 "register_operand" "f,C")))]
++  "ISA_HAS_MSA || (TARGET_VU0 && <MODE>mode == V4SFmode)"
++  "@
++   bnegi.<msafmt>\t%w0,%w1,<elmsgnbit>
++   vsub.xyzw\t%K0,$vf0,$vf0\n\tvsub.xyzw\t%K0,%K0,%K1"
+   [(set_attr "type" "simd_bit")
+-   (set_attr "mode" "<MODE>")])
++   (set_attr "mode" "<MODE>")
++   (set (attr "enabled")
++	(cond [(and (eq_attr "alternative" "1")
++		    (eq_attr "vu0_msa_mode" "vu0"))
++	       (const_string "yes")
++	       (and (eq_attr "alternative" "0")
++		    (eq_attr "vu0_msa_mode" "msa"))
++	       (const_string "yes")]
++	      (const_string "no")))])
+ 
+ (define_expand "msa_ldi<mode>"
+   [(match_operand:IMSA 0 "register_operand")
+@@ -973,11 +997,6 @@
+ ;; Floating-point operations
+ ;; Under -mvu0 (VU0 macro mode) V4SF lives in COP2 registers and the
+ ;; arithmetic is done with the VU single-precision instructions.
+-(define_attr "vu0_msa_mode" "none,msa,vu0"
+-  (cond [(match_test "TARGET_VU0 && !ISA_HAS_MSA") (const_string "vu0")
+-	 (match_test "ISA_HAS_MSA") (const_string "msa")]
+-	(const_string "none")))
+-
+ (define_insn "add<mode>3"
+   [(set (match_operand:FMSA 0 "register_operand" "=f,C")
+ 	(plus:FMSA (match_operand:FMSA 1 "register_operand" "f,C")
+@@ -1812,13 +1831,23 @@
+    (set_attr "mode" "<MODE>")])
+ 
+ (define_insn "smax<mode>3"
+-  [(set (match_operand:FMSA 0 "register_operand" "=f")
+-	(smax:FMSA (match_operand:FMSA 1 "register_operand" "f")
+-		   (match_operand:FMSA 2 "register_operand" "f")))]
+-  "ISA_HAS_MSA"
+-  "fmax.<msafmt>\t%w0,%w1,%w2"
++  [(set (match_operand:FMSA 0 "register_operand" "=f,C")
++	(smax:FMSA (match_operand:FMSA 1 "register_operand" "f,C")
++		   (match_operand:FMSA 2 "register_operand" "f,C")))]
++  "ISA_HAS_MSA || (TARGET_VU0 && <MODE>mode == V4SFmode)"
++  "@
++   fmax.<msafmt>\t%w0,%w1,%w2
++   vmax.xyzw\t%K0,%K1,%K2"
+   [(set_attr "type" "simd_fminmax")
+-   (set_attr "mode" "<MODE>")])
++   (set_attr "mode" "<MODE>")
++   (set (attr "enabled")
++	(cond [(and (eq_attr "alternative" "1")
++		    (eq_attr "vu0_msa_mode" "vu0"))
++	       (const_string "yes")
++	       (and (eq_attr "alternative" "0")
++		    (eq_attr "vu0_msa_mode" "msa"))
++	       (const_string "yes")]
++	      (const_string "no")))])
+ 
+ (define_insn "msa_fmax_a_<msafmt>"
+   [(set (match_operand:FMSA 0 "register_operand" "=f")
+@@ -1833,13 +1862,23 @@
+    (set_attr "mode" "<MODE>")])
+ 
+ (define_insn "smin<mode>3"
+-  [(set (match_operand:FMSA 0 "register_operand" "=f")
+-	(smin:FMSA (match_operand:FMSA 1 "register_operand" "f")
+-		   (match_operand:FMSA 2 "register_operand" "f")))]
+-  "ISA_HAS_MSA"
+-  "fmin.<msafmt>\t%w0,%w1,%w2"
++  [(set (match_operand:FMSA 0 "register_operand" "=f,C")
++	(smin:FMSA (match_operand:FMSA 1 "register_operand" "f,C")
++		   (match_operand:FMSA 2 "register_operand" "f,C")))]
++  "ISA_HAS_MSA || (TARGET_VU0 && <MODE>mode == V4SFmode)"
++  "@
++   fmin.<msafmt>\t%w0,%w1,%w2
++   vmini.xyzw\t%K0,%K1,%K2"
+   [(set_attr "type" "simd_fminmax")
+-   (set_attr "mode" "<MODE>")])
++   (set_attr "mode" "<MODE>")
++   (set (attr "enabled")
++	(cond [(and (eq_attr "alternative" "1")
++		    (eq_attr "vu0_msa_mode" "vu0"))
++	       (const_string "yes")
++	       (and (eq_attr "alternative" "0")
++		    (eq_attr "vu0_msa_mode" "msa"))
++	       (const_string "yes")]
++	      (const_string "no")))])
+ 
+ (define_insn "msa_fmin_a_<msafmt>"
+   [(set (match_operand:FMSA 0 "register_operand" "=f")
