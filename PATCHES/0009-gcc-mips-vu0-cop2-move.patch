@@ -1,0 +1,67 @@
+diff --git a/gcc/config/mips/mips.cc b/gcc/config/mips/mips.cc
+--- a/gcc/config/mips/mips.cc
++++ b/gcc/config/mips/mips.cc
+@@ -9498,6 +9498,13 @@
+ 	output_operand_lossage ("invalid use of '%%%c'", letter);
+       break;
+ 
++    case 'K':
++      if (REG_P (op) && COP2_REG_P (REGNO (op)))
++	fprintf (file, "$vf%d", (int) (REGNO (op) - COP2_REG_FIRST));
++      else
++	output_operand_lossage ("invalid use of '%%%c'", letter);
++      break;
++
+     case 'B':
+       if (GET_CODE (op) == CONST_VECTOR)
+ 	{
+@@ -13262,6 +13269,9 @@
+   unsigned int size;
+   enum mode_class mclass;
+ 
++  if (TARGET_VU0 && mode == V4SFmode && !ISA_HAS_MSA)
++    return COP2_REG_P (regno);
++
+   if (mode == CCV2mode)
+     return (ISA_HAS_8CC
+ 	    && ST_REG_P (regno)
+diff --git a/gcc/config/mips/mips-msa.md b/gcc/config/mips/mips-msa.md
+index cffb1bc99..238734348 100644
+--- a/gcc/config/mips/mips-msa.md
++++ b/gcc/config/mips/mips-msa.md
+@@ -659,12 +659,34 @@
+ (define_expand "mov<mode>"
+   [(set (match_operand:MSA 0)
+ 	(match_operand:MSA 1))]
+-  "ISA_HAS_MSA"
++  "ISA_HAS_MSA || (TARGET_VU0 && <MODE>mode == V4SFmode)"
+ {
++  if (TARGET_VU0 && <MODE>mode == V4SFmode && !ISA_HAS_MSA
++      && (register_operand (operands[0], V4SFmode)
++	  || memory_operand (operands[0], V4SFmode))
++      && (register_operand (operands[1], V4SFmode)
++	  || memory_operand (operands[1], V4SFmode))
++      && !(memory_operand (operands[0], V4SFmode)
++	   && memory_operand (operands[1], V4SFmode)))
++    {
++      emit_insn (gen_vu0_movv4sf (operands[0], operands[1]));
++      DONE;
++    }
+   if (mips_legitimize_move (<MODE>mode, operands[0], operands[1]))
+     DONE;
+ })
+ 
++(define_insn "vu0_movv4sf"
++  [(set (match_operand:V4SF 0 "nonimmediate_operand" "=C,C,m")
++	(match_operand:V4SF 1 "nonimmediate_operand" "m,C,C"))]
++  "TARGET_VU0"
++  "@
++   lqc2\t%K0,%1
++   vadd.xyzw\t%K0,%K1,%vf0\n\tvsub.w\t%K0,%K0,%vf0
++   sqc2\t%K1,%0"
++  [(set_attr "mode" "V4SF")
++   (set_attr "length" "4,8,4")])
++
+ (define_expand "movmisalign<mode>"
+   [(set (match_operand:MSA 0)
+ 	(match_operand:MSA 1))]
