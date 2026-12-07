@@ -1,0 +1,27 @@
+diff --git a/gcc/config/mips/mips-msa.md b/gcc/config/mips/mips-msa.md
+--- a/gcc/config/mips/mips-msa.md
++++ b/gcc/config/mips/mips-msa.md
+@@ -337,8 +337,22 @@
+   [(match_operand:<UNITMODE> 0 "register_operand")
+    (match_operand:FMSA 1 "register_operand")
+    (match_operand 2 "const_<indeximm>_operand")]
+-  "ISA_HAS_MSA"
++  "ISA_HAS_MSA || (TARGET_VU0 && <MODE>mode == V4SFmode)"
+ {
++  if (TARGET_VU0 && <MODE>mode == V4SFmode && !ISA_HAS_MSA)
++    {
++      /* There is no direct VU0 lane extraction; round-trip through a
++	 stack slot.  Keeping this out of the integer punning path also
++	 lets the reduction accumulator stay in a COP2 register.  */
++      HOST_WIDE_INT val = INTVAL (operands[2]);
++      rtx temp = assign_stack_temp (V4SFmode,
++				    GET_MODE_SIZE (V4SFmode));
++      emit_move_insn (temp, operands[1]);
++      emit_move_insn (operands[0],
++		      adjust_address (temp, <UNITMODE>mode,
++				      val * GET_MODE_SIZE (<UNITMODE>mode)));
++      DONE;
++    }
+   rtx temp;
+   HOST_WIDE_INT val = INTVAL (operands[2]);
+ 
