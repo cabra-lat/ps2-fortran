@@ -70,7 +70,7 @@ module ps2sdk_gs_dma
     integer :: cnt_idx = 0
     integer :: batch_gif_idx = 0
     integer :: batch_nloop = 0
-    integer(c_int64_t), pointer :: raw(:) => null()
+    integer(c_int64_t), contiguous, pointer :: raw(:) => null()
     integer(c_int64_t), contiguous, pointer :: buf(:, :, :) => null()
   contains
     procedure :: init => chain_init

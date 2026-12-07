@@ -15,14 +15,19 @@ FCFLAGS      := $(COMMON_FLAGS) -Jbuild/mods -Ibuild/mods
 CSRCS := src/ps2sdk_debug_c.c \
          src/ps2sdk_pad_c.c \
          src/ps2sdk_mc_c.c \
-         src/ps2sdk_gs_c.c
+         src/ps2sdk_gs_c.c \
+         src/ps2sdk_remote_c.c
 
 LEAF_FSRCS := src/ps2sdk_c_abi.f90 \
               src/ps2sdk_runtime.f90 \
               src/ps2sdk_math.f90 \
               src/ps2sdk_kernel.f90 \
+              src/ps2sdk_remote.f90 \
               src/ps2sdk_debug.f90 \
               src/ps2sdk_gs.f90 \
+              src/ps2sdk_gs_dma.f90 \
+              src/ps2sdk_hud.f90 \
+              src/ps2sdk_vu.f90 \
               src/ps2sdk_pad.f90 \
               src/ps2sdk_mc.f90 \
               src/ps2sdk_audio_cd.f90
@@ -43,8 +48,11 @@ build/obj/%.o: src/%.f90
 	$(FC) $(FCFLAGS) -c $< -o $@
 
 $(filter-out build/obj/ps2sdk_runtime.o build/obj/ps2sdk_c_abi.o,$(LEAF_FOBJS)): build/obj/ps2sdk_runtime.o build/obj/ps2sdk_c_abi.o
+build/obj/ps2sdk_pad.o: build/obj/ps2sdk_remote.o
 build/obj/ps2sdk_debug.o: build/obj/ps2sdk_kernel.o
 build/obj/ps2sdk_gs.o: build/obj/ps2sdk_debug.o build/obj/ps2sdk_kernel.o
+build/obj/ps2sdk_gs_dma.o: build/obj/ps2sdk_gs.o build/obj/ps2sdk_kernel.o
+build/obj/ps2sdk_vu.o: build/obj/ps2sdk_gs.o build/obj/ps2sdk_kernel.o
 
 $(UMB_OBJ): src/ps2sdk.f90 $(LEAF_FOBJS)
 	@mkdir -p $(@D) build/mods

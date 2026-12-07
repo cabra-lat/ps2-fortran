@@ -292,7 +292,7 @@ contains
   subroutine format_count(n, out_str)
     integer,          intent(in)  :: n
     character(len=6), intent(out) :: out_str
-    character(len=8) :: tmp
+    character(len=8) :: tmp, adj
     integer :: nv
     nv = max(0, n)
     if (nv >= 100000) then
@@ -302,7 +302,8 @@ contains
     else
       write(tmp, '(I0)') nv
     end if
-    out_str = adjustl(tmp)
+    adj = adjustl(tmp)
+    out_str = adj(1:6)
   end subroutine format_count
 
   subroutine emit_kv_row(tx, y, inner_w, sx, sy, key_str, val_str, vr, vg, vb, emit_rect)

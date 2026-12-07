@@ -97,7 +97,7 @@ static void parse_remote_line(const char *raw_line,
     s_seen_timer = 180;
 
     if (strncmp(p, "PAD ", 4) == 0) {
-        int32_t port = 0, btn = 0, lx = 128, ly = 128, rx = 128, ry = 128, ttl = 20;
+        int port = 0, btn = 0, lx = 128, ly = 128, rx = 128, ry = 128, ttl = 20;
         int parsed = sscanf(p + 4, "%d %x %d %d %d %d %d", &port, &btn, &lx, &ly, &rx, &ry, &ttl);
         if (parsed >= 2 && (port == 0 || port == 1)) {
             s_vpad[port].buttons = btn & 0xFFFF;
@@ -108,14 +108,14 @@ static void parse_remote_line(const char *raw_line,
             s_vpad[port].ttl = clamp_i32(ttl, 1, 300);
         }
     } else if (strncmp(p, "TAP ", 4) == 0) {
-        int32_t port = 0, btn = 0;
+        int port = 0, btn = 0;
         if (sscanf(p + 4, "%d %x", &port, &btn) == 2 && (port == 0 || port == 1)) {
             s_vpad[port].tap_mask |= (btn & 0xFFFF);
             if (s_vpad[port].ttl <= 0) s_vpad[port].ttl = 2;
         }
     } else if (strncmp(p, "CTL ", 4) == 0) {
         float y = 0.0f, pt = 0.0f, r = 0.0f;
-        int32_t fl = 0;
+        int fl = 0;
         if (sscanf(p + 4, "%f %f %f %d", &y, &pt, &r, &fl) >= 3) {
             if (y  < -1.0f) y  = -1.0f; else if (y  > 1.0f) y  = 1.0f;
             if (pt < -1.0f) pt = -1.0f; else if (pt > 1.0f) pt = 1.0f;
