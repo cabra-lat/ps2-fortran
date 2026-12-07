@@ -99,7 +99,33 @@ is checked in, so the demo builds without Python as long as the `.vsm`
 does not change.  P0-P2 should reuse this code path rather than invent a
 new one.
 
-## 5. Microcode as Fortran data
+## 5. P0 status: a VU1 kernel runs from pure Fortran
+
+`tests/src/test_vu1_kernel.f90` (with microcode in
+`tests/src/vu1_memcpy_ucode.f90`) is a working P0 kernel, validated on
+hardware:
+
+- VIF1 DMA moves an integer parameter block plus float data into VU1
+  data memory;
+- a hand-written microprogram (`vu1_memcpy`) copies qwords inside VU1
+  memory;
+- the EE reads the result back from VU1 data memory and checks it.
+
+Findings worth carrying forward:
+
+- **EE view of VU1 memory (measured)**: micro memory is visible at
+  `0x11008000` and data memory at `0x1100C000`.  The `vif_registers.h`
+  constants `VU1_MEM1_START` / `VU1_MICROMEM1_START` are the other way
+  around from what the hardware shows.
+- **`ilw`/`isw` address a qword and the `.x/.y/.z/.w` suffix selects the
+  word** inside it, e.g. `ilw.y VI02, 0(VI00)` reads word 1 of qword 0.
+- **Do not store integer bit patterns through floating-point registers**:
+  the R5900 FPU flushes denormals, so an integer like 3 stored as a
+  `real` becomes 0.  Parameter blocks must be integer arrays.
+- The VU `E` bit must not land in a branch delay slot; write an explicit
+  `NOP` after the branch before `NOP[E]`.
+
+## 6. Microcode as Fortran data
 
 VU microcode is 64-bit instruction words (two 32-bit halves: upper and
 lower VU pipelines).  Instead of depending on an assembler:
@@ -121,7 +147,7 @@ module vu1_axpy_ucode
 end module
 ```
 
-## 6. Tooling without Python
+## 7. Tooling without Python
 
 | Piece              | Implementation                                          |
 |--------------------|---------------------------------------------------------|
@@ -135,7 +161,7 @@ Note that the existing test runner is Python; the constraint here is on
 the *toolchain* that produces code, not on developer scripts.  If that is
 also unacceptable, the runner can be ported to Fortran or shell.
 
-## 7. Data-path contract
+## 8. Data-path contract
 
 A kernel entry declares:
 
@@ -149,7 +175,7 @@ The runtime never guesses: if a kernel declares `vu_mem` output, the
 Fortran wrapper performs the readback; if it declares `gif`, the caller
 must have set up the GS environment.
 
-## 8. Phases
+## 9. Phases
 
 - **P0**: Fortran kernel library (Level C) for one simple kernel (copy
   or axpy) using existing validated microcode and the `vuomp_vu1_*`
@@ -160,7 +186,7 @@ must have set up the GS environment.
 - **P3**: mini-DSL for writing new kernels in Fortran, plus a Fortran
   microcode assembler if needed.
 
-## 9. Testing
+## 10. Testing
 
 - On-target correctness for each kernel against a scalar Fortran
   reference (same pattern as `ps2blas/test`).
@@ -169,7 +195,7 @@ must have set up the GS environment.
 - Benchmarks against the VU0 backend and the plugin for the same kernels
   to justify each VU1 kernel.
 
-## 10. Risks / open questions
+## 11. Risks / open questions
 
 - The output path is the dominant cost for anything that must return data
   to the EE; kernels should be chosen accordingly.
