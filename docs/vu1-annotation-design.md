@@ -85,7 +85,21 @@ A thin Fortran wrapper over `libvuomp`'s VIF1 runtime plus a microcode
 table.  No compiler changes at all; this is the first thing to ship and
 is what the annotation levels would lower to.
 
-## 4. Microcode as Fortran data
+## 4. Existing reference implementation
+
+`examples/vu1_demo/` is already a working Level-C VU1 program validated on
+hardware (`vu1_demo_hw.png`): pure Fortran, using `ps2sdk`/`ps2sdk_vu` for
+the VIF1 packet building and double-buffered XGKICK, with the microcode
+stored as an `integer(c_int64_t), parameter` array in
+`src/vu1_lit3d_ucode.f90`.
+
+Its only Python dependency is one-time assembly of the microcode
+(`scripts/vu1-asm.py` from `src/vu1_lit3d.vsm`); the generated Fortran file
+is checked in, so the demo builds without Python as long as the `.vsm`
+does not change.  P0-P2 should reuse this code path rather than invent a
+new one.
+
+## 5. Microcode as Fortran data
 
 VU microcode is 64-bit instruction words (two 32-bit halves: upper and
 lower VU pipelines).  Instead of depending on an assembler:
@@ -107,7 +121,7 @@ module vu1_axpy_ucode
 end module
 ```
 
-## 5. Tooling without Python
+## 6. Tooling without Python
 
 | Piece              | Implementation                                          |
 |--------------------|---------------------------------------------------------|
@@ -121,7 +135,7 @@ Note that the existing test runner is Python; the constraint here is on
 the *toolchain* that produces code, not on developer scripts.  If that is
 also unacceptable, the runner can be ported to Fortran or shell.
 
-## 6. Data-path contract
+## 7. Data-path contract
 
 A kernel entry declares:
 
@@ -135,7 +149,7 @@ The runtime never guesses: if a kernel declares `vu_mem` output, the
 Fortran wrapper performs the readback; if it declares `gif`, the caller
 must have set up the GS environment.
 
-## 7. Phases
+## 8. Phases
 
 - **P0**: Fortran kernel library (Level C) for one simple kernel (copy
   or axpy) using existing validated microcode and the `vuomp_vu1_*`
@@ -146,7 +160,7 @@ must have set up the GS environment.
 - **P3**: mini-DSL for writing new kernels in Fortran, plus a Fortran
   microcode assembler if needed.
 
-## 8. Testing
+## 9. Testing
 
 - On-target correctness for each kernel against a scalar Fortran
   reference (same pattern as `ps2blas/test`).
@@ -155,7 +169,7 @@ must have set up the GS environment.
 - Benchmarks against the VU0 backend and the plugin for the same kernels
   to justify each VU1 kernel.
 
-## 9. Risks / open questions
+## 10. Risks / open questions
 
 - The output path is the dominant cost for anything that must return data
   to the EE; kernels should be chosen accordingly.
