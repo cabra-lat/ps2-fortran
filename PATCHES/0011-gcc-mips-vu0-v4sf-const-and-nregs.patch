@@ -1,0 +1,43 @@
+diff --git a/gcc/config/mips/mips.cc b/gcc/config/mips/mips.cc
+--- a/gcc/config/mips/mips.cc
++++ b/gcc/config/mips/mips.cc
+@@ -3044,8 +3044,11 @@
+ 	return 1;
+       /* Fall through.  */
+     case CONST_DOUBLE:
+-      /* Allow zeros for normal mode, where we can use $0.  */
+-      return !TARGET_MIPS16 && x == CONST0_RTX (GET_MODE (x)) ? 1 : 0;
++      /* Allow zeros for normal mode, where we can use $0.  Vector
++	 zeros can only use $0 on MSA, where they were handled above.  */
++      return !TARGET_MIPS16
++	     && !VECTOR_MODE_P (GET_MODE (x))
++	     && x == CONST0_RTX (GET_MODE (x)) ? 1 : 0;
+ 
+     case CONST:
+       if (CONST_GP_P (x))
+@@ -13451,6 +13454,11 @@
+       return (GET_MODE_SIZE (mode) + UNITS_PER_FPREG - 1) / UNITS_PER_FPREG;
+     }
+ 
++  /* A COP2 register is a full 128-bit VU register, so a V4SF value
++     occupies exactly one of them.  */
++  if (TARGET_VU0 && mode == V4SFmode && COP2_REG_P (regno))
++    return 1;
++
+   /* All other registers are word-sized.  */
+   return (GET_MODE_SIZE (mode) + UNITS_PER_WORD - 1) / UNITS_PER_WORD;
+ }
+@@ -13485,6 +13493,13 @@
+ 
+       left &= ~reg_class_contents[FP_REGS];
+     }
++  if (hard_reg_set_intersect_p (left, reg_class_contents[(int) COP2_REGS]))
++    {
++      if (TARGET_VU0 && mode == V4SFmode)
++	size = MIN (size, UNITS_PER_MSA_REG);
++
++      left &= ~reg_class_contents[COP2_REGS];
++    }
+   if (!hard_reg_set_empty_p (left))
+     size = MIN (size, UNITS_PER_WORD);
+   return (GET_MODE_SIZE (mode) + size - 1) / size;
