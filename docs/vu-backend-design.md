@@ -162,7 +162,9 @@ COP2 register, and vector constants go through the constant pool (or are
 loaded from memory) rather than an impossible `$0` move.
 
 `ps2blas` compiled with the backend (no plugin) passes the on-target test
-suite.  Benchmarks (real PS2, same sources):
+suite, and `sblat1` rebuilt with the backend passes 13/13 on hardware.
+With `-ffast-math` the vectorised `sdot` improves to 31.0 ns/elem.
+Benchmarks (real PS2, same sources, plain `-O3`):
 
 | kernel | scalar | plugin | backend |
 |--------|--------|--------|---------|
