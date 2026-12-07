@@ -192,6 +192,13 @@ With unrolling the backend is at or above the plugin for every kernel
 except `sgemv`; `scopy` is memory-bound.  Remaining work: `movmisalign`
 and cost-model tuning (M1), FMA and better `sgemv` scheduling (M2).
 
+A compile sweep of the GCC `vect` testsuite shows no VU0-specific ICEs:
+with and without `-mvu0` exactly one test ICEs (`bb-slp-56.c`, a
+pre-existing 16-byte struct ABI issue), and 756 tests compile cleanly in
+both modes.  V4SF arguments and return values are passed by reference
+under `-mvu0`, since they cannot round-trip through the GPRs the n32 ABI
+would use.
+
 ## 9. Risks / open questions
 
 - `vf0.w = 1.0` and the absence of a plain vector move force a reserved
