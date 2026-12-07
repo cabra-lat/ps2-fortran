@@ -4,6 +4,7 @@
   name = "libgfortran-ps2-dev";
 
   nativeBuildInputs = with pkgs; [
+    gdb
     gnumake
     bison
     flex

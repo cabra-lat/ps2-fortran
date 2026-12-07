@@ -1,0 +1,12 @@
+diff --git a/gcc/config/mips/mips-msa.md b/gcc/config/mips/mips-msa.md
+--- a/gcc/config/mips/mips-msa.md
++++ b/gcc/config/mips/mips-msa.md
+@@ -720,7 +720,7 @@
+   "TARGET_VU0"
+   "@
+    lqc2\t%K0,%1
+-   vadd.xyzw\t%K0,%K1,%vf0\n\tvsub.w\t%K0,%K0,%vf0
++   vadd.xyzw\t%K0,%K1,$vf0\n\tvsub.w\t%K0,%K0,$vf0
+    sqc2\t%K1,%0"
+   [(set_attr "mode" "V4SF")
+    (set_attr "length" "4,8,4")])

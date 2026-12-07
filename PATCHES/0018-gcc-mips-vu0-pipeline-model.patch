@@ -1,0 +1,24 @@
+diff --git a/gcc/config/mips/5900.md b/gcc/config/mips/5900.md
+index 1a54f3798..9b969b0fe 100644
+--- a/gcc/config/mips/5900.md
++++ b/gcc/config/mips/5900.md
+@@ -90,6 +90,19 @@
+        (eq_attr "type" "mfc,mtc"))
+  "r5900_c1+r5900_ls,nothing")
+ 
++;; VU0 macro-mode (COP2) instructions.  These are the simd_* types, which
++;; on r5900 can only come from the -mvu0 COP2 patterns (r5900 has no MSA).
++(define_insn_reservation "r5900_vu0_alu" 4
++  (and (eq_attr "cpu" "r5900")
++       (eq_attr "type" "simd_fadd,simd_fmul,simd_fmadd,simd_fminmax,
++			simd_bit,simd_copy,simd_shf,simd_permute"))
++ "r5900_c1,nothing*3")
++
++(define_insn_reservation "r5900_vu0_loadstore" 2
++  (and (eq_attr "cpu" "r5900")
++       (eq_attr "type" "simd_load,simd_store,simd_move"))
++ "r5900_c1,nothing")
++
+ (define_insn_reservation "r5900_branch" 1
+   (and (eq_attr "cpu" "r5900")
+        (eq_attr "type" "branch,jump,call"))
