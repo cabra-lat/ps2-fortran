@@ -163,21 +163,26 @@ loaded from memory) rather than an impossible `$0` move.
 
 `ps2blas` compiled with the backend (no plugin) passes the on-target test
 suite, and `sblat1` rebuilt with the backend passes 13/13 on hardware.
-With `-ffast-math` the vectorised `sdot` improves to 26.2 ns/elem, matching the plugin exactly.
-Benchmarks (real PS2, same sources, plain `-O3`):
+A VU0 `vec_extract` through memory keeps reduction accumulators in COP2
+registers, so with `-ffast-math` the vectorised `sdot` matches the plugin.
 
-| kernel | scalar | plugin | backend |
-|--------|--------|--------|---------|
-| saxpy  | 60.7 ns/e | 28.8 ns/e | 31.1 ns/e |
-| sdot   | 47.1 ns/e | 26.2 ns/e | 40.2 ns/e |
-| sscal  | 37.4 ns/e | 13.6 ns/e | 14.3 ns/e |
-| scopy  | 23.2 ns/e | 23.2 ns/e | 23.2 ns/e |
-| sgemv  | 40.8 MFLOPS | 102.8 MFLOPS | 57.2 MFLOPS |
-| sger   | 40.7 MFLOPS | 101.2 MFLOPS | 103.1 MFLOPS |
-| sgemm  | 40.8 MFLOPS | 92.9 MFLOPS | 119.3 MFLOPS |
+Benchmarks (real PS2, same sources).  The plugin columns are `-O2`
+(its normal build) and `-O3`; the backend columns are `-O3` and
+`-O3 -funroll-loops` (with `-ffast-math` for `sdot`):
 
-The backend already wins on `sgemm`; `sdot` (reduction) and `sgemv` still
-need cost-model work, and `movmisalign`/peeling (M1) remains open.
+| kernel | scalar | plugin -O2 | plugin -O3 | backend -O3 | backend -O3+unroll |
+|--------|--------|-----------|-----------|-------------|--------------------|
+| saxpy  | 60.7 ns/e | 28.8 ns/e | 28.1 ns/e | 31.1 ns/e | 23.9 ns/e |
+| sdot   | 47.1 ns/e | 26.2 ns/e | 25.5 ns/e | 41.1 ns/e | 25.3 ns/e |
+| sscal  | 37.4 ns/e | 13.6 ns/e | 13.0 ns/e | 14.3 ns/e | 11.1 ns/e |
+| scopy  | 23.2 ns/e | 23.2 ns/e | 23.2 ns/e | 23.2 ns/e | 23.2 ns/e |
+| sgemv  | 40.8 MFLOPS | 102.8 | 109.4 | 57.2 | 86.7 |
+| sger   | 40.7 MFLOPS | 101.2 | 108.6 | 103.3 | 129.0 |
+| sgemm  | 40.8 MFLOPS | 92.9 | 98.1 | 119.3 | 125.0 |
+
+With unrolling the backend is at or above the plugin for every kernel
+except `sgemv`; `scopy` is memory-bound.  Remaining work: `movmisalign`
+and cost-model tuning (M1), FMA and better `sgemv` scheduling (M2).
 
 ## 9. Risks / open questions
 
