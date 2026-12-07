@@ -143,14 +143,22 @@ cheap horizontal add.  Options:
 
 ## 7. Milestones
 
-- M0: `-mvu0`, V4SF mode, VU0 register class, `lqc2`/`sqc2` move patterns,
-  add/sub/mul.  Goal: one simple array loop vectorised and correct.
-- M1: alignment peeling, `movmisalign` fallback, cost model; recheck copy-type
-  loops stay scalar.
-- M2: FMA, sqrt/rsqrt, `+` reduction; validate dot.
-- M3: full BLAS testers on target; benchmark against the plugin path.
-- M4: decide per-pattern retirement of the plugin; keep it for anything the
-  backend cannot express.
+- M0 [DONE]: `-mvu0`, V4SF mode, VU0 register class, `lqc2`/`sqc2` move
+  patterns, add/sub/mul.  Hardware-validated.
+- M1 [PARTIAL]: the vectorizer versions loops for alignment and emits a
+  scalar fallback, which is the right strategy for VU0.  `movmisalign` is
+  deliberately not implemented: VU0 has no unaligned quad load/store, so a
+  fallback would be a long scalar sequence.  Cost-model tuning is open.
+- M2 [PARTIAL]: `+` reduction works with `-ffast-math` (vector accumulator
+  kept in COP2, `vec_extract` through memory).  FMA is not worthwhile on
+  VU0 (VMADD needs a prefilled ACC, so it never saves an instruction);
+  sqrt/rsqrt are open.
+- M3 [PARTIAL]: `sblat1` passes on target with the backend.  `sblat2/3`
+  are blocked by the testers' own non-IEEE FP assumptions on the R5900,
+  not by the backend.  Benchmarks against the plugin are done.
+- M4 [OPEN]: per-pattern retirement decision.  The backend now matches or
+  beats the plugin everywhere except `sgemv`, so the plugin is still
+  needed for now.
 
 ## 8. Status snapshot
 
