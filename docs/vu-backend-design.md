@@ -192,6 +192,12 @@ With unrolling the backend is at or above the plugin for every kernel
 except `sgemv`; `scopy` is memory-bound.  Remaining work: `movmisalign`
 and cost-model tuning (M1), FMA and better `sgemv` scheduling (M2).
 
+The remaining `sgemv` gap is not a codegen gap: the plugin does not emit
+VU instructions there, it lowers the inner loop to a call to the
+hand-written `vuomp_vu0_axpy` kernel.  The backend's own axpy loop runs at
+the same per-element speed as the `saxpy` benchmark, i.e. it is already
+VU-throughput limited (VU0 runs at half the EE clock).
+
 A compile sweep of the GCC `vect` testsuite shows no VU0-specific ICEs:
 with and without `-mvu0` exactly one test ICEs (`bb-slp-56.c`, a
 pre-existing 16-byte struct ABI issue), and 756 tests compile cleanly in
