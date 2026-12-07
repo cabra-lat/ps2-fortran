@@ -152,7 +152,32 @@ cheap horizontal add.  Options:
 - M4: decide per-pattern retirement of the plugin; keep it for anything the
   backend cannot express.
 
-## 8. Risks / open questions
+## 8. Status snapshot
+
+M0 is reached on real hardware: the `-mvu0` backend vectorises
+`add/sub/mul` array loops to `lqc2`/`vadd`/`sqc2` (and `vmul`/`vsub`),
+with runtime alignment checks around the vector loop and a correct scalar
+fallback for unaligned offsets.  `$vf0` is kept fixed, V4SF occupies one
+COP2 register, and vector constants go through the constant pool (or are
+loaded from memory) rather than an impossible `$0` move.
+
+`ps2blas` compiled with the backend (no plugin) passes the on-target test
+suite.  Benchmarks (real PS2, same sources):
+
+| kernel | scalar | plugin | backend |
+|--------|--------|--------|---------|
+| saxpy  | 60.7 ns/e | 28.8 ns/e | 31.1 ns/e |
+| sdot   | 47.1 ns/e | 26.2 ns/e | 40.2 ns/e |
+| sscal  | 37.4 ns/e | 13.6 ns/e | 14.3 ns/e |
+| scopy  | 23.2 ns/e | 23.2 ns/e | 23.2 ns/e |
+| sgemv  | 40.8 MFLOPS | 102.8 MFLOPS | 57.2 MFLOPS |
+| sger   | 40.7 MFLOPS | 101.2 MFLOPS | 103.1 MFLOPS |
+| sgemm  | 40.8 MFLOPS | 92.9 MFLOPS | 119.3 MFLOPS |
+
+The backend already wins on `sgemm`; `sdot` (reduction) and `sgemv` still
+need cost-model work, and `movmisalign`/peeling (M1) remains open.
+
+## 9. Risks / open questions
 
 - `vf0.w = 1.0` and the absence of a plain vector move force a reserved
   constant register and complicate reg allocation.
