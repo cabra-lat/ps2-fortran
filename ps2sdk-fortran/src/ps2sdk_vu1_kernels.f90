@@ -17,14 +17,47 @@ module ps2sdk_vu1_kernels
   integer, parameter :: MAX_NQ   = 500    ! fits src+dst in 16 KB
   integer, parameter :: GUARD_MAX = 200000000
 
+  interface vu1_copy_qwords
+    module procedure vu1_copy_qwords_i4, vu1_copy_qwords_r4
+  end interface vu1_copy_qwords
+
   public :: vu1_copy_qwords
 
 contains
 
-  !! Copy NQ qwords (16 bytes each) from SRC to DST through VU1.
-  !! The microprogram runs in VU1 memory; the EE performs both transfers.
-  !! STATUS: 0 ok, 1 bad NQ, 2 NQ too large, 3 DMA error, 4 kernel timeout.
-  subroutine vu1_copy_qwords (dst, src, nq, status)
+  !! INTEGER(4) variant.
+  subroutine vu1_copy_qwords_i4 (dst, src, nq, status)
+    integer(c_int32_t), target, intent(out) :: dst(*)
+    integer(c_int32_t), target, intent(in)  :: src(*)
+    integer, intent(in) :: nq
+    integer, intent(out), optional :: status
+
+    call vu1_copy_core (dst, src, nq, status)
+  end subroutine vu1_copy_qwords_i4
+
+  !! REAL(4) variant (same qword copy, different element type).
+  subroutine vu1_copy_qwords_r4 (dst, src, nq, status)
+    real(c_float), target, intent(out) :: dst(*)
+    real(c_float), target, intent(in)  :: src(*)
+    integer, intent(in) :: nq
+    integer, intent(out), optional :: status
+    integer(c_int32_t), pointer :: d(:), s(:)
+
+    if (nq > 0) then
+      call c_f_pointer (c_loc (dst(1)), d, [4 * nq])
+      call c_f_pointer (c_loc (src(1)), s, [4 * nq])
+      call vu1_copy_core (d, s, nq, status)
+    else
+      if (present(status)) then
+        status = 0
+        if (nq < 0) status = 1
+      end if
+    end if
+  end subroutine vu1_copy_qwords_r4
+
+  ! Shared qword copy core.
+  ! STATUS: 0 ok, 1 bad NQ, 2 NQ too large, 3 DMA error, 4 kernel timeout.
+  subroutine vu1_copy_core (dst, src, nq, status)
     integer(c_int32_t), intent(out) :: dst(*)
     integer(c_int32_t), intent(in)  :: src(*)
     integer, intent(in) :: nq
@@ -97,6 +130,6 @@ contains
     end if
 
     if (present(status)) status = st
-  end subroutine vu1_copy_qwords
+  end subroutine vu1_copy_core
 
 end module ps2sdk_vu1_kernels

@@ -7,21 +7,21 @@ program test_vu1_kernel
   implicit none
 
   integer, parameter :: NQ = 4
-  integer(c_int32_t), target, save :: src(4 * 8), dst(4 * 8)
+  real(c_float), target, save :: src(4 * 8), dst(4 * 8)
   integer :: i, status, failures
   character(len=64) :: line_fmt
 
   failures = 0
 
   do i = 1, 4 * NQ
-    src(i) = transfer(real(i, c_float) * 1.5_c_float, 0_c_int32_t)
+    src(i) = real(i, c_float) * 1.5_c_float
   end do
-  dst = -777
+  dst = -777.0_c_float
 
   call vu1_copy_qwords (dst, src, NQ, status)
   call check_bool("vu1_copy_status", status == 0, failures)
   call check_bool("vu1_copy_data", all(dst(1:4 * NQ) == src(1:4 * NQ)), failures)
-  call check_bool("vu1_copy_guard", all(dst(4 * NQ + 1:) == -777), failures)
+  call check_bool("vu1_copy_guard", all(dst(4 * NQ + 1:) == -777.0_c_float), failures)
 
   write(line_fmt, '(A,I0)') "SUMMARY failures=", failures
   call out_line(trim(line_fmt))
