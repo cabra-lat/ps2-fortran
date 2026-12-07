@@ -3,6 +3,9 @@
 Status: design draft.  Companion to `gcc-plugin/ps2_vu_omp/` (the current
 OpenMP-SIMD + GIMPLE-plugin path).
 
+Worked examples of the generated code (Fortran snippets next to the
+assembly) are in [vu0-codegen-examples.md](vu0-codegen-examples.md).
+
 ## 1. Motivation
 
 The current approach lowers only loop shapes the plugin recognises, and only
