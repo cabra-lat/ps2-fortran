@@ -1,0 +1,53 @@
+diff --git a/gcc/config/mips/mips.cc b/gcc/config/mips/mips.cc
+--- a/gcc/config/mips/mips.cc
++++ b/gcc/config/mips/mips.cc
+@@ -13355,7 +13355,11 @@
+     }
+ 
+   if (ALL_COP_REG_P (regno))
+-    return mclass == MODE_INT && size <= UNITS_PER_WORD;
++    {
++      if (TARGET_VU0 && COP2_REG_P (regno) && mode == V4SFmode)
++	return true;
++      return mclass == MODE_INT && size <= UNITS_PER_WORD;
++    }
+ 
+   if (regno == GOT_VERSION_REGNUM)
+     return mode == SImode;
+@@ -13876,6 +13880,9 @@
+     case E_V8QImode:
+       return TARGET_LOONGSON_MMI;
+ 
++    case E_V4SFmode:
++      return TARGET_VU0;
++
+     default:
+       return MSA_SUPPORTED_MODE_P (mode);
+     }
+@@ -13898,6 +13905,9 @@
+ static machine_mode
+ mips_preferred_simd_mode (scalar_mode mode)
+ {
++  if (TARGET_VU0 && mode == SFmode)
++    return V4SFmode;
++
+   if (TARGET_PAIRED_SINGLE_FLOAT
+       && mode == SFmode)
+     return V2SFmode;
+@@ -21028,6 +21038,16 @@
+ mips_conditional_register_usage (void)
+ {
+ 
++  if (TARGET_VU0)
++    {
++      accessible_reg_set |= reg_class_contents[COP2_REGS];
++      operand_reg_set |= reg_class_contents[COP2_REGS];
++      for (int r = COP2_REG_FIRST; r <= COP2_REG_LAST; r++)
++	{
++	  fixed_regs[r] = 0;
++	  call_used_regs[r] = 1;
++	}
++    }
+   if (ISA_HAS_DSP)
+     {
+       /* These DSP control register fields are global.  */
