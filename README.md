@@ -42,6 +42,7 @@ ps2client -h 192.168.2.2 -t 10 execee host:hello.elf
 
 ### Useful Compiler / Linker Flags
 - `-mfix-r5900`: Mandatory R5900 short-loop errata workaround.
+- `-mvu0`: Opt into VU0 (COP2) autovectorization (V4SF `lqc2`/`sqc2`, `vadd`/`vsub`/`vmul`) for single-precision array loops. Combine with `-O3 -funroll-loops`; `-ffast-math` enables vector-accumulator reductions like `SDOT`. See [`docs/vu-backend-design.md`](docs/vu-backend-design.md).
 - Default math (`-mps2math`): Links `libps2math.a` pure single-precision R5900 / COP2 VU0 overrides (disable with `-mno-ps2math`).
 - `-fps2-no-heap`: Compile-time error on `ALLOCATE`; links `libgfortran-ps2-noheap.a` without the 4 MiB `.bss` heap arena (~96 KB `.text+.data`, ~13 KB `.bss`).
 - `-Wl,--defsym=_ps2_fortran_arena_size=<bytes>`: Cap the default 4 MiB static `.bss` arena.
