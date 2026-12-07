@@ -179,9 +179,11 @@ must have set up the GS environment.
 
 Implemented so far (P0):
 
-- `ps2sdk_vu1_kernels` (`vu1_copy_qwords`) in `ps2sdk-fortran`, backed by
-  the checked-in microcode module `ps2sdk_vu1_ucode`;
-- `scripts/vu1pp.f90`, an annotation preprocessor written in Fortran:
+- `ps2sdk_vu1_kernels` (`vu1_copy_qwords`, `vu1_add_qwords`, generic for
+  `real(4)` and `integer(4)`) in `ps2sdk-fortran`, backed by the checked-in
+  microcode modules `ps2sdk_vu1_ucode` and `ps2sdk_vu1_ucode_add`;
+- `scripts/vu1pp.f90`, an annotation preprocessor written in Fortran
+  supporting the `copy` and `add` kernels:
 
   ```fortran
   !$vu1 kernel(copy) dst(y) src(x) n(n)
