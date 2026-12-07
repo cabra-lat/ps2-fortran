@@ -1,4 +1,4 @@
-!! Reusable VU1 kernel runner: microcode from ps2sdk_vu1_ucode(_add),
+!! Reusable VU1 kernel runner: microcode from ps2sdk_vu1_ucode(_add/_dot),
 !! data in through VIF1, results read back from VU1 data memory by the EE.
 module ps2sdk_vu1_kernels
   use, intrinsic :: iso_c_binding
@@ -6,6 +6,7 @@ module ps2sdk_vu1_kernels
   use ps2sdk_gs, only: DMA_TAG_CNT
   use ps2sdk_vu1_ucode, only: vu1_memcpy_ucode, vu1_memcpy_count
   use ps2sdk_vu1_ucode_add, only: vu1_add_ucode, vu1_add_count
+  use ps2sdk_vu1_ucode_dot, only: vu1_dot_ucode, vu1_dot_count
   implicit none
   private
 
@@ -13,10 +14,9 @@ module ps2sdk_vu1_kernels
   ! micro memory at 0x11008000, data memory at 0x1100C000.
   integer(c_intptr_t), parameter :: VU1_DATA_EE = int(z'1100C000', c_intptr_t)
 
-  integer, parameter :: MAX_COPY_NQ = 500   ! 1 input + output fit in 16 KB
-  integer, parameter :: MAX_ADD_NQ  = 340    ! 2 inputs + output fit in 16 KB
-  integer, parameter :: MAX_NQ      = MAX_COPY_NQ
-  integer, parameter :: GUARD_MAX   = 200000000
+  ! Both input blocks plus output must fit in 16 KB of VU1 data memory.
+  integer, parameter :: MAX_NQ    = 500
+  integer, parameter :: GUARD_MAX = 200000000
 
   interface vu1_copy_qwords
     module procedure vu1_copy_qwords_i4, vu1_copy_qwords_r4
@@ -24,7 +24,7 @@ module ps2sdk_vu1_kernels
   interface vu1_add_qwords
     module procedure vu1_add_qwords_i4, vu1_add_qwords_r4
   end interface
-  public :: vu1_copy_qwords, vu1_add_qwords
+  public :: vu1_copy_qwords, vu1_add_qwords, vu1_dot
 
 contains
 
@@ -83,6 +83,26 @@ contains
     end if
   end subroutine vu1_add_qwords_r4
 
+  !! Dot product of A and B (NQ qwords each), computed on VU1.
+  real(c_float) function vu1_dot (a, b, nq)
+    real(c_float), target, intent(in) :: a(*), b(*)
+    integer, intent(in) :: nq
+
+    integer, parameter :: CHUNK = 400
+    real(c_float) :: part
+    integer :: done, ch, st
+
+    vu1_dot = 0.0_c_float
+    done = 0
+    do while (done < nq)
+      ch = min (nq - done, CHUNK)
+      call vu1_dot_chunk (a(4 * done + 1), b(4 * done + 1), ch, part, st)
+      if (st /= 0) exit
+      vu1_dot = vu1_dot + part
+      done = done + ch
+    end do
+  end function vu1_dot
+
   subroutine vu1_copy_core (dst, src, nq, status)
     integer(c_int32_t), intent(out) :: dst(*)
     integer(c_int32_t), intent(in)  :: src(*)
@@ -92,7 +112,7 @@ contains
 
     params = [nq, 1, 1 + nq, 0]
     call vu1_exec (vu1_memcpy_ucode, params, 1 + nq, 1 + nq, &
-                   src, nq=nq, dst=dst, max_nq=MAX_COPY_NQ, status=status)
+                   src, nq=nq, dst=dst, status=status)
   end subroutine vu1_copy_core
 
   subroutine vu1_add_core (dst, a, b, nq, status)
@@ -104,42 +124,61 @@ contains
 
     params = [nq, 1, 1 + nq, 1 + 2 * nq]
     call vu1_exec (vu1_add_ucode, params, 1 + 2 * nq, 1 + 2 * nq, &
-                   a, in1=b, nq=nq, dst=dst, max_nq=MAX_ADD_NQ, status=status)
+                   a, in1=b, nq=nq, dst=dst, status=status)
   end subroutine vu1_add_core
+
+  subroutine vu1_dot_chunk (a, b, nq, res, status)
+    real(c_float), target, intent(in) :: a(*), b(*)
+    integer, intent(in) :: nq
+    real(c_float), intent(out) :: res
+    integer, intent(out) :: status
+    integer(c_int32_t), pointer :: pa(:), pb(:)
+    integer(c_int32_t) :: params(4), out(4)
+
+    call c_f_pointer (c_loc (a(1)), pa, [4 * nq])
+    call c_f_pointer (c_loc (b(1)), pb, [4 * nq])
+    params = [nq, 1, 1 + nq, 1 + 2 * nq]
+    call vu1_exec (vu1_dot_ucode, params, 1 + 2 * nq, 1 + 2 * nq, &
+                   pa, in1=pb, nq=nq, dst=out, status=status, out_qw=1)
+    res = transfer (out(1), 1.0_c_float)
+  end subroutine vu1_dot_chunk
 
   ! Upload UCODE, DMA params + inputs into VU1 memory, run it, and read the
   ! output qwords back.  STATUS: 0 ok, 1 bad NQ, 2 NQ too large, 3 DMA error,
   ! 4 kernel timeout.
   subroutine vu1_exec (ucode, params, n_in_qw, dst_qw, in0, in1, &
-                       nq, dst, max_nq, status)
+                       nq, dst, status, out_qw)
     integer(c_int64_t), intent(in) :: ucode(:)
     integer(c_int32_t), intent(in) :: params(4)
     integer, intent(in) :: n_in_qw, dst_qw
     integer(c_int32_t), intent(in) :: in0(*)
     integer(c_int32_t), intent(in), optional :: in1(*)
-    integer, intent(in) :: nq, max_nq
+    integer, intent(in) :: nq
     integer(c_int32_t), intent(out) :: dst(*)
     integer, intent(out), optional :: status
+    integer, intent(in), optional :: out_qw
 
     integer(c_int32_t), allocatable, target, save :: raw(:)
     integer(c_int32_t), pointer, save :: buf(:) => null()
     integer(c_int32_t), pointer, save :: vu1i(:) => null()
     integer(c_intptr_t) :: addr
     type(vu1_packet_t) :: pkt
-    integer :: st, i, guard
+    integer :: st, i, guard, noq
 
     st = 0
+    noq = nq
+    if (present(out_qw)) noq = out_qw
     if (nq < 0) then
       st = 1
-    else if (nq > max_nq) then
+    else if (nq > MAX_NQ) then
       st = 2
     else if (nq > 0) then
-      if (.not. allocated(raw)) allocate(raw(4 * (MAX_NQ + 2) + 4))
+      if (.not. allocated(raw)) allocate(raw(4 + 8 * MAX_NQ + 8))
       if (.not. associated(buf)) then
         ! Align the DMA source to 16 bytes (VIF1 REF needs qword alignment).
         addr = iand(transfer(c_loc(raw(1)), 0_c_intptr_t) + 15_c_intptr_t, &
                     not(15_c_intptr_t))
-        call c_f_pointer(transfer(addr, c_null_ptr), buf, [4 * (MAX_NQ + 2)])
+        call c_f_pointer(transfer(addr, c_null_ptr), buf, [4 + 8 * MAX_NQ])
       end if
       if (.not. associated(vu1i)) then
         call c_f_pointer(transfer(VU1_DATA_EE, c_null_ptr), vu1i, [4096])
@@ -151,7 +190,7 @@ contains
         buf(5 + 4 * nq:4 + 8 * nq) = in1(1:4 * nq)
 
       ! Sentinel so the EE can tell when the microprogram has run.
-      do i = 0, 4 * nq - 1
+      do i = 0, 4 * noq - 1
         vu1i(dst_qw * 4 + 1 + i) = -12345
       end do
 
@@ -176,7 +215,7 @@ contains
         if (guard >= GUARD_MAX) then
           st = 4
         else
-          do i = 1, 4 * nq
+          do i = 1, 4 * noq
             dst(i) = vu1i(dst_qw * 4 + i)
           end do
         end if

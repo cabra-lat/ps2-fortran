@@ -46,6 +46,8 @@ program vu1pp
       do while (i <= n_lines .and. len_trim(lines(i)) == 0)
         i = i + 1
       end do
+      if (i <= n_lines .and. starts_do(strip(lines(i))) .and. trim(kernel) == 'dot') &
+        call fatal(lineno, "kernel dot does not support the loop form")
       if (i <= n_lines .and. starts_do(strip(lines(i)))) then
         iv = do_index(strip(lines(i)))
         if (do_last(strip(lines(i))) /= trim(nval)) &
@@ -77,6 +79,9 @@ program vu1pp
         write (*, '(A)') 'call vu1_add_qwords(' // trim(dst) // ', ' // &
                         trim(src) // ', ' // trim(src2) // ', ' // &
                         trim(nval) // ')'
+      case ('dot')
+        write (*, '(A)') trim(dst) // ' = vu1_dot(' // trim(src) // ', ' // &
+                        trim(src2) // ', ' // trim(nval) // ')'
       case default
         call fatal(lineno, "unknown kernel '" // trim(kernel) // "'")
       end select
@@ -129,8 +134,8 @@ contains
     end do
     if (kernel == '' .or. dst == '' .or. src == '' .or. nval == '') &
       call fatal(lineno, "directive needs kernel(), dst(), src() and n()")
-    if (trim(kernel) == 'add' .and. src2 == '') &
-      call fatal(lineno, "kernel add needs src2()")
+    if ((trim(kernel) == 'add' .or. trim(kernel) == 'dot') .and. src2 == '') &
+      call fatal(lineno, "kernel " // trim(kernel) // " needs src2()")
   end subroutine parse_directive
 
   function value_of (tok) result (val)
