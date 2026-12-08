@@ -1,0 +1,135 @@
+--- a/gcc/fortran/scanner.cc
++++ b/gcc/fortran/scanner.cc
+@@ -856,6 +856,121 @@
+   return r;
+ }
+ 
++/* Return the value of a NAME(...) clause in the !$vu1 directive text
++   spanning [line, nl).  Returns false if the clause is absent.  The
++   clause value must not contain nested parentheses.  */
++static bool
++vu1_clause (const gfc_char_t *line, const gfc_char_t *nl, const char *name,
++	    char *out, size_t outsz)
++{
++  size_t namelen = strlen (name);
++
++  for (const gfc_char_t *p = line; p + namelen < nl; p++)
++    {
++      size_t i;
++      for (i = 0; i < namelen; i++)
++	if (gfc_wide_tolower (p[i]) != (unsigned char) name[i])
++	  break;
++      if (i != namelen || p[namelen] != '(')
++	continue;
++      const gfc_char_t *q = p + namelen + 1;
++      size_t n = 0;
++      int depth = 1;
++      while (q < nl && depth > 0)
++	{
++	  if (*q == '(')
++	    depth++;
++	  else if (*q == ')')
++	    depth--;
++	  if (depth > 0 && n + 1 < outsz)
++	    out[n++] = (char) *q;
++	  q++;
++	}
++      if (depth != 0)
++	return false;
++      out[n] = '\0';
++      return true;
++    }
++  return false;
++}
++
++/* The current character is the '!' of a line.  If the line starts with
++   the !$vu1 sentinel, rewrite it in place into the equivalent Fortran
++   call (the line buffer is writable) and return true so that the normal
++   statement parser handles it.  !$vu0 is handled as an OpenMP SIMD
++   alias instead.  */
++
++static bool
++expand_vu1_directive (void)
++{
++  locus old_loc = gfc_current_locus;
++  locus bol = old_loc;
++  gfc_char_t *line, *nl;
++  char kernel[32], dst[128], src[128], src2[128], scalar[128], nval[128];
++  char text[512];
++  int len;
++  bool have_src2, have_scalar;
++
++  bol.nextc--;
++  if (next_char () != '$')
++    goto no;
++  if (gfc_wide_tolower (next_char ()) != 'v')
++    goto no;
++  if (gfc_wide_tolower (next_char ()) != 'u')
++    goto no;
++  if (next_char () != '1')
++    goto no;
++
++  line = bol.nextc;
++  for (nl = line; *nl != '\n' && *nl != '\0'; nl++)
++    ;
++
++  if (!vu1_clause (line, nl, "kernel", kernel, sizeof kernel)
++      || !vu1_clause (line, nl, "dst", dst, sizeof dst)
++      || !vu1_clause (line, nl, "src", src, sizeof src)
++      || !vu1_clause (line, nl, "n", nval, sizeof nval))
++    goto no;
++
++  have_src2 = vu1_clause (line, nl, "src2", src2, sizeof src2);
++  have_scalar = vu1_clause (line, nl, "scalar", scalar, sizeof scalar);
++
++  if (strcmp (kernel, "dot") == 0 && have_src2)
++    len = snprintf (text, sizeof text, "%s = vu1_dot(%s, %s, %s)",
++		    dst, src, src2, nval);
++  else if (strcmp (kernel, "copy") == 0)
++    len = snprintf (text, sizeof text, "call vu1_copy_qwords(%s, %s, %s)",
++		    dst, src, nval);
++  else if (strcmp (kernel, "add") == 0 && have_src2)
++    len = snprintf (text, sizeof text, "call vu1_add_qwords(%s, %s, %s, %s)",
++		    dst, src, src2, nval);
++  else if (strcmp (kernel, "mul") == 0 && have_src2)
++    len = snprintf (text, sizeof text, "call vu1_mul_qwords(%s, %s, %s, %s)",
++		    dst, src, src2, nval);
++  else if (strcmp (kernel, "scale") == 0 && have_scalar)
++    len = snprintf (text, sizeof text, "call vu1_scale_qwords(%s, %s, %s, %s)",
++		    dst, src, scalar, nval);
++  else
++    goto no;
++
++  if (len < 0 || line + len > nl)
++    {
++      gfc_error_now ("!$vu1 directive too long at %C");
++      goto no;
++    }
++
++  for (int i = 0; i < len; i++)
++    line[i] = (gfc_char_t) text[i];
++  for (gfc_char_t *p = line + len; p < nl; p++)
++    *p = ' ';
++
++  gfc_current_locus = bol;
++  return true;
++
++no:
++  gfc_current_locus = old_loc;
++  return false;
++}
++
+ /* Comment lines are null lines, lines containing only blanks or lines
+    on which the first nonblank line is a '!'.
+    Return true if !$ openmp or openacc conditional compilation sentinel was
+@@ -891,6 +1006,10 @@
+ 	  if (at_bol && skip_gcc_attribute (start))
+ 	    return false;
+ 
++	  /* !$vu1 is expanded in place into the equivalent Fortran call.  */
++	  if (at_bol && expand_vu1_directive ())
++	    return false;
++
+ 	  /* If -fopenmp/-fopenacc, we need to handle here 2 things:
+ 	     1) don't treat !$omp/!$acc as comments, but directives
+ 	     2) handle OpenMP conditional compilation, where
