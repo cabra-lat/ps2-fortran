@@ -7,6 +7,8 @@ module ps2sdk_vu1_kernels
   use ps2sdk_vu1_ucode, only: vu1_memcpy_ucode, vu1_memcpy_count
   use ps2sdk_vu1_ucode_add, only: vu1_add_ucode, vu1_add_count
   use ps2sdk_vu1_ucode_dot, only: vu1_dot_ucode, vu1_dot_count
+  use ps2sdk_vu1_ucode_mul, only: vu1_mul_ucode, vu1_mul_count
+  use ps2sdk_vu1_ucode_scale, only: vu1_scale_ucode, vu1_scale_count
   implicit none
   private
 
@@ -24,7 +26,14 @@ module ps2sdk_vu1_kernels
   interface vu1_add_qwords
     module procedure vu1_add_qwords_i4, vu1_add_qwords_r4
   end interface
-  public :: vu1_copy_qwords, vu1_add_qwords, vu1_dot
+  interface vu1_mul_qwords
+    module procedure vu1_mul_qwords_i4, vu1_mul_qwords_r4
+  end interface
+  interface vu1_scale_qwords
+    module procedure vu1_scale_qwords_i4, vu1_scale_qwords_r4
+  end interface
+  public :: vu1_copy_qwords, vu1_add_qwords, vu1_mul_qwords, &
+            vu1_scale_qwords, vu1_dot
 
 contains
 
@@ -83,6 +92,63 @@ contains
     end if
   end subroutine vu1_add_qwords_r4
 
+  !! DST = A * B through VU1 (NQ qwords).
+  subroutine vu1_mul_qwords_i4 (dst, a, b, nq, status)
+    integer(c_int32_t), target, intent(out) :: dst(*)
+    integer(c_int32_t), target, intent(in)  :: a(*), b(*)
+    integer, intent(in) :: nq
+    integer, intent(out), optional :: status
+
+    call vu1_mul_core (dst, a, b, nq, status)
+  end subroutine vu1_mul_qwords_i4
+
+  !! REAL(4) variant.
+  subroutine vu1_mul_qwords_r4 (dst, a, b, nq, status)
+    real(c_float), target, intent(out) :: dst(*)
+    real(c_float), target, intent(in)  :: a(*), b(*)
+    integer, intent(in) :: nq
+    integer, intent(out), optional :: status
+    integer(c_int32_t), pointer :: d(:), pa(:), pb(:)
+
+    if (nq > 0) then
+      call c_f_pointer (c_loc (dst(1)), d, [4 * nq])
+      call c_f_pointer (c_loc (a(1)), pa, [4 * nq])
+      call c_f_pointer (c_loc (b(1)), pb, [4 * nq])
+      call vu1_mul_core (d, pa, pb, nq, status)
+    else
+      if (present(status)) status = merge (1, 0, nq < 0)
+    end if
+  end subroutine vu1_mul_qwords_r4
+
+  !! DST = SRC * S through VU1 (NQ qwords).
+  subroutine vu1_scale_qwords_i4 (dst, src, s, nq, status)
+    integer(c_int32_t), target, intent(out) :: dst(*)
+    integer(c_int32_t), target, intent(in)  :: src(*)
+    integer(c_int32_t), intent(in) :: s
+    integer, intent(in) :: nq
+    integer, intent(out), optional :: status
+
+    call vu1_scale_core (dst, src, s, nq, status)
+  end subroutine vu1_scale_qwords_i4
+
+  !! REAL(4) variant.
+  subroutine vu1_scale_qwords_r4 (dst, src, s, nq, status)
+    real(c_float), target, intent(out) :: dst(*)
+    real(c_float), target, intent(in)  :: src(*)
+    real(c_float), intent(in) :: s
+    integer, intent(in) :: nq
+    integer, intent(out), optional :: status
+    integer(c_int32_t), pointer :: d(:), ps(:)
+
+    if (nq > 0) then
+      call c_f_pointer (c_loc (dst(1)), d, [4 * nq])
+      call c_f_pointer (c_loc (src(1)), ps, [4 * nq])
+      call vu1_scale_core (d, ps, transfer (s, 0_c_int32_t), nq, status)
+    else
+      if (present(status)) status = merge (1, 0, nq < 0)
+    end if
+  end subroutine vu1_scale_qwords_r4
+
   !! Dot product of A and B (NQ qwords each), computed on VU1.
   real(c_float) function vu1_dot (a, b, nq)
     real(c_float), target, intent(in) :: a(*), b(*)
@@ -126,6 +192,31 @@ contains
     call vu1_exec (vu1_add_ucode, params, 1 + 2 * nq, 1 + 2 * nq, &
                    a, in1=b, nq=nq, dst=dst, status=status)
   end subroutine vu1_add_core
+
+  subroutine vu1_mul_core (dst, a, b, nq, status)
+    integer(c_int32_t), intent(out) :: dst(*)
+    integer(c_int32_t), intent(in)  :: a(*), b(*)
+    integer, intent(in) :: nq
+    integer, intent(out), optional :: status
+    integer(c_int32_t) :: params(4)
+
+    params = [nq, 1, 1 + nq, 1 + 2 * nq]
+    call vu1_exec (vu1_mul_ucode, params, 1 + 2 * nq, 1 + 2 * nq, &
+                   a, in1=b, nq=nq, dst=dst, status=status)
+  end subroutine vu1_mul_core
+
+  subroutine vu1_scale_core (dst, src, s, nq, status)
+    integer(c_int32_t), intent(out) :: dst(*)
+    integer(c_int32_t), intent(in)  :: src(*)
+    integer(c_int32_t), intent(in)  :: s
+    integer, intent(in) :: nq
+    integer, intent(out), optional :: status
+    integer(c_int32_t) :: params(4)
+
+    params = [nq, 1, 1 + nq, s]
+    call vu1_exec (vu1_scale_ucode, params, 1 + nq, 1 + nq, &
+                   src, nq=nq, dst=dst, status=status)
+  end subroutine vu1_scale_core
 
   subroutine vu1_dot_chunk (a, b, nq, res, status)
     real(c_float), target, intent(in) :: a(*), b(*)

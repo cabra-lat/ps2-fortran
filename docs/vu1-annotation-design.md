@@ -3,6 +3,9 @@
 Status: design draft.  Companion to
 [vu-backend-design.md](vu-backend-design.md) (VU0) and
 [vu0-codegen-examples.md](vu0-codegen-examples.md) (generated code).
+The follow-on design that compiles loop bodies to VU microcode instead of
+selecting pre-written kernels is in
+[vu1-compiler-design.md](vu1-compiler-design.md).
 
 ## 1. Goal
 

@@ -2,7 +2,7 @@
 ! qwords inside VU1 memory; the EE checks the result it gets back.
 program test_vu1_kernel
   use, intrinsic :: iso_c_binding
-  use ps2sdk, only: vu1_copy_qwords, vu1_add_qwords, vu1_dot
+  use ps2sdk, only: vu1_copy_qwords, vu1_add_qwords, vu1_dot, vu1_mul_qwords, vu1_scale_qwords
   use ps2_test_io
   implicit none
 
@@ -33,6 +33,15 @@ program test_vu1_kernel
   call check_bool("vu1_add_data", &
        all(abs(dst(1:4 * NQ) - (a(1:4 * NQ) + b(1:4 * NQ))) < 1e-5_c_float), failures)
 
+  call vu1_mul_qwords (dst, a, b, NQ, status)
+  call check_bool("vu1_mul_status", status == 0, failures)
+  call check_bool("vu1_mul_data", &
+       all(abs(dst(1:4 * NQ) - (a(1:4 * NQ) * b(1:4 * NQ))) < 1e-3_c_float), failures)
+
+  call vu1_scale_qwords (dst, a, 2.5_c_float, NQ, status)
+  call check_bool("vu1_scale_status", status == 0, failures)
+  call check_bool("vu1_scale_data", &
+       all(abs(dst(1:4 * NQ) - 2.5_c_float * a(1:4 * NQ)) < 1e-3_c_float), failures)
   dotv = vu1_dot (a, b, NQ)
   call check_bool("vu1_dot_value", &
        abs(dotv - sum(a(1:4 * NQ) * b(1:4 * NQ))) < 1e-3_c_float, failures)
