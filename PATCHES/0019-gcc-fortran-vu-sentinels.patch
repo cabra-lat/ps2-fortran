@@ -1,0 +1,108 @@
+diff --git a/gcc/fortran/parse.cc b/gcc/fortran/parse.cc
+index a95bb62af..c7becf998 100644
+--- a/gcc/fortran/parse.cc
++++ b/gcc/fortran/parse.cc
+@@ -1607,6 +1607,24 @@ next_free (void)
+ 	  if ((flag_openmp || flag_openmp_simd)
+ 	      && !flag_openacc)
+ 	    {
++	      /* The PS2 sentinels !$vu0 / !$vu1 are aliases for the
++		 OpenMP directive stream handled below.  */
++	      locus old_locus = gfc_current_locus;
++	      gfc_next_ascii_char ();	/* Eat up dollar character.  */
++	      c = gfc_peek_ascii_char ();
++	      gfc_current_locus = old_locus;
++	      if (c == 'v' || c == 'V')
++		{
++		  gfc_next_ascii_char ();	/* $ */
++		  gfc_next_ascii_char ();	/* v */
++		  gfc_next_ascii_char ();	/* u */
++		  c = gfc_next_ascii_char ();	/* 0 or 1 */
++		  gcc_assert (c == '0' || c == '1');
++		  gfc_gobble_whitespace ();
++		  if (last_was_use_stmt)
++		    use_modules ();
++		  return decode_omp_directive ();
++		}
+ 	      verify_token_free ("$omp", 4, last_was_use_stmt);
+ 	      return decode_omp_directive ();
+ 	    }
+diff --git a/gcc/fortran/scanner.cc b/gcc/fortran/scanner.cc
+index cd9c52835..015f6ac33 100644
+--- a/gcc/fortran/scanner.cc
++++ b/gcc/fortran/scanner.cc
+@@ -61,6 +61,8 @@ static bool continue_flag, end_flag, gcc_attribute_flag;
+ static int openmp_flag, openacc_flag;
+ static int continue_count, continue_line;
+ static locus openmp_locus;
++/* The sentinel actually seen: "!$omp", "!$vu0" or "!$vu1".  */
++static char omp_sentinel[6] = "!$omp";
+ static locus openacc_locus;
+ static locus gcc_attribute_locus;
+ 
+@@ -802,14 +804,28 @@ skip_free_oacc_sentinel (locus start, locus old_loc)
+ 
+ /* Return true if MP was matched.  */
+ static bool
+-skip_free_omp_sentinel (locus start, locus old_loc)
++skip_free_omp_sentinel (char first, locus start, locus old_loc)
+ {
+   bool r = false;
+   char c;
+ 
+-  if ((c = next_char ()) == 'm' || c == 'M')
+-    if ((c = next_char ()) == 'p' || c == 'P')
+-      r = true;
++  if (first == 'o' || first == 'O')
++    {
++      if ((c = next_char ()) == 'm' || c == 'M')
++	if ((c = next_char ()) == 'p' || c == 'P')
++	  r = true;
++      if (r)
++	strcpy (omp_sentinel, "!$omp");
++    }
++  else if ((c = next_char ()) == 'u' || c == 'U')
++    {
++      char d = next_char ();
++      if (d == '0' || d == '1')
++	{
++	  r = true;
++	  strcpy (omp_sentinel, d == '0' ? "!$vu0" : "!$vu1");
++	}
++    }
+ 
+   if (r)
+    {
+@@ -889,9 +905,9 @@ skip_free_comments (void)
+ 		if (next_char () == '$')
+ 		  {
+ 		    c = next_char ();
+-		    if (c == 'o' || c == 'O')
++		    if (c == 'o' || c == 'O' || c == 'v' || c == 'V')
+ 		      {
+-			if (skip_free_omp_sentinel (start, old_loc))
++			if (skip_free_omp_sentinel (c, start, old_loc))
+ 			  return false;
+ 			gfc_current_locus = old_loc;
+ 			next_char ();
+@@ -922,9 +938,9 @@ skip_free_comments (void)
+ 		if (next_char () == '$')
+ 		  {
+ 		    c = next_char ();
+-		    if (c == 'o' || c == 'O')
++		    if (c == 'o' || c == 'O' || c == 'v' || c == 'V')
+ 		      {
+-			if (skip_free_omp_sentinel (start, old_loc))
++			if (skip_free_omp_sentinel (c, start, old_loc))
+ 			  return false;
+ 			gfc_current_locus = old_loc;
+ 			next_char ();
+@@ -1429,7 +1445,7 @@ restart:
+ 	{
+ 	  for (i = 0; i < 5; i++, c = next_char ())
+ 	    {
+-	      gcc_assert (gfc_wide_tolower (c) == (unsigned char) "!$omp"[i]);
++	      gcc_assert (gfc_wide_tolower (c) == (unsigned char) omp_sentinel[i]);
+ 	      if (i == 4)
+ 		old_loc = gfc_current_locus;
+ 	    }
