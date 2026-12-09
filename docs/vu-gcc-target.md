@@ -89,3 +89,23 @@ make all-gcc
 - No calls, no general stack frame yet; leaf functions only.
 - Integer multiply/shift only as constant-folding sequences.
 - Memory addressing requires qword-multiple static offsets.
+
+## Hardware notes (measured on a real PS2)
+
+- The VU does not interlock dependent operations: a consumer placed too
+  close to a producer reads a stale value (no stall, no fault).  The
+  reference scheduler in `scripts/vu1-asm.py` models VF results ready
+  after 4 cycles and VI after 2; the backend pads conservatively (4 NOPs
+  after most producers).
+- Branch offsets are relative to the instruction in the delay slot
+  (`target = cur + 1 + off`), verified on hardware.
+- The E bit ends the microprogram when executed; two NOPs are emitted
+  after it, like the hand-written kernels.
+- A runaway microprogram wedges VU1 (VIF1 then never completes and later
+  tests fail).  `resetcheck` does not clear this.  Recover by
+  force-resetting VU1 from the EE: write 1 to VIF1_FBRST
+  (0x10003C10), then 0 - a small EE program doing that restores the
+  machine (verified).
+- Open: loop kernels compiled by the backend still wedge VU1 although
+  every construct passes in isolation (encodings, branch semantics,
+  parameter layout, lq/add/sq, load-to-branch, NOP distances).
