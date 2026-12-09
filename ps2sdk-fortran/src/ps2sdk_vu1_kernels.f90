@@ -33,7 +33,7 @@ module ps2sdk_vu1_kernels
     module procedure vu1_scale_qwords_i4, vu1_scale_qwords_r4
   end interface
   public :: vu1_copy_qwords, vu1_add_qwords, vu1_mul_qwords, &
-            vu1_scale_qwords, vu1_dot
+            vu1_scale_qwords, vu1_dot, vu1_exec
 
 contains
 
@@ -254,7 +254,7 @@ contains
     integer(c_int32_t), pointer, save :: vu1i(:) => null()
     integer(c_intptr_t) :: addr
     type(vu1_packet_t) :: pkt
-    integer :: st, i, guard, noq
+    integer :: st, i, guard, noq, int_qw
 
     st = 0
     noq = nq
@@ -276,9 +276,13 @@ contains
       end if
 
       buf(1:4) = params
-      buf(5:4 + 4 * nq) = in0(1:4 * nq)
-      if (present(in1)) &
-        buf(5 + 4 * nq:4 + 8 * nq) = in1(1:4 * nq)
+      if (present(in1)) then
+        int_qw = n_in_qw - 1 - nq
+        buf(5:4 + 4 * int_qw) = in0(1:4 * int_qw)
+        buf(5 + 4 * int_qw:4 + 4 * nq + 4 * int_qw) = in1(1:4 * nq)
+      else
+        buf(5:4 + 4 * (n_in_qw - 1)) = in0(1:4 * (n_in_qw - 1))
+      end if
 
       ! Sentinel so the EE can tell when the microprogram has run.
       do i = 0, 4 * noq - 1

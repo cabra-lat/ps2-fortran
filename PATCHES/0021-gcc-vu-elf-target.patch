@@ -1,0 +1,1325 @@
+diff --git a/config.sub b/config.sub
+index 38f3d03..a526d41 100755
+--- a/config.sub
++++ b/config.sub
+@@ -1250,6 +1250,7 @@ case $cpu-$vendor in
+ 			| pdp10 | pdp11 | pj | pjl | pn | power \
+ 			| powerpc | powerpc64 | powerpc64le | powerpcle | powerpcspe \
+ 			| pru \
++			| vu \
+ 			| pyramid \
+ 			| riscv | riscv32 | riscv32be | riscv64 | riscv64be \
+ 			| rl78 | romp | rs6000 | rx \
+diff --git a/gcc/common/config/vu/vu-common.cc b/gcc/common/config/vu/vu-common.cc
+new file mode 100644
+index 0000000..26043a2
+--- /dev/null
++++ b/gcc/common/config/vu/vu-common.cc
+@@ -0,0 +1,27 @@
++/* Common hooks for the VU (PlayStation 2 vector unit) target.
++   Copyright (C) 2026 Free Software Foundation, Inc.
++
++This file is part of GCC.
++
++GCC is free software; you can redistribute it and/or modify it under
++the terms of the GNU General Public License as published by the Free
++Software Foundation; either version 3, or (at your option) any later
++version.
++
++GCC is distributed in the hope that it will be useful, but WITHOUT ANY
++WARRANTY; without even the implied warranty of MERCHANTABILITY or
++FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
++for more details.
++
++You should have received a copy of the GNU General Public License
++along with GCC; see the file COPYING3.  If not see
++<http://www.gnu.org/licenses/>.  */
++
++#include "config.h"
++#include "system.h"
++#include "coretypes.h"
++#include "tm.h"
++#include "common/common-target.h"
++#include "common/common-target-def.h"
++
++struct gcc_targetm_common targetm_common = TARGETM_COMMON_INITIALIZER;
+diff --git a/gcc/config.gcc b/gcc/config.gcc
+index 6e5d9f8..7fd9842 100644
+--- a/gcc/config.gcc
++++ b/gcc/config.gcc
+@@ -547,6 +547,9 @@ powerpc*-*-*)
+ pru-*-*)
+ 	cpu_type=pru
+ 	;;
++vu-*-*)
++	cpu_type=vu
++	;;
+ riscv*)
+ 	cpu_type=riscv
+ 	extra_objs="riscv-builtins.o riscv-c.o riscv-sr.o riscv-shorten-memrefs.o riscv-selftests.o riscv-string.o"
+@@ -3203,6 +3206,12 @@ pru*-*-*)
+ 	extra_objs="pru-pragma.o pru-passes.o"
+ 	use_gcc_stdint=wrap
+ 	;;
++vu*-*-*)
++	tm_file="elfos.h newlib-stdint.h ${tm_file}"
++	tmake_file="${tmake_file} vu/t-vu"
++	extra_modes=vu/vu-modes.def
++	use_gcc_stdint=wrap
++	;;
+ rs6000-ibm-aix7.1.* | powerpc-ibm-aix7.1.*)
+ 	tmake_file="rs6000/t-aix52 t-slibgcc"
+ 	if test x$cpu_is_64bit = xyes; then
+diff --git a/gcc/config/vu/t-vu b/gcc/config/vu/t-vu
+new file mode 100644
+index 0000000..330e6e8
+--- /dev/null
++++ b/gcc/config/vu/t-vu
+@@ -0,0 +1,20 @@
++# Copyright (C) 2026 Free Software Foundation, Inc.
++#
++# This file is part of GCC.
++#
++# GCC is free software; you can redistribute it and/or modify it under
++# the terms of the GNU General Public License as published by the Free
++# Software Foundation; either version 3, or (at your option) any later
++# version.
++#
++# GCC is distributed in the hope that it will be useful, but WITHOUT ANY
++# WARRANTY; without even the implied warranty of MERCHANTABILITY or
++# FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
++# for more details.
++#
++# You should have received a copy of the GNU General Public License
++# along with GCC; see the file COPYING3.  If not see
++# <http://www.gnu.org/licenses/>.
++
++# VU microcode target.  No libgcc support yet; the microcode image is
++# uploaded to VU instruction memory by the EE runtime.
+diff --git a/gcc/config/vu/vu-modes.def b/gcc/config/vu/vu-modes.def
+new file mode 100644
+index 0000000..1c95d95
+--- /dev/null
++++ b/gcc/config/vu/vu-modes.def
+@@ -0,0 +1,21 @@
++/* Machine modes for the VU target.
++   Copyright (C) 2026 Free Software Foundation, Inc.
++
++   This file is part of GCC.
++
++   GCC is free software; you can redistribute it and/or modify it
++   under the terms of the GNU General Public License as published by
++   the Free Software Foundation; either version 3, or (at your option)
++   any later version.
++
++   GCC is distributed in the hope that it will be useful, but WITHOUT
++   ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
++   or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public
++   License for more details.
++
++   You should have received a copy of the GNU General Public License
++   along with GCC; see the file COPYING3.  If not see
++   <http://www.gnu.org/licenses/>.  */
++
++/* A VF register holds four single-precision lanes.  */
++VECTOR_MODES (FLOAT, 16);    /*            V4SF */
+diff --git a/gcc/config/vu/vu-protos.h b/gcc/config/vu/vu-protos.h
+new file mode 100644
+index 0000000..d1cdd87
+--- /dev/null
++++ b/gcc/config/vu/vu-protos.h
+@@ -0,0 +1,50 @@
++/* Prototypes for the VU target.
++
++   Copyright (C) 2026 Free Software Foundation, Inc.
++
++   This file is part of GCC.
++
++   GCC is free software; you can redistribute it and/or modify it
++   under the terms of the GNU General Public License as published by
++   the Free Software Foundation; either version 3, or (at your option)
++   any later version.
++
++   GCC is distributed in the hope that it will be useful, but WITHOUT
++   ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
++   or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public
++   License for more details.
++
++   You should have received a copy of the GNU General Public License
++   along with GCC; see the file COPYING3.  If not see
++   <http://www.gnu.org/licenses/>.  */
++
++#ifndef GCC_VU_PROTOS_H
++#define GCC_VU_PROTOS_H
++
++extern bool vu_hard_regno_mode_ok (unsigned int, machine_mode);
++extern bool vu_regno_ok_for_base_p (int);
++extern bool vu_function_arg_regno_p (unsigned int);
++
++#ifdef RTX_CODE
++extern const char *vu_emit_add (rtx, rtx, rtx);
++extern const char *vu_emit_alu (unsigned int, const char *, const char *,
++			       rtx, rtx, rtx);
++extern const char *vu_emit_move (rtx, rtx);
++extern const char *vu_emit_iadd (rtx, rtx, rtx);
++extern const char *vu_emit_movsi (rtx, rtx, int);
++extern const char *vu_emit_iaddiu (rtx, rtx, rtx);
++extern const char *vu_emit_branch (rtx);
++extern const char *vu_emit_cond_branch (unsigned int, const char *, rtx, rtx,
++					rtx);
++extern const char *vu_emit_cond_branch_tz (unsigned int, const char *, rtx,
++					   rtx);
++extern const char *vu_emit_isub (rtx, rtx, rtx);
++extern const char *vu_emit_end (void);
++extern const char *vu_emit_lq (rtx, rtx);
++extern const char *vu_emit_sq (rtx, rtx);
++extern const char *vu_emit_ilw (rtx, rtx);
++extern const char *vu_emit_isw (rtx, rtx);
++extern const char *vu_emit_nop (void);
++#endif
++
++#endif /* GCC_VU_PROTOS_H */
+diff --git a/gcc/config/vu/vu.cc b/gcc/config/vu/vu.cc
+new file mode 100644
+index 0000000..a7141b2
+--- /dev/null
++++ b/gcc/config/vu/vu.cc
+@@ -0,0 +1,585 @@
++/* Subroutines for the VU target.
++   Copyright (C) 2026 Free Software Foundation, Inc.
++
++   This file is part of GCC.
++
++   GCC is free software; you can redistribute it and/or modify it
++   under the terms of the GNU General Public License as published by
++   the Free Software Foundation; either version 3, or (at your option)
++   any later version.
++
++   GCC is distributed in the hope that it will be useful, but WITHOUT
++   ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
++   or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public
++   License for more details.
++
++   You should have received a copy of the GNU General Public License
++   along with GCC; see the file COPYING3.  If not see
++   <http://www.gnu.org/licenses/>.  */
++
++#include "config.h"
++#include "system.h"
++#include "coretypes.h"
++#include "backend.h"
++#include "target.h"
++#include "rtl.h"
++#include "tree.h"
++#include "stringpool.h"
++#include "attribs.h"
++#include "memmodel.h"
++#include "tm_p.h"
++#include "insn-modes.h"
++#include "optabs.h"
++#include "regs.h"
++#include "emit-rtl.h"
++#include "recog.h"
++#include "diagnostic-core.h"
++#include "output.h"
++#include "insn-attr.h"
++#include "flags.h"
++#include "explow.h"
++#include "calls.h"
++#include "varasm.h"
++#include "expr.h"
++#include "toplev.h"
++#include "builtins.h"
++#include "function.h"
++#include "targhooks.h"
++#include "config/vu/vu-protos.h"
++
++/* Return true if REGNO can hold a value of machine mode MODE.  */
++
++bool
++vu_hard_regno_mode_ok (unsigned int regno, machine_mode mode)
++{
++  if (regno < VI_REG_FIRST)
++    {
++      if (mode == SFmode || mode == V4SFmode)
++	return (regno & 3) == 0;
++      if (SCALAR_INT_MODE_P (mode)
++	  && known_le (GET_MODE_SIZE (mode), UNITS_PER_WORD))
++	return true;
++      return false;
++    }
++
++  return SCALAR_INT_MODE_P (mode)
++	 && known_le (GET_MODE_SIZE (mode), UNITS_PER_WORD);
++}
++
++/* Return true if REGNO is usable as a base register in a memory
++   address.  */
++
++bool
++vu_regno_ok_for_base_p (int regno)
++{
++  if (regno >= FIRST_PSEUDO_REGISTER)
++    {
++      if (reg_renumber == NULL)
++	return true;
++      regno = reg_renumber[regno];
++      if (regno < 0)
++	return true;
++    }
++
++  return regno >= VI_REG_FIRST && regno < TOTAL_REG_COUNT;
++}
++
++/* Implement the TARGET_LEGITIMATE_ADDRESS_P hook.  */
++
++static bool
++vu_legitimate_address_p (machine_mode mode, rtx x, bool strict,
++			 code_helper)
++{
++  HOST_WIDE_INT off = 0;
++
++  (void) mode;
++  (void) strict;
++
++  if (GET_CODE (x) == PLUS)
++    {
++      if (!REG_P (XEXP (x, 0)) || !CONST_INT_P (XEXP (x, 1)))
++	return false;
++      off = INTVAL (XEXP (x, 1));
++      x = XEXP (x, 0);
++    }
++
++  if (!REG_P (x) || !vu_regno_ok_for_base_p (REGNO (x)))
++    return false;
++
++  /* The VU addresses qwords; word selection is static, so the offset
++     must keep the wanted value in the x lane.  */
++  return (off % 16) == 0 && off >= -1024 * 16 && off <= 1023 * 16;
++}
++
++/* Argument passing.  */
++
++bool
++vu_modes_tieable_p (machine_mode m1, machine_mode m2)
++{
++  if (GET_MODE_CLASS (m1) != GET_MODE_CLASS (m2))
++    return false;
++
++  if (GET_MODE_CLASS (m1) != MODE_FLOAT && GET_MODE_CLASS (m1) != MODE_INT)
++    return false;
++
++  return known_eq (GET_MODE_SIZE (m1), GET_MODE_SIZE (m2));
++}
++
++rtx
++vu_function_arg (cumulative_args_t cum_v, const function_arg_info &arg)
++{
++  struct vu_args *cum = get_cumulative_args (cum_v);
++  machine_mode mode = arg.mode;
++
++  if (mode == VOIDmode)
++    return NULL_RTX;
++
++  if (arg.type != NULL_TREE && AGGREGATE_TYPE_P (arg.type))
++    return NULL_RTX;
++
++  if (mode == V4SFmode || SCALAR_FLOAT_MODE_P (mode))
++    {
++      if (cum->float_regs >= NUM_ARG_REGS)
++	return NULL_RTX;
++      return gen_rtx_REG (mode, VF_REG (1 + cum->float_regs));
++    }
++
++  if (SCALAR_INT_MODE_P (mode))
++    {
++      if (cum->int_regs >= NUM_ARG_REGS)
++	return NULL_RTX;
++      return gen_rtx_REG (mode, VI_REG (2 + cum->int_regs));
++    }
++
++  return NULL_RTX;
++}
++
++void
++vu_function_arg_advance (cumulative_args_t cum_v, const function_arg_info &arg)
++{
++  struct vu_args *cum = get_cumulative_args (cum_v);
++
++  if (vu_function_arg (cum_v, arg) == NULL_RTX)
++    return;
++
++  if (arg.mode == V4SFmode || SCALAR_FLOAT_MODE_P (arg.mode))
++    cum->float_regs++;
++  else if (SCALAR_INT_MODE_P (arg.mode))
++    cum->int_regs++;
++}
++
++bool
++vu_function_arg_regno_p (unsigned int regno)
++{
++  if (regno >= VF_REG (1) && regno < VF_REG (1 + NUM_ARG_REGS))
++    return true;
++
++  return regno >= VI_REG (2) && regno < VI_REG (2 + NUM_ARG_REGS);
++}
++
++rtx
++vu_function_value (const_tree valtype, const_tree fn_decl_or_type,
++		   bool outgoing)
++{
++  (void) fn_decl_or_type;
++  (void) outgoing;
++
++  machine_mode mode = TYPE_MODE (valtype);
++
++  if (mode == V4SFmode || SCALAR_FLOAT_MODE_P (mode))
++    return gen_rtx_REG (mode, VF_REG (1));
++
++  if (SCALAR_INT_MODE_P (mode))
++    return gen_rtx_REG (mode, VI_REG (2));
++
++  return NULL_RTX;
++}
++
++rtx
++vu_libcall_value (machine_mode mode, const_rtx fun)
++{
++  (void) fun;
++
++  if (mode == V4SFmode || SCALAR_FLOAT_MODE_P (mode))
++    return gen_rtx_REG (mode, VF_REG (1));
++
++  if (SCALAR_INT_MODE_P (mode))
++    return gen_rtx_REG (mode, VI_REG (2));
++
++  return NULL_RTX;
++}
++
++bool
++vu_function_value_regno_p (const unsigned int regno)
++{
++  return regno == VF_REG (1) || regno == VI_REG (2);
++}
++
++/* Instruction encoding and assembly output.
++
++   Every bundle is emitted as a .quad data directive: the microcode is
++   a data image.  Upper bits hold the upper-slot operation, lower bits
++   the lower-slot operation.  */
++
++static char vu_ubuf[64];
++static char vu_lbuf[64];
++static char vu_line[160];
++
++static int
++vu_vfno (rtx op)
++{
++  while (GET_CODE (op) == SUBREG)
++    op = SUBREG_REG (op);
++  return REGNO (op) / 4;
++}
++
++static int
++vu_vino (rtx op)
++{
++  if (op == const0_rtx)
++    return 0;
++  while (GET_CODE (op) == SUBREG)
++    op = SUBREG_REG (op);
++  return REGNO (op) - VI_REG_FIRST;
++}
++
++static const char *
++vu_bundle (unsigned int upper, unsigned int lower)
++{
++  snprintf (vu_line, sizeof vu_line, "\t.quad\t0x%08x%08x\t# %s | %s",
++	    upper, lower, vu_ubuf, vu_lbuf);
++  return vu_line;
++}
++
++const char *
++vu_emit_add (rtx d, rtx s, rtx t)
++{
++  int fd = vu_vfno (d), fs = vu_vfno (s), ft = vu_vfno (t);
++  unsigned int upper = ((unsigned int) 0x8 << 21) | ((unsigned int) ft << 16)
++		       | ((unsigned int) fs << 11) | ((unsigned int) fd << 6)
++		       | 0x28;
++
++  snprintf (vu_ubuf, sizeof vu_ubuf, "add.x $vf%d, $vf%d, $vf%d", fd, fs, ft);
++  snprintf (vu_lbuf, sizeof vu_lbuf, "nop");
++  return vu_bundle (upper, 0x8000033c);
++}
++
++const char *
++vu_emit_alu (unsigned int op, const char *name, const char *mask, rtx d, rtx s,
++	     rtx t)
++{
++  int fd = vu_vfno (d), fs = vu_vfno (s), ft = vu_vfno (t);
++  int dest = 0;
++  const char *p;
++
++  for (p = mask; *p; p++)
++    dest |= 1 << (3 - (p - mask));
++
++  unsigned int upper = ((unsigned int) dest << 21) | ((unsigned int) ft << 16)
++		       | ((unsigned int) fs << 11) | ((unsigned int) fd << 6) | op;
++
++  snprintf (vu_ubuf, sizeof vu_ubuf, "%s.%s $vf%d, $vf%d, $vf%d",
++	    name, mask, fd, fs, ft);
++  snprintf (vu_lbuf, sizeof vu_lbuf, "nop");
++  return vu_bundle (upper, 0x8000033c);
++}
++
++const char *
++vu_emit_move (rtx d, rtx s)
++{
++  int fd = vu_vfno (d), fs = vu_vfno (s);
++  unsigned int lower = 0x80000000u | ((unsigned int) 0xf << 21)
++		       | ((unsigned int) fd << 16) | ((unsigned int) fs << 11)
++		       | ((unsigned int) 0xc << 6) | 0x3c;
++
++  snprintf (vu_ubuf, sizeof vu_ubuf, "nop");
++  snprintf (vu_lbuf, sizeof vu_lbuf, "move.xyzw $vf%d, $vf%d", fd, fs);
++  return vu_bundle (0x2ff, lower);
++}
++
++/* Decompose a memory operand into a VI base register and a qword
++   offset.  The address is required to be a multiple of 16 bytes.  */
++
++static void
++vu_mem_off (rtx mem, int *base, int *qoff)
++{
++  rtx addr = XEXP (mem, 0);
++  HOST_WIDE_INT off = 0;
++
++  if (GET_CODE (addr) == PLUS)
++    {
++      off = INTVAL (XEXP (addr, 1));
++      addr = XEXP (addr, 0);
++    }
++
++  gcc_assert ((off % 16) == 0);
++  *base = vu_vino (addr);
++  *qoff = (int) (off / 16);
++}
++
++const char *
++vu_emit_lq (rtx d, rtx mem)
++{
++  int base, qoff;
++  vu_mem_off (mem, &base, &qoff);
++  int fd = vu_vfno (d);
++  unsigned int lower = (0u << 25) | ((unsigned int) 0xf << 21)
++		       | ((unsigned int) fd << 16)
++		       | ((unsigned int) base << 11) | ((unsigned int) qoff & 0x7ff);
++
++  snprintf (vu_ubuf, sizeof vu_ubuf, "nop");
++  snprintf (vu_lbuf, sizeof vu_lbuf, "lq $vf%d, %d($vi%d)", fd, qoff, base);
++  return vu_bundle (0x2ff, lower);
++}
++
++const char *
++vu_emit_sq (rtx s, rtx mem)
++{
++  int base, qoff;
++  vu_mem_off (mem, &base, &qoff);
++  int fs = vu_vfno (s);
++  unsigned int lower = (1u << 25) | ((unsigned int) 0xf << 21)
++		       | ((unsigned int) base << 16)
++		       | ((unsigned int) fs << 11) | ((unsigned int) qoff & 0x7ff);
++
++  snprintf (vu_ubuf, sizeof vu_ubuf, "nop");
++  snprintf (vu_lbuf, sizeof vu_lbuf, "sq $vf%d, %d($vi%d)", fs, qoff, base);
++  return vu_bundle (0x2ff, lower);
++}
++
++const char *
++vu_emit_ilw (rtx d, rtx mem)
++{
++  int base, qoff;
++  vu_mem_off (mem, &base, &qoff);
++  int it = vu_vino (d);
++  unsigned int lower = (4u << 25) | ((unsigned int) 0x8 << 21)
++		       | ((unsigned int) it << 16)
++		       | ((unsigned int) base << 11) | ((unsigned int) qoff & 0x7ff);
++
++  snprintf (vu_ubuf, sizeof vu_ubuf, "nop");
++  snprintf (vu_lbuf, sizeof vu_lbuf, "ilw.x $vi%d, %d($vi%d)", it, qoff, base);
++  return vu_bundle (0x2ff, lower);
++}
++
++const char *
++vu_emit_isw (rtx s, rtx mem)
++{
++  int base, qoff;
++  vu_mem_off (mem, &base, &qoff);
++  int it = vu_vino (s);
++  unsigned int lower = (5u << 25) | ((unsigned int) 0x8 << 21)
++		       | ((unsigned int) it << 16)
++		       | ((unsigned int) base << 11) | ((unsigned int) qoff & 0x7ff);
++
++  snprintf (vu_ubuf, sizeof vu_ubuf, "nop");
++  snprintf (vu_lbuf, sizeof vu_lbuf, "isw.x $vi%d, %d($vi%d)", it, qoff, base);
++  return vu_bundle (0x2ff, lower);
++}
++
++const char *
++vu_emit_iadd (rtx d, rtx s, rtx t)
++{
++  int id = vu_vino (d), is = vu_vino (s), it = vu_vino (t);
++  unsigned int lower = 0x80000000u | ((unsigned int) it << 16)
++		       | ((unsigned int) is << 11) | ((unsigned int) id << 6)
++		       | 0x30;
++
++  snprintf (vu_ubuf, sizeof vu_ubuf, "nop");
++  snprintf (vu_lbuf, sizeof vu_lbuf, "iadd $vi%d, $vi%d, $vi%d", id, is, it);
++  return vu_bundle (0x2ff, lower);
++}
++
++static const char *const vu_lane_names[] = { "x", "y", "z", "w" };
++
++static unsigned int
++vu_lane_bit (int lane)
++{
++  return 1u << (3 - lane);
++}
++
++const char *
++vu_emit_movsi (rtx d, rtx s, int alt)
++{
++  int rd = REGNO (d), rs = REGNO (s);
++
++  if (alt == 0)
++    return vu_emit_iadd (d, s, const0_rtx);
++
++  if (alt == 1)
++    {
++      int lane = rd & 3;
++      int fd = rd / 4, fs = rs / 4;
++      unsigned int upper = (vu_lane_bit (lane) << 21) | ((unsigned int) fs << 11)
++			   | ((unsigned int) fd << 6) | 0x28;
++
++      snprintf (vu_ubuf, sizeof vu_ubuf, "vadd.%s $vf%d, $vf%d, $vf0",
++		vu_lane_names[lane], fd, fs);
++      snprintf (vu_lbuf, sizeof vu_lbuf, "nop");
++      return vu_bundle (upper, 0x8000033c);
++    }
++
++  if (alt == 2)
++    {
++      int lane = rs & 3;
++      int vi = rd - VI_REG_FIRST, vf = rs / 4;
++      unsigned int lower = 0x80000000u | (vu_lane_bit (lane) << 21)
++			   | ((unsigned int) vf << 16) | ((unsigned int) vi << 11)
++			   | (0xfu << 6) | 0x3d;
++
++      snprintf (vu_ubuf, sizeof vu_ubuf, "nop");
++      snprintf (vu_lbuf, sizeof vu_lbuf, "mfir $vi%d, $vf%d", vi, vf);
++      return vu_bundle (0x2ff, lower);
++    }
++
++  int lane = rd & 3;
++  int vi = rs - VI_REG_FIRST, vf = rd / 4;
++  unsigned int lower = 0x80000000u | ((unsigned int) lane << 21)
++		       | ((unsigned int) vi << 16) | ((unsigned int) vf << 11)
++		       | (0xfu << 6) | 0x3c;
++
++  snprintf (vu_ubuf, sizeof vu_ubuf, "nop");
++  snprintf (vu_lbuf, sizeof vu_lbuf, "mtir $vi%d, $vf%d", vi, vf);
++  return vu_bundle (0x2ff, lower);
++}
++
++const char *
++vu_emit_iaddiu (rtx d, rtx s, rtx imm)
++{
++  int id = vu_vino (d), is = vu_vino (s);
++  int val = INTVAL (imm);
++  unsigned int op7 = 0x08;
++
++  if (val < 0)
++    {
++      op7 = 0x09;
++      val = -val;
++    }
++
++  unsigned int imm15 = (unsigned int) val & 0x7fff;
++  unsigned int lower = (op7 << 25) | (((imm15 >> 11) & 0xf) << 21)
++		       | ((unsigned int) id << 16) | ((unsigned int) is << 11)
++		       | (imm15 & 0x7ff);
++
++  snprintf (vu_ubuf, sizeof vu_ubuf, "nop");
++  snprintf (vu_lbuf, sizeof vu_lbuf, "%s $vi%d, $vi%d, %d",
++	    op7 == 0x08 ? "iaddiu" : "isubiu", id, is, val);
++  return vu_bundle (0x2ff, lower);
++}
++
++const char *
++vu_emit_branch (rtx label)
++{
++  (void) label;
++  return "\t.quad\t0x000002FF40000000 | (((%l0 - . - 8) / 8) & 0x7FF)\t"
++	 "# nop | b %l0\n"
++	 "\t.quad\t0x000002FF8000033C\t# nop | nop (delay slot)";
++}
++
++const char *
++vu_emit_cond_branch (unsigned int op7, const char *name, rtx a, rtx b,
++		     rtx label)
++{
++  int ia = vu_vino (a), ib = vu_vino (b);
++
++  (void) label;
++  snprintf (vu_line, sizeof vu_line,
++	    "\t.quad\t0x%016llX | (((%%l2 - . - 8) / 8) & 0x7FF)\t"
++	    "# nop | %s $vi%d, $vi%d, %%l2\n"
++	    "\t.quad\t0x000002FF8000033C\t# nop | nop (delay slot)",
++	    0x000002FF00000000ull | ((unsigned long long) op7 << 25)
++	    | ((unsigned long long) ia << 16)
++	    | ((unsigned long long) ib << 11),
++	    name, ia, ib);
++  return vu_line;
++}
++
++const char *
++vu_emit_cond_branch_tz (unsigned int op7, const char *name, rtx a, rtx label)
++{
++  int ia = vu_vino (a);
++
++  (void) label;
++  snprintf (vu_line, sizeof vu_line,
++	    "\t.quad\t0x%016llX | (((%%l1 - . - 8) / 8) & 0x7FF)\t"
++	    "# nop | %s $vi%d, %%l1\n"
++	    "\t.quad\t0x000002FF8000033C\t# nop | nop (delay slot)",
++	    0x000002FF00000000ull | ((unsigned long long) op7 << 25)
++	    | ((unsigned long long) ia << 11),
++	    name, ia);
++  return vu_line;
++}
++
++const char *
++vu_emit_isub (rtx d, rtx s, rtx t)
++{
++  int id = vu_vino (d), is = vu_vino (s), it = vu_vino (t);
++  unsigned int lower = 0x80000000u | ((unsigned int) it << 16)
++		       | ((unsigned int) is << 11) | ((unsigned int) id << 6)
++		       | 0x31;
++
++  snprintf (vu_ubuf, sizeof vu_ubuf, "nop");
++  snprintf (vu_lbuf, sizeof vu_lbuf, "isub $vi%d, $vi%d, $vi%d", id, is, it);
++  return vu_bundle (0x2ff, lower);
++}
++
++const char *
++vu_emit_end (void)
++{
++  snprintf (vu_ubuf, sizeof vu_ubuf, "nop[E]");
++  snprintf (vu_lbuf, sizeof vu_lbuf, "nop");
++  return vu_bundle (0x400002ff, 0x8000033c);
++}
++
++const char *
++vu_emit_nop (void)
++{
++  snprintf (vu_ubuf, sizeof vu_ubuf, "nop");
++  snprintf (vu_lbuf, sizeof vu_lbuf, "nop");
++  return vu_bundle (0x2ff, 0x8000033c);
++}
++
++/* Target hooks.  */
++
++static bool
++vu_vector_mode_supported_p (machine_mode mode)
++{
++  return mode == V4SFmode;
++}
++
++#undef TARGET_VECTOR_MODE_SUPPORTED_P
++#define TARGET_VECTOR_MODE_SUPPORTED_P vu_vector_mode_supported_p
++
++#undef TARGET_MUST_PASS_IN_STACK
++#define TARGET_MUST_PASS_IN_STACK must_pass_in_stack_var_size
++
++#undef TARGET_HARD_REGNO_MODE_OK
++#define TARGET_HARD_REGNO_MODE_OK vu_hard_regno_mode_ok
++
++#undef TARGET_MODES_TIEABLE_P
++#define TARGET_MODES_TIEABLE_P vu_modes_tieable_p
++
++#undef TARGET_FUNCTION_ARG
++#define TARGET_FUNCTION_ARG vu_function_arg
++
++#undef TARGET_FUNCTION_ARG_ADVANCE
++#define TARGET_FUNCTION_ARG_ADVANCE vu_function_arg_advance
++
++#undef TARGET_LEGITIMATE_ADDRESS_P
++#define TARGET_LEGITIMATE_ADDRESS_P vu_legitimate_address_p
++
++#undef TARGET_FUNCTION_VALUE
++#define TARGET_FUNCTION_VALUE vu_function_value
++
++#undef TARGET_LIBCALL_VALUE
++#define TARGET_LIBCALL_VALUE vu_libcall_value
++
++#undef TARGET_FUNCTION_VALUE_REGNO_P
++#define TARGET_FUNCTION_VALUE_REGNO_P vu_function_value_regno_p
++
++#undef TARGET_HAVE_SPECULATION_SAFE_VALUE
++#define TARGET_HAVE_SPECULATION_SAFE_VALUE speculation_safe_value_not_needed
++
++#include "target-def.h"
++
++struct gcc_target targetm = TARGET_INITIALIZER;
+diff --git a/gcc/config/vu/vu.h b/gcc/config/vu/vu.h
+new file mode 100644
+index 0000000..3ba6dc9
+--- /dev/null
++++ b/gcc/config/vu/vu.h
+@@ -0,0 +1,242 @@
++/* Target definitions for the VU (PlayStation 2 vector unit) target.
++
++   The VU executes 64-bit bundles holding one upper (FMAC/ADD/MUL/...)
++   and one lower (integer, memory, branch, special) operation.  This
++   port compiles C and Fortran functions into VU microcode; the object
++   produced is a data image that the EE uploads to VU instruction
++   memory.
++
++   Copyright (C) 2026 Free Software Foundation, Inc.
++
++   This file is part of GCC.
++
++   GCC is free software; you can redistribute it and/or modify it
++   under the terms of the GNU General Public License as published by
++   the Free Software Foundation; either version 3, or (at your
++   option) any later version.
++
++   GCC is distributed in the hope that it will be useful, but WITHOUT
++   ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
++   or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public
++   License for more details.
++
++   You should have received a copy of the GNU General Public License
++   along with GCC; see the file COPYING3.  If not see
++   <http://www.gnu.org/licenses/>.  */
++
++#ifndef GCC_VU_H
++#define GCC_VU_H
++
++/* Register numbering.  A VF register is 128 bits wide and is modelled
++   as four consecutive 32-bit hard registers; a VI register is a single
++   32-bit hard register.  */
++#define VF_REG_FIRST 0
++#define VF_REG_COUNT 128
++#define VI_REG_FIRST 128
++#define VI_REG_COUNT 16
++#define TOTAL_REG_COUNT (VI_REG_FIRST + VI_REG_COUNT)
++
++#define VF_REG(N) (VF_REG_FIRST + 4 * (N))
++#define VI_REG(N) (VI_REG_FIRST + (N))
++
++#define FIRST_PSEUDO_REGISTER TOTAL_REG_COUNT
++
++#define STACK_POINTER_REGNUM VI_REG (1)
++#define FRAME_POINTER_REGNUM VI_REG (1)
++#define ARG_POINTER_REGNUM VI_REG (1)
++#define STATIC_CHAIN_REGNUM VI_REG (14)
++#define RETURN_ADDR_REGNUM VI_REG (15)
++
++#define TARGET_CPU_CPP_BUILTINS()			\
++  do							\
++    {							\
++      builtin_define ("__vu__");			\
++      builtin_define_std ("vu");			\
++      builtin_assert ("machine=vu");			\
++    }							\
++  while (0)
++
++/* Data layout: 32-bit words, little-endian like the EE host.  */
++#define BITS_BIG_ENDIAN 0
++#define BYTES_BIG_ENDIAN 0
++#define WORDS_BIG_ENDIAN 0
++#define FLOAT_WORDS_BIG_ENDIAN 0
++#define BITS_PER_WORD 32
++#define UNITS_PER_WORD 4
++#define POINTER_SIZE 32
++#define BIGGEST_ALIGNMENT 128
++#define STRICT_ALIGNMENT 0
++#define MAX_FIXED_MODE_SIZE 32
++
++#define INT_TYPE_SIZE 32
++#define SHORT_TYPE_SIZE 16
++#define LONG_TYPE_SIZE 32
++#define LONG_LONG_TYPE_SIZE 64
++#define SIZE_TYPE "unsigned int"
++#define PTRDIFF_TYPE "int"
++#define DEFAULT_SIGNED_CHAR 1
++#define POINTERS_EXTEND_UNSIGNED 1
++#define TARGET_SUPPORTS_WIDE_INT 1
++
++#define FUNCTION_BOUNDARY 64
++#define PARM_BOUNDARY 32
++#define STACK_BOUNDARY 128
++
++/* Registers.  */
++#define FIXED_REGISTERS {						\
++  1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0,					\
++  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,					\
++  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,					\
++  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,					\
++  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,					\
++  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,					\
++  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,					\
++  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,					\
++  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,					\
++  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,					\
++  0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0,					\
++  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0					\
++}
++
++#define CALL_USED_REGISTERS {						\
++  1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,					\
++  1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0,					\
++  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,					\
++  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,					\
++  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,					\
++  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,					\
++  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,					\
++  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,					\
++  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,					\
++  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,					\
++  0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1,					\
++  1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1					\
++}
++
++enum reg_class
++{
++  NO_REGS,
++  VF_REGS,
++  VI_REGS,
++  GENERAL_REGS,
++  ALL_REGS,
++  LIM_REG_CLASSES
++};
++
++#define N_REG_CLASSES (int) LIM_REG_CLASSES
++
++#define REG_CLASS_NAMES { "NO_REGS", "VF_REGS", "VI_REGS", "GENERAL_REGS", "ALL_REGS" }
++
++#define REG_CLASS_CONTENTS {		\
++  { 0, 0, 0, 0, 0 },			\
++  { -1, -1, -1, -1, 0 },			\
++  { 0, 0, 0, 0, 0xffff },		\
++  { 0, 0, 0, 0, 0xffff },		\
++  { -1, -1, -1, -1, 0xffff }		\
++}
++
++#define REGNO_REG_CLASS(REGNO) \
++  ((REGNO) < VI_REG_FIRST ? VF_REGS : VI_REGS)
++
++#define VU_VF_NAMES(N) "$vf" #N, "$vf" #N ".y", "$vf" #N ".z", "$vf" #N ".w"
++#define REGISTER_NAMES {						\
++  VU_VF_NAMES (0), VU_VF_NAMES (1), VU_VF_NAMES (2), VU_VF_NAMES (3),	\
++  VU_VF_NAMES (4), VU_VF_NAMES (5), VU_VF_NAMES (6), VU_VF_NAMES (7),	\
++  VU_VF_NAMES (8), VU_VF_NAMES (9), VU_VF_NAMES (10), VU_VF_NAMES (11),	\
++  VU_VF_NAMES (12), VU_VF_NAMES (13), VU_VF_NAMES (14), VU_VF_NAMES (15),	\
++  VU_VF_NAMES (16), VU_VF_NAMES (17), VU_VF_NAMES (18), VU_VF_NAMES (19),	\
++  VU_VF_NAMES (20), VU_VF_NAMES (21), VU_VF_NAMES (22), VU_VF_NAMES (23),	\
++  VU_VF_NAMES (24), VU_VF_NAMES (25), VU_VF_NAMES (26), VU_VF_NAMES (27),	\
++  VU_VF_NAMES (28), VU_VF_NAMES (29), VU_VF_NAMES (30), VU_VF_NAMES (31),	\
++  "$vi0", "$vi1", "$vi2", "$vi3", "$vi4", "$vi5", "$vi6", "$vi7",	\
++  "$vi8", "$vi9", "$vi10", "$vi11", "$vi12", "$vi13", "$vi14", "$vi15"	\
++}
++
++#define GENERAL_REGNO_P(N) ((N) >= VI_REG_FIRST && (N) < TOTAL_REG_COUNT)
++#define VF_REGNO_P(N) ((N) < VI_REG_FIRST)
++#define VI_REGNO_P(N) GENERAL_REGNO_P (N)
++
++/* Frames.  The VU has no dedicated stack pointer; VI1 is reserved as
++   one by the ABI and points into VU data memory.  */
++#define STACK_GROWS_DOWNWARD 1
++#define FRAME_GROWS_DOWNWARD 1
++#define INCOMING_FRAME_SP_OFFSET 0
++#define STACK_POINTER_OFFSET 0
++#define FIRST_PARM_OFFSET(FNDECL) 0
++#define ACCUMULATE_OUTGOING_ARGS 1
++#define PUSH_ARGS 0
++#define PUSH_ROUNDING(BYTES) (BYTES)
++#define EXIT_IGNORE_STACK 0
++#define ELIMINABLE_REGS {{ ARG_POINTER_REGNUM, STACK_POINTER_REGNUM }}
++#define INITIAL_ELIMINATION_OFFSET(FROM, TO, OFFSET) \
++  do { (OFFSET) = 0; } while (0)
++#define INITIAL_FRAME_ADDRESS_RTX (stack_pointer_rtx)
++#define EPILOGUE_USES(REGNO) 0
++#define RETURN_ADDR_RTX(COUNT, FRAME)					\
++  ((COUNT) == 0 ? gen_rtx_REG (Pmode, RETURN_ADDR_REGNUM) : const0_rtx)
++#define INCOMING_RETURN_ADDR_RTX gen_rtx_REG (Pmode, RETURN_ADDR_REGNUM)
++#define DWARF_FRAME_RETURN_COLUMN RETURN_ADDR_REGNUM
++#define ARG_POINTER_CFA_OFFSET(FNDECL) 0
++
++/* Calling convention.  Integer arguments go in $vi2..$vi5, floating
++   point arguments in $vf1..$vf4 (one VF register each).  Values are
++   returned in $vi2 or $vf1.  */
++struct vu_args
++{
++  int int_regs;
++  int float_regs;
++};
++
++typedef struct vu_args CUMULATIVE_ARGS;
++
++#define INIT_CUMULATIVE_ARGS(CUM, FNTYPE, LIBNAME, FNDECL, N_NAMED_ARGS) \
++  do { (CUM).int_regs = 0; (CUM).float_regs = 0; } while (0)
++#define FUNCTION_ARG_REGNO_P(REGNO) vu_function_arg_regno_p (REGNO)
++#define DEFAULT_PCC_STRUCT_RETURN 1
++#define NUM_ARG_REGS 4
++
++/* Addressing.  */
++#define MAX_REGS_PER_ADDRESS 1
++#define BASE_REG_CLASS VI_REGS
++#define INDEX_REG_CLASS NO_REGS
++#define REGNO_OK_FOR_BASE_P(REGNO) vu_regno_ok_for_base_p (REGNO)
++#define REGNO_OK_FOR_INDEX_P(REGNO) 0
++
++#define CONSTANT_ADDRESS_P(X)			\
++  (CONST_INT_P (X)				\
++   || GET_CODE (X) == SYMBOL_REF			\
++   || GET_CODE (X) == LABEL_REF)
++
++/* Misc.  */
++#define Pmode SImode
++#define FUNCTION_MODE SImode
++#define CASE_VECTOR_MODE SImode
++#define MOVE_MAX 16
++#define STORE_FLAG_VALUE 1
++#define SLOW_BYTE_ACCESS 0
++#define LOGICAL_OP_NON_SHORT_CIRCUIT 0
++#define NO_FUNCTION_CSE 1
++#define HAS_LONG_COND_BRANCH 0
++#define HAS_LONG_UNCOND_BRANCH 0
++#define CLZ_DEFINED_VALUE_AT_ZERO(MODE, VALUE) 0
++#define CTZ_DEFINED_VALUE_AT_ZERO(MODE, VALUE) 0
++#define TRAMPOLINE_SIZE 16
++#define TRAMPOLINE_ALIGNMENT 64
++
++/* Assembly output.  Microcode lives in its own section; it is data
++   that the EE runtime copies to VU instruction memory.  */
++#define TEXT_SECTION_ASM_OP "\t.section\t.vu_ucode,\"a\",@progbits"
++#define DATA_SECTION_ASM_OP "\t.data"
++#define BSS_SECTION_ASM_OP "\t.bss"
++#define GLOBAL_ASM_OP "\t.globl\t"
++#define ASM_COMMENT_START "#"
++#define ASM_APP_ON ""
++#define ASM_APP_OFF ""
++#define USER_LABEL_PREFIX ""
++#define LOCAL_LABEL_PREFIX ".L"
++#define ASM_OUTPUT_ALIGN(FILE, LOG) \
++  do { if ((LOG) != 0) fprintf ((FILE), "\t.align %d\n", (LOG)); } while (0)
++#define FUNCTION_PROFILER(FILE, LABELNO) do { } while (0)
++#define NO_PROFILE_COUNTERS 1
++
++#endif /* GCC_VU_H */
+diff --git a/gcc/config/vu/vu.md b/gcc/config/vu/vu.md
+new file mode 100644
+index 0000000..0e98036
+--- /dev/null
++++ b/gcc/config/vu/vu.md
+@@ -0,0 +1,299 @@
++;; Machine description for the VU (PlayStation 2 vector unit).
++;; Copyright (C) 2026 Free Software Foundation, Inc.
++
++;; Every VU instruction is a 64-bit bundle: an upper operation
++;; (FMAC/ADD/MUL/...) and a lower operation (integer, memory, branch,
++;; special) issued together.  This port starts conservatively: each
++;; pattern emits one bundle with the other slot filled by a NOP.
++
++(define_constants
++  [(UNSPECV_NOP 0)])
++
++(define_register_constraint "v" "VF_REGS"
++  "A 128-bit VF register.")
++(define_register_constraint "q" "VI_REGS"
++  "A 32-bit VI register.")
++
++(define_constraint "J"
++  "A signed 15-bit immediate for IADDIU/ISUBIU."
++  (and (match_code "const_int")
++       (match_test "IN_RANGE (ival, -32768, 32767)")))
++
++(define_constraint "I"
++  "An unsigned 11-bit memory offset."
++  (and (match_code "const_int")
++       (match_test "IN_RANGE (ival, 0, 2047)")))
++
++;; Prologue and epilogue are empty: this port is leaf-only for now.
++(define_expand "prologue"
++  [(const_int 0)]
++  ""
++  "")
++
++(define_expand "epilogue"
++  [(simple_return)]
++  ""
++  "")
++
++(define_insn "return"
++  [(return)]
++  ""
++  "* return vu_emit_end ();")
++
++(define_insn "simple_return"
++  [(simple_return)]
++  ""
++  "* return vu_emit_end ();")
++
++(define_insn "jump"
++  [(set (pc) (label_ref (match_operand 0 "" "")))]
++  ""
++  "* return vu_emit_branch (operands[0]);")
++
++(define_expand "cbranchsi4"
++  [(set (pc)
++	(if_then_else (match_operator 0 "ordered_comparison_operator"
++		       [(match_operand:SI 1 "register_operand")
++			(match_operand:SI 2 "register_operand")])
++		      (label_ref (match_operand 3 ""))
++		      (pc)))]
++  ""
++  "{
++     switch (GET_CODE (operands[0]))
++       {
++       case NE:
++	 emit_jump_insn (gen_branch_ne (operands[1], operands[2],
++				       operands[3]));
++	 DONE;
++       case EQ:
++	 emit_jump_insn (gen_branch_eq (operands[1], operands[2],
++				       operands[3]));
++	 DONE;
++       default:
++	 break;
++       }
++     rtx t = gen_reg_rtx (SImode);
++     emit_insn (gen_subsi3 (t, operands[1], operands[2]));
++     switch (GET_CODE (operands[0]))
++       {
++       case LT:
++	 emit_jump_insn (gen_branch_ltz (t, operands[3]));
++	 break;
++       case GE:
++	 emit_jump_insn (gen_branch_gez (t, operands[3]));
++	 break;
++       case GT:
++	 emit_jump_insn (gen_branch_gtz (t, operands[3]));
++	 break;
++       case LE:
++	 emit_jump_insn (gen_branch_lez (t, operands[3]));
++	 break;
++       default:
++	 gcc_unreachable ();
++       }
++     DONE;
++   }")
++
++(define_insn "branch_ne"
++  [(set (pc)
++	(if_then_else (ne (match_operand:SI 0 "register_operand" "q")
++			  (match_operand:SI 1 "register_operand" "q"))
++		      (label_ref (match_operand 2 "" ""))
++		      (pc)))]
++  ""
++  "* return vu_emit_cond_branch (0x29, \"ibne\", operands[0], operands[1], operands[2]);")
++
++(define_insn "branch_eq"
++  [(set (pc)
++	(if_then_else (eq (match_operand:SI 0 "register_operand" "q")
++			  (match_operand:SI 1 "register_operand" "q"))
++		      (label_ref (match_operand 2 "" ""))
++		      (pc)))]
++  ""
++  "* return vu_emit_cond_branch (0x28, \"ibeq\", operands[0], operands[1], operands[2]);")
++
++(define_insn "branch_ltz"
++  [(set (pc)
++	(if_then_else (lt (match_operand:SI 0 "register_operand" "q")
++			  (const_int 0))
++		      (label_ref (match_operand 1 "" ""))
++		      (pc)))]
++  ""
++  "* return vu_emit_cond_branch_tz (0x2C, \"ibltz\", operands[0], operands[1]);")
++
++(define_insn "branch_gez"
++  [(set (pc)
++	(if_then_else (ge (match_operand:SI 0 "register_operand" "q")
++			  (const_int 0))
++		      (label_ref (match_operand 1 "" ""))
++		      (pc)))]
++  ""
++  "* return vu_emit_cond_branch_tz (0x2D, \"ibgez\", operands[0], operands[1]);")
++
++(define_insn "branch_gtz"
++  [(set (pc)
++	(if_then_else (gt (match_operand:SI 0 "register_operand" "q")
++			  (const_int 0))
++		      (label_ref (match_operand 1 "" ""))
++		      (pc)))]
++  ""
++  "* return vu_emit_cond_branch_tz (0x2E, \"ibgtz\", operands[0], operands[1]);")
++
++(define_insn "branch_lez"
++  [(set (pc)
++	(if_then_else (le (match_operand:SI 0 "register_operand" "q")
++			  (const_int 0))
++		      (label_ref (match_operand 1 "" ""))
++		      (pc)))]
++  ""
++  "* return vu_emit_cond_branch_tz (0x2F, \"iblez\", operands[0], operands[1]);")
++
++(define_insn "subsi3"
++  [(set (match_operand:SI 0 "register_operand" "=q")
++	(minus:SI (match_operand:SI 1 "register_operand" "q")
++		  (match_operand:SI 2 "register_operand" "q")))]
++  ""
++  "* return vu_emit_isub (operands[0], operands[1], operands[2]);")
++
++(define_insn "nop"
++  [(unspec_volatile [(const_int 0)] UNSPECV_NOP)]
++  ""
++  "* return vu_emit_nop ();")
++
++;; Moves: normalize operands so the insn patterns below always see
++;; register or simple memory forms.
++(define_expand "movsi"
++  [(set (match_operand:SI 0 "nonimmediate_operand")
++	(match_operand:SI 1 "general_operand"))]
++  ""
++  "{
++     if (MEM_P (operands[0]) && !REG_P (operands[1]))
++       operands[1] = force_reg (SImode, operands[1]);
++     if (MEM_P (operands[0]) && MEM_P (operands[1]))
++       operands[0] = force_reg (SImode, operands[0]);
++   }")
++
++(define_expand "movsf"
++  [(set (match_operand:SF 0 "nonimmediate_operand")
++	(match_operand:SF 1 "general_operand"))]
++  ""
++  "{
++     if (MEM_P (operands[0]) && !REG_P (operands[1]))
++       operands[1] = force_reg (SFmode, operands[1]);
++     if (MEM_P (operands[0]) && MEM_P (operands[1]))
++       operands[0] = force_reg (SFmode, operands[0]);
++   }")
++
++;; Word moves.  Alt 0: VI <- VI (IADD); alt 1: VF word <- VF word
++;; (VADD on one lane); alt 2: VI <- VF (MFIR); alt 3: VF <- VI (MTIR).
++(define_insn "movsi_internal"
++  [(set (match_operand:SI 0 "register_operand" "=q,v,q,v")
++	(match_operand:SI 1 "register_operand" "q,v,v,q"))]
++  ""
++  "* return vu_emit_movsi (operands[0], operands[1], which_alternative);")
++
++(define_insn "movsi_const"
++  [(set (match_operand:SI 0 "register_operand" "=q")
++	(match_operand:SI 1 "immediate_operand" "J"))]
++  ""
++  "* return vu_emit_iaddiu (operands[0], const0_rtx, operands[1]);")
++
++;; Float moves: VF <- VF via MOVE.xyzw.
++(define_insn "movsf_internal"
++  [(set (match_operand:SF 0 "register_operand" "=v")
++	(match_operand:SF 1 "register_operand" "v"))]
++  ""
++  "* return vu_emit_move (operands[0], operands[1]);")
++
++;; Data memory access.  Addresses are qword-based; the x lane of the
++;; target register maps to the first word of the addressed qword.
++
++(define_insn "movsf_load"
++  [(set (match_operand:SF 0 "register_operand" "=v")
++	(match_operand:SF 1 "memory_operand" "m"))]
++  ""
++  "* return vu_emit_lq (operands[0], operands[1]);")
++
++(define_insn "movsf_store"
++  [(set (match_operand:SF 0 "memory_operand" "=m")
++	(match_operand:SF 1 "register_operand" "v"))]
++  ""
++  "* return vu_emit_sq (operands[1], operands[0]);")
++
++(define_insn "movv4sf_load"
++  [(set (match_operand:V4SF 0 "register_operand" "=v")
++	(match_operand:V4SF 1 "memory_operand" "m"))]
++  ""
++  "* return vu_emit_lq (operands[0], operands[1]);")
++
++(define_insn "movv4sf_store"
++  [(set (match_operand:V4SF 0 "memory_operand" "=m")
++	(match_operand:V4SF 1 "register_operand" "v"))]
++  ""
++  "* return vu_emit_sq (operands[1], operands[0]);")
++
++(define_insn "movsi_load"
++  [(set (match_operand:SI 0 "register_operand" "=q")
++	(match_operand:SI 1 "memory_operand" "m"))]
++  ""
++  "* return vu_emit_ilw (operands[0], operands[1]);")
++
++(define_insn "movsi_store"
++  [(set (match_operand:SI 0 "memory_operand" "=m")
++	(match_operand:SI 1 "register_operand" "q"))]
++  ""
++  "* return vu_emit_isw (operands[1], operands[0]);")
++
++;; ADD.x fd, fs, ft
++(define_insn "addsf3"
++  [(set (match_operand:SF 0 "register_operand" "=v")
++	(plus:SF (match_operand:SF 1 "register_operand" "v")
++		 (match_operand:SF 2 "register_operand" "v")))]
++  ""
++  "* return vu_emit_add (operands[0], operands[1], operands[2]);")
++
++;; Four-lane vector arithmetic: ADD/SUB/MUL.xyzw on whole VF registers.
++(define_insn "addv4sf3"
++  [(set (match_operand:V4SF 0 "register_operand" "=v")
++	(plus:V4SF (match_operand:V4SF 1 "register_operand" "v")
++		   (match_operand:V4SF 2 "register_operand" "v")))]
++  ""
++  "* return vu_emit_alu (0x28, \"add\", \"xyzw\", operands[0], operands[1], operands[2]);")
++
++(define_insn "subv4sf3"
++  [(set (match_operand:V4SF 0 "register_operand" "=v")
++	(minus:V4SF (match_operand:V4SF 1 "register_operand" "v")
++		    (match_operand:V4SF 2 "register_operand" "v")))]
++  ""
++  "* return vu_emit_alu (0x2C, \"sub\", \"xyzw\", operands[0], operands[1], operands[2]);")
++
++(define_insn "mulv4sf3"
++  [(set (match_operand:V4SF 0 "register_operand" "=v")
++	(mult:V4SF (match_operand:V4SF 1 "register_operand" "v")
++		   (match_operand:V4SF 2 "register_operand" "v")))]
++  ""
++  "* return vu_emit_alu (0x2A, \"mul\", \"xyzw\", operands[0], operands[1], operands[2]);")
++
++;; Scalar multiply.
++(define_insn "mulsf3"
++  [(set (match_operand:SF 0 "register_operand" "=v")
++	(mult:SF (match_operand:SF 1 "register_operand" "v")
++		 (match_operand:SF 2 "register_operand" "v")))]
++  ""
++  "* return vu_emit_alu (0x2A, \"mul\", \"x\", operands[0], operands[1], operands[2]);")
++
++;; IADD id, is, it
++(define_insn "addsi3"
++  [(set (match_operand:SI 0 "register_operand" "=q")
++	(plus:SI (match_operand:SI 1 "register_operand" "q")
++		 (match_operand:SI 2 "register_operand" "q")))]
++  ""
++  "* return vu_emit_iadd (operands[0], operands[1], operands[2]);")
++
++;; IADDIU/ISUBIU it, is, imm
++(define_insn "addsi3_imm"
++  [(set (match_operand:SI 0 "register_operand" "=q")
++	(plus:SI (match_operand:SI 1 "register_operand" "q")
++		 (match_operand:SI 2 "immediate_operand" "J")))]
++  ""
++  "* return vu_emit_iaddiu (operands[0], operands[1], operands[2]);")
