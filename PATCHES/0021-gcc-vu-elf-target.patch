@@ -125,10 +125,10 @@ index 0000000..1c95d95
 +VECTOR_MODES (FLOAT, 16);    /*            V4SF */
 diff --git a/gcc/config/vu/vu-protos.h b/gcc/config/vu/vu-protos.h
 new file mode 100644
-index 0000000..d1cdd87
+index 0000000..3ae77f3
 --- /dev/null
 +++ b/gcc/config/vu/vu-protos.h
-@@ -0,0 +1,50 @@
+@@ -0,0 +1,51 @@
 +/* Prototypes for the VU target.
 +
 +   Copyright (C) 2026 Free Software Foundation, Inc.
@@ -170,6 +170,7 @@ index 0000000..d1cdd87
 +extern const char *vu_emit_cond_branch_tz (unsigned int, const char *, rtx,
 +					   rtx);
 +extern const char *vu_emit_isub (rtx, rtx, rtx);
++extern const char *vu_emit_ashl_const (rtx, rtx, int);
 +extern const char *vu_emit_end (void);
 +extern const char *vu_emit_lq (rtx, rtx);
 +extern const char *vu_emit_sq (rtx, rtx);
@@ -181,10 +182,10 @@ index 0000000..d1cdd87
 +#endif /* GCC_VU_PROTOS_H */
 diff --git a/gcc/config/vu/vu.cc b/gcc/config/vu/vu.cc
 new file mode 100644
-index 0000000..a7141b2
+index 0000000..27c2117
 --- /dev/null
 +++ b/gcc/config/vu/vu.cc
-@@ -0,0 +1,585 @@
+@@ -0,0 +1,642 @@
 +/* Subroutines for the VU target.
 +   Copyright (C) 2026 Free Software Foundation, Inc.
 +
@@ -410,7 +411,7 @@ index 0000000..a7141b2
 +
 +static char vu_ubuf[64];
 +static char vu_lbuf[64];
-+static char vu_line[160];
++static char vu_line[2048];
 +
 +static int
 +vu_vfno (rtx op)
@@ -438,6 +439,25 @@ index 0000000..a7141b2
 +  return vu_line;
 +}
 +
++/* The VU does not interlock dependent operations: append explicit
++   NOP bundles after an instruction whose result needs time to
++   become visible.  A scheduling pass can remove them later.  */
++static char vu_text[4096];
++
++static const char *
++vu_with_nops (const char *insn, int n)
++{
++  size_t len = 0;
++  int k;
++
++  len += snprintf (vu_text, sizeof vu_text, "%s", insn);
++  for (k = 0; k < n && len < sizeof vu_text; k++)
++    len += snprintf (vu_text + len, sizeof vu_text - len,
++		     "\n\t.quad\t0x%08x%08x\t# nop | nop",
++		     0x2ffu, 0x8000033cu);
++  return vu_text;
++}
++
 +const char *
 +vu_emit_add (rtx d, rtx s, rtx t)
 +{
@@ -448,7 +468,7 @@ index 0000000..a7141b2
 +
 +  snprintf (vu_ubuf, sizeof vu_ubuf, "add.x $vf%d, $vf%d, $vf%d", fd, fs, ft);
 +  snprintf (vu_lbuf, sizeof vu_lbuf, "nop");
-+  return vu_bundle (upper, 0x8000033c);
++  return vu_with_nops (vu_bundle (upper, 0x8000033c), 3);
 +}
 +
 +const char *
@@ -468,7 +488,7 @@ index 0000000..a7141b2
 +  snprintf (vu_ubuf, sizeof vu_ubuf, "%s.%s $vf%d, $vf%d, $vf%d",
 +	    name, mask, fd, fs, ft);
 +  snprintf (vu_lbuf, sizeof vu_lbuf, "nop");
-+  return vu_bundle (upper, 0x8000033c);
++  return vu_with_nops (vu_bundle (upper, 0x8000033c), 3);
 +}
 +
 +const char *
@@ -481,14 +501,23 @@ index 0000000..a7141b2
 +
 +  snprintf (vu_ubuf, sizeof vu_ubuf, "nop");
 +  snprintf (vu_lbuf, sizeof vu_lbuf, "move.xyzw $vf%d, $vf%d", fd, fs);
-+  return vu_bundle (0x2ff, lower);
++  return vu_with_nops (vu_bundle (0x2ff, lower), 8);
 +}
 +
-+/* Decompose a memory operand into a VI base register and a qword
-+   offset.  The address is required to be a multiple of 16 bytes.  */
++static const char *const vu_lane_names[] = { "x", "y", "z", "w" };
++
++static unsigned int
++vu_lane_bit (int lane)
++{
++  return 1u << (3 - lane);
++}
++
++/* Decompose a memory operand into a VI base register, a qword offset
++   and a lane index.  The lane is only meaningful for the word
++   instructions (ILW/ISW); quad accesses must be qword aligned.  */
 +
 +static void
-+vu_mem_off (rtx mem, int *base, int *qoff)
++vu_mem_off (rtx mem, int *base, int *qoff, int *field)
 +{
 +  rtx addr = XEXP (mem, 0);
 +  HOST_WIDE_INT off = 0;
@@ -499,16 +528,20 @@ index 0000000..a7141b2
 +      addr = XEXP (addr, 0);
 +    }
 +
-+  gcc_assert ((off % 16) == 0);
++  HOST_WIDE_INT q = off >= 0 ? off / 16 : -(((-off) + 15) / 16);
 +  *base = vu_vino (addr);
-+  *qoff = (int) (off / 16);
++  *qoff = (int) q;
++  *field = (int) (((off - q * 16) / 4) & 3);
 +}
++
++static const unsigned int vu_field_bits[] = { 8, 4, 2, 1 };
 +
 +const char *
 +vu_emit_lq (rtx d, rtx mem)
 +{
-+  int base, qoff;
-+  vu_mem_off (mem, &base, &qoff);
++  int base, qoff, field;
++  vu_mem_off (mem, &base, &qoff, &field);
++  gcc_assert (field == 0);
 +  int fd = vu_vfno (d);
 +  unsigned int lower = (0u << 25) | ((unsigned int) 0xf << 21)
 +		       | ((unsigned int) fd << 16)
@@ -516,14 +549,15 @@ index 0000000..a7141b2
 +
 +  snprintf (vu_ubuf, sizeof vu_ubuf, "nop");
 +  snprintf (vu_lbuf, sizeof vu_lbuf, "lq $vf%d, %d($vi%d)", fd, qoff, base);
-+  return vu_bundle (0x2ff, lower);
++  return vu_with_nops (vu_bundle (0x2ff, lower), 8);
 +}
 +
 +const char *
 +vu_emit_sq (rtx s, rtx mem)
 +{
-+  int base, qoff;
-+  vu_mem_off (mem, &base, &qoff);
++  int base, qoff, field;
++  vu_mem_off (mem, &base, &qoff, &field);
++  gcc_assert (field == 0);
 +  int fs = vu_vfno (s);
 +  unsigned int lower = (1u << 25) | ((unsigned int) 0xf << 21)
 +		       | ((unsigned int) base << 16)
@@ -537,30 +571,32 @@ index 0000000..a7141b2
 +const char *
 +vu_emit_ilw (rtx d, rtx mem)
 +{
-+  int base, qoff;
-+  vu_mem_off (mem, &base, &qoff);
++  int base, qoff, field;
++  vu_mem_off (mem, &base, &qoff, &field);
 +  int it = vu_vino (d);
-+  unsigned int lower = (4u << 25) | ((unsigned int) 0x8 << 21)
++  unsigned int lower = (4u << 25) | ((unsigned int) vu_field_bits[field] << 21)
 +		       | ((unsigned int) it << 16)
 +		       | ((unsigned int) base << 11) | ((unsigned int) qoff & 0x7ff);
 +
 +  snprintf (vu_ubuf, sizeof vu_ubuf, "nop");
-+  snprintf (vu_lbuf, sizeof vu_lbuf, "ilw.x $vi%d, %d($vi%d)", it, qoff, base);
-+  return vu_bundle (0x2ff, lower);
++  snprintf (vu_lbuf, sizeof vu_lbuf, "ilw.%s $vi%d, %d($vi%d)",
++	    vu_lane_names[field], it, qoff, base);
++  return vu_with_nops (vu_bundle (0x2ff, lower), 12);
 +}
 +
 +const char *
 +vu_emit_isw (rtx s, rtx mem)
 +{
-+  int base, qoff;
-+  vu_mem_off (mem, &base, &qoff);
++  int base, qoff, field;
++  vu_mem_off (mem, &base, &qoff, &field);
 +  int it = vu_vino (s);
-+  unsigned int lower = (5u << 25) | ((unsigned int) 0x8 << 21)
++  unsigned int lower = (5u << 25) | ((unsigned int) vu_field_bits[field] << 21)
 +		       | ((unsigned int) it << 16)
 +		       | ((unsigned int) base << 11) | ((unsigned int) qoff & 0x7ff);
 +
 +  snprintf (vu_ubuf, sizeof vu_ubuf, "nop");
-+  snprintf (vu_lbuf, sizeof vu_lbuf, "isw.x $vi%d, %d($vi%d)", it, qoff, base);
++  snprintf (vu_lbuf, sizeof vu_lbuf, "isw.%s $vi%d, %d($vi%d)",
++	    vu_lane_names[field], it, qoff, base);
 +  return vu_bundle (0x2ff, lower);
 +}
 +
@@ -574,15 +610,7 @@ index 0000000..a7141b2
 +
 +  snprintf (vu_ubuf, sizeof vu_ubuf, "nop");
 +  snprintf (vu_lbuf, sizeof vu_lbuf, "iadd $vi%d, $vi%d, $vi%d", id, is, it);
-+  return vu_bundle (0x2ff, lower);
-+}
-+
-+static const char *const vu_lane_names[] = { "x", "y", "z", "w" };
-+
-+static unsigned int
-+vu_lane_bit (int lane)
-+{
-+  return 1u << (3 - lane);
++  return vu_with_nops (vu_bundle (0x2ff, lower), 8);
 +}
 +
 +const char *
@@ -603,7 +631,7 @@ index 0000000..a7141b2
 +      snprintf (vu_ubuf, sizeof vu_ubuf, "vadd.%s $vf%d, $vf%d, $vf0",
 +		vu_lane_names[lane], fd, fs);
 +      snprintf (vu_lbuf, sizeof vu_lbuf, "nop");
-+      return vu_bundle (upper, 0x8000033c);
++      return vu_with_nops (vu_bundle (upper, 0x8000033c), 3);
 +    }
 +
 +  if (alt == 2)
@@ -616,7 +644,7 @@ index 0000000..a7141b2
 +
 +      snprintf (vu_ubuf, sizeof vu_ubuf, "nop");
 +      snprintf (vu_lbuf, sizeof vu_lbuf, "mfir $vi%d, $vf%d", vi, vf);
-+      return vu_bundle (0x2ff, lower);
++      return vu_with_nops (vu_bundle (0x2ff, lower), 8);
 +    }
 +
 +  int lane = rd & 3;
@@ -627,7 +655,7 @@ index 0000000..a7141b2
 +
 +  snprintf (vu_ubuf, sizeof vu_ubuf, "nop");
 +  snprintf (vu_lbuf, sizeof vu_lbuf, "mtir $vi%d, $vf%d", vi, vf);
-+  return vu_bundle (0x2ff, lower);
++  return vu_with_nops (vu_bundle (0x2ff, lower), 8);
 +}
 +
 +const char *
@@ -651,14 +679,15 @@ index 0000000..a7141b2
 +  snprintf (vu_ubuf, sizeof vu_ubuf, "nop");
 +  snprintf (vu_lbuf, sizeof vu_lbuf, "%s $vi%d, $vi%d, %d",
 +	    op7 == 0x08 ? "iaddiu" : "isubiu", id, is, val);
-+  return vu_bundle (0x2ff, lower);
++  return vu_with_nops (vu_bundle (0x2ff, lower), 8);
 +}
 +
 +const char *
 +vu_emit_branch (rtx label)
 +{
 +  (void) label;
-+  return "\t.quad\t0x000002FF40000000 | (((%l0 - . - 8) / 8) & 0x7FF)\t"
++  return "\t.quad\t0x000002FF8000033C\t# nop | nop\n"
++	 "\t.quad\t0x000002FF40000000 | (((%l0 - . - 8) / 8) & 0x7FF)\t"
 +	 "# nop | b %l0\n"
 +	 "\t.quad\t0x000002FF8000033C\t# nop | nop (delay slot)";
 +}
@@ -671,6 +700,7 @@ index 0000000..a7141b2
 +
 +  (void) label;
 +  snprintf (vu_line, sizeof vu_line,
++	    "\t.quad\t0x000002FF8000033C\t# nop | nop\n"
 +	    "\t.quad\t0x%016llX | (((%%l2 - . - 8) / 8) & 0x7FF)\t"
 +	    "# nop | %s $vi%d, $vi%d, %%l2\n"
 +	    "\t.quad\t0x000002FF8000033C\t# nop | nop (delay slot)",
@@ -688,6 +718,7 @@ index 0000000..a7141b2
 +
 +  (void) label;
 +  snprintf (vu_line, sizeof vu_line,
++	    "\t.quad\t0x000002FF8000033C\t# nop | nop\n"
 +	    "\t.quad\t0x%016llX | (((%%l1 - . - 8) / 8) & 0x7FF)\t"
 +	    "# nop | %s $vi%d, %%l1\n"
 +	    "\t.quad\t0x000002FF8000033C\t# nop | nop (delay slot)",
@@ -707,7 +738,32 @@ index 0000000..a7141b2
 +
 +  snprintf (vu_ubuf, sizeof vu_ubuf, "nop");
 +  snprintf (vu_lbuf, sizeof vu_lbuf, "isub $vi%d, $vi%d, $vi%d", id, is, it);
-+  return vu_bundle (0x2ff, lower);
++  return vu_with_nops (vu_bundle (0x2ff, lower), 8);
++}
++
++const char *
++vu_emit_ashl_const (rtx d, rtx s, int n)
++{
++  int id = vu_vino (d), is = vu_vino (s);
++  size_t len = 0;
++
++  gcc_assert (n > 0 && n <= 15);
++  for (int k = 0; k < n; k++)
++    {
++      int src = k == 0 ? is : id;
++      unsigned int lower = 0x80000000u | ((unsigned int) src << 16)
++			   | ((unsigned int) src << 11)
++			   | ((unsigned int) id << 6) | 0x30;
++      len += snprintf (vu_line + len, sizeof vu_line - len,
++		       "%s\t.quad\t0x%08x%08x\t# nop | iadd $vi%d, $vi%d, $vi%d",
++		       len ? "\n" : "", 0x2ffu, lower, id, src, src);
++      if (len >= sizeof vu_line)
++	{
++	  len = sizeof vu_line - 1;
++	  break;
++	}
++    }
++  return vu_line;
 +}
 +
 +const char *
@@ -715,7 +771,9 @@ index 0000000..a7141b2
 +{
 +  snprintf (vu_ubuf, sizeof vu_ubuf, "nop[E]");
 +  snprintf (vu_lbuf, sizeof vu_lbuf, "nop");
-+  return vu_bundle (0x400002ff, 0x8000033c);
++  /* Pad to the next 128-bit instruction fetch line, like the
++     hand-written kernels do.  */
++  return vu_with_nops (vu_bundle (0x400002ff, 0x8000033c), 2);
 +}
 +
 +const char *
@@ -1020,10 +1078,10 @@ index 0000000..3ba6dc9
 +#endif /* GCC_VU_H */
 diff --git a/gcc/config/vu/vu.md b/gcc/config/vu/vu.md
 new file mode 100644
-index 0000000..0e98036
+index 0000000..9f9844b
 --- /dev/null
 +++ b/gcc/config/vu/vu.md
-@@ -0,0 +1,299 @@
+@@ -0,0 +1,317 @@
 +;; Machine description for the VU (PlayStation 2 vector unit).
 +;; Copyright (C) 2026 Free Software Foundation, Inc.
 +
@@ -1154,7 +1212,7 @@ index 0000000..0e98036
 +		      (label_ref (match_operand 1 "" ""))
 +		      (pc)))]
 +  ""
-+  "* return vu_emit_cond_branch_tz (0x2D, \"ibgez\", operands[0], operands[1]);")
++  "* return vu_emit_cond_branch_tz (0x2F, \"ibgez\", operands[0], operands[1]);")
 +
 +(define_insn "branch_gtz"
 +  [(set (pc)
@@ -1163,7 +1221,7 @@ index 0000000..0e98036
 +		      (label_ref (match_operand 1 "" ""))
 +		      (pc)))]
 +  ""
-+  "* return vu_emit_cond_branch_tz (0x2E, \"ibgtz\", operands[0], operands[1]);")
++  "* return vu_emit_cond_branch_tz (0x2D, \"ibgtz\", operands[0], operands[1]);")
 +
 +(define_insn "branch_lez"
 +  [(set (pc)
@@ -1172,7 +1230,16 @@ index 0000000..0e98036
 +		      (label_ref (match_operand 1 "" ""))
 +		      (pc)))]
 +  ""
-+  "* return vu_emit_cond_branch_tz (0x2F, \"iblez\", operands[0], operands[1]);")
++  "* return vu_emit_cond_branch_tz (0x2E, \"iblez\", operands[0], operands[1]);")
++
++;; The VU has no integer shift or multiply; a left shift by a constant
++;; is a sequence of IADD doublings.
++(define_insn "ashlsi3"
++  [(set (match_operand:SI 0 "register_operand" "=q")
++	(ashift:SI (match_operand:SI 1 "register_operand" "q")
++		   (match_operand:SI 2 "const_int_operand" "n")))]
++  ""
++  "* return vu_emit_ashl_const (operands[0], operands[1], INTVAL (operands[2]));")
 +
 +(define_insn "subsi3"
 +  [(set (match_operand:SI 0 "register_operand" "=q")
@@ -1246,13 +1313,22 @@ index 0000000..0e98036
 +  ""
 +  "* return vu_emit_sq (operands[1], operands[0]);")
 +
-+(define_insn "movv4sf_load"
++(define_expand "movv4sf"
++  [(set (match_operand:V4SF 0 "nonimmediate_operand")
++	(match_operand:V4SF 1 "general_operand"))]
++  ""
++  "{
++     if (MEM_P (operands[0]) && !REG_P (operands[1]))
++       operands[1] = force_reg (V4SFmode, operands[1]);
++   }")
++
++(define_insn "*vu_movv4sf_load"
 +  [(set (match_operand:V4SF 0 "register_operand" "=v")
 +	(match_operand:V4SF 1 "memory_operand" "m"))]
 +  ""
 +  "* return vu_emit_lq (operands[0], operands[1]);")
 +
-+(define_insn "movv4sf_store"
++(define_insn "*vu_movv4sf_store"
 +  [(set (match_operand:V4SF 0 "memory_operand" "=m")
 +	(match_operand:V4SF 1 "register_operand" "v"))]
 +  ""

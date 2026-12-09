@@ -5,8 +5,12 @@ program test_vu1_gcc
   use ps2_test_io
   implicit none
 
-  integer(c_int64_t), parameter :: ucode(107) = [ &
+  integer(c_int64_t), parameter :: ucode(195) = [ &
     int(z'000002ff10020000', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
@@ -17,9 +21,21 @@ program test_vu1_gcc
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff5e00285c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff5c0028a8', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff10020002', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
@@ -29,7 +45,19 @@ program test_vu1_gcc
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff10020003', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
@@ -39,7 +67,19 @@ program test_vu1_gcc
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff10020001', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
@@ -49,7 +89,19 @@ program test_vu1_gcc
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff80032970', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
@@ -59,7 +111,15 @@ program test_vu1_gcc
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff80037bf1', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
@@ -69,7 +129,15 @@ program test_vu1_gcc
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff10060001', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
@@ -79,7 +147,15 @@ program test_vu1_gcc
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff80027130', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
@@ -89,7 +165,15 @@ program test_vu1_gcc
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff01e21000', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
@@ -105,7 +189,11 @@ program test_vu1_gcc
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff52022fe0', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff52022fcc', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'400002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
@@ -115,7 +203,8 @@ program test_vu1_gcc
     int(z'000002ff8000033c', c_int64_t) &
   ]
 
-  integer :: nq_try, i, status, failures
+  integer :: nq_try, i, status, failures, q
+  integer(c_int32_t), pointer :: vu1i(:)
   integer(c_int32_t) :: params(4)
   integer(c_int32_t) :: in0(4 * (3 + 2 * 4))
   integer(c_int32_t) :: dst(4 * 4)
@@ -151,6 +240,14 @@ program test_vu1_gcc
     end do
   end do
 
+  call c_f_pointer (transfer (int(z'1100C000', c_intptr_t), c_null_ptr), &
+                    vu1i, [4096])
+  do q = 0, 40
+    if (any (vu1i (q * 4 + 1:q * 4 + 4) /= 0)) then
+      write(line_fmt, '(A,I0,A,4(I0,1X))') "Q", q, ":", vu1i (q * 4 + 1:q * 4 + 4)
+      call out_line (trim (line_fmt))
+    end if
+  end do
   write(line_fmt, '(A,I0)') "SUMMARY failures=", failures
   call out_line(trim(line_fmt))
   call out_line("__PS2_DONE__ 0")
