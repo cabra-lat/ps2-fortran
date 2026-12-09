@@ -112,6 +112,13 @@ make all-gcc
 - `gcc/common/config/vu/vu-common.cc` - common hooks.
 - `gcc/config/vu/t-vu` - make fragment.
 
+## Tests
+
+`tests/vu/` holds the kernel sources of the VU1 GCC tests; run
+`scripts/gen-vu-tests.sh` after a backend change to regenerate the
+embedded microcode of `test_vu1_gcc`, `test_vu1_gcc_call` and
+`test_vu1_gcc_abi`.
+
 ## Limitations
 
 - One operation per bundle (no dual-issue packing yet); explicit NOP
