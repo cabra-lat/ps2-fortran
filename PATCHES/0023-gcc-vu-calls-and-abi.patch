@@ -1,0 +1,697 @@
+diff -ruN a/gcc/config/vu/vu.cc b/gcc/config/vu/vu.cc
+--- a/gcc/config/vu/vu.cc	2026-12-09 08:18:31.826402284 -0300
++++ b/gcc/config/vu/vu.cc	2026-12-09 08:18:31.830044773 -0300
+@@ -17,6 +17,8 @@
+    along with GCC; see the file COPYING3.  If not see
+    <http://www.gnu.org/licenses/>.  */
+ 
++#define IN_TARGET_CODE 1
++
+ #include "config.h"
+ #include "system.h"
+ #include "coretypes.h"
+@@ -31,6 +33,7 @@
+ #include "insn-modes.h"
+ #include "optabs.h"
+ #include "regs.h"
++#include "hard-reg-set.h"
+ #include "emit-rtl.h"
+ #include "recog.h"
+ #include "diagnostic-core.h"
+@@ -45,8 +48,39 @@
+ #include "builtins.h"
+ #include "function.h"
+ #include "targhooks.h"
++#include "cgraph.h"
+ #include "config/vu/vu-protos.h"
+ 
++/* Assembly operand printing.  */
++
++void
++vu_print_operand (FILE *stream, rtx x, int code)
++{
++  if (code == 'a')
++    {
++      vu_print_operand_address (stream, x);
++      return;
++    }
++
++  if (REG_P (x))
++    fputs (reg_names[REGNO (x)], stream);
++  else if (CONST_INT_P (x))
++    fprintf (stream, HOST_WIDE_INT_PRINT_DEC, INTVAL (x));
++  else if (MEM_P (x))
++    vu_print_operand_address (stream, XEXP (x, 0));
++  else
++    output_addr_const (stream, x);
++}
++
++void
++vu_print_operand_address (FILE *stream, rtx x)
++{
++  if (REG_P (x))
++    fputs (reg_names[REGNO (x)], stream);
++  else
++    output_addr_const (stream, x);
++}
++
+ /* Return true if REGNO can hold a value of machine mode MODE.  */
+ 
+ bool
+@@ -106,9 +140,13 @@
+   if (!REG_P (x) || !vu_regno_ok_for_base_p (REGNO (x)))
+     return false;
+ 
+-  /* The VU addresses qwords; word selection is static, so the offset
+-     must keep the wanted value in the x lane.  */
+-  return (off % 16) == 0 && off >= -1024 * 16 && off <= 1023 * 16;
++  /* Offsets are static byte displacements.  Qword accesses must be
++     qword aligned; word accesses select a lane within the qword.  */
++  if (off < -1024 * 16 || off > 1023 * 16 + 15)
++    return false;
++  if (mode == V4SFmode || mode == SFmode)
++    return (off % 16) == 0;
++  return (off % 4) == 0;
+ }
+ 
+ /* Argument passing.  */
+@@ -466,25 +504,28 @@
+ 
+   if (alt == 2)
+     {
++      /* VI <- VF: MTIR viD, vfS.lane.  */
+       int lane = rs & 3;
+       int vi = rd - VI_REG_FIRST, vf = rs / 4;
+-      unsigned int lower = 0x80000000u | (vu_lane_bit (lane) << 21)
+-			   | ((unsigned int) vf << 16) | ((unsigned int) vi << 11)
+-			   | (0xfu << 6) | 0x3d;
++      unsigned int lower = 0x80000000u | ((unsigned int) lane << 21)
++			   | ((unsigned int) vi << 16) | ((unsigned int) vf << 11)
++			   | (0xfu << 6) | 0x3c;
+ 
+       snprintf (vu_ubuf, sizeof vu_ubuf, "nop");
+-      snprintf (vu_lbuf, sizeof vu_lbuf, "mfir $vi%d, $vf%d", vi, vf);
++      snprintf (vu_lbuf, sizeof vu_lbuf, "mtir $vi%d, $vf%d", vi, vf);
+       return vu_with_nops (vu_bundle (0x2ff, lower), 8);
+     }
+ 
++  /* VF <- VI: MFIR vfD.mask, viS.  */
+   int lane = rd & 3;
+   int vi = rs - VI_REG_FIRST, vf = rd / 4;
+-  unsigned int lower = 0x80000000u | ((unsigned int) lane << 21)
+-		       | ((unsigned int) vi << 16) | ((unsigned int) vf << 11)
+-		       | (0xfu << 6) | 0x3c;
++  unsigned int lower = 0x80000000u | (vu_lane_bit (lane) << 21)
++		       | ((unsigned int) vf << 16) | ((unsigned int) vi << 11)
++		       | (0xfu << 6) | 0x3d;
+ 
+   snprintf (vu_ubuf, sizeof vu_ubuf, "nop");
+-  snprintf (vu_lbuf, sizeof vu_lbuf, "mtir $vi%d, $vf%d", vi, vf);
++  snprintf (vu_lbuf, sizeof vu_lbuf, "mfir $vf%d.%s, $vi%d", vf,
++	    vu_lane_names[lane], vi);
+   return vu_with_nops (vu_bundle (0x2ff, lower), 8);
+ }
+ 
+@@ -615,14 +656,280 @@
+   return vu_bundle (0x2ff, 0x8000033c);
+ }
+ 
++const char *
++vu_emit_jr_ra (void)
++{
++  snprintf (vu_line, sizeof vu_line,
++	    "\t.quad\t0x%016llX\t# nop | jr $vi15\n"
++	    "\t.quad\t0x000002FF8000033C\t# nop | nop (delay slot)",
++	    0x000002FF00000000ull | (0x24ull << 25) | (15ull << 11));
++  vu_begin ();
++  vu_flush_pending ();
++  vu_raw (vu_line);
++  return vu_text;
++}
++
++/* Emit a call to TARGET (a symbol, label or register).  OPNO is the
++   operand number printed for a direct target.  */
++
++const char *
++vu_emit_call (rtx target, int opno)
++{
++  if (SYMBOL_REF_P (target) || LABEL_REF_P (target))
++    snprintf (vu_line, sizeof vu_line,
++	      "\t.quad\t0x%016llX | (((%%a%d - . - 8) / 8) & 0x7FF)\t"
++	      "# nop | bal $vi15, %%a%d\n"
++	      "\t.quad\t0x000002FF8000033C\t# nop | nop (delay slot)",
++	      0x000002FF00000000ull | (0x21ull << 25) | (15ull << 16),
++	      opno, opno);
++  else
++    {
++      int is = vu_vino (target);
++      snprintf (vu_line, sizeof vu_line,
++		"\t.quad\t0x%016llX\t# nop | jalr $vi15, $vi%d\n"
++		"\t.quad\t0x000002FF8000033C\t# nop | nop (delay slot)",
++		0x000002FF00000000ull | (0x25ull << 25) | (15ull << 16)
++		| ((unsigned int) is << 11), is);
++    }
++  vu_begin ();
++  vu_flush_pending ();
++  vu_raw (vu_line);
++  return vu_text;
++}
++
++/* Expand a call.  VALUE is the return value location or NULL; ADDR is
++   the function address (the operand of the call's MEM).  */
++
++void
++vu_expand_call (rtx value, rtx addr, rtx nargs)
++{
++  rtx target;
++
++  if (MEM_P (addr))
++    addr = XEXP (addr, 0);
++  if (SYMBOL_REF_P (addr) || LABEL_REF_P (addr))
++    target = addr;
++  else
++    target = force_reg (Pmode, addr);
++  if (value)
++    emit_call_insn (gen_call_value_internal (value, target, nargs));
++  else
++    emit_call_insn (gen_call_internal (target, nargs));
++}
++
++/* Stack frames.
++
++   The stack pointer is a qword index into VU data memory, while RTL
++   offsets count bytes: static byte offsets in memory references are
++   converted to qword offsets (plus a lane for word accesses) when the
++   instruction is emitted.  The prologue moves the stack pointer by
++   frame_size / 16 qwords, and the argument pointer is eliminated to
++   the stack pointer with a byte offset equal to the frame size, so
++   incoming arguments keep addressing the same memory.
++
++   The frame layout (from the stack pointer up) is: outgoing arguments,
++   local variables, saved callee-saved registers, saved return address.
++   Callee-saved registers are saved unconditionally - the frame layout
++   must not depend on register allocation decisions.  */
++
++/* Every callee-saved register owns one stack slot.  */
++
++static bool
++vu_save_reg_p (unsigned int regno)
++{
++  if (fixed_regs[regno] || call_used_regs[regno])
++    return false;
++  /* The return address register is saved explicitly in its own slot.  */
++  if (regno == RETURN_ADDR_REGNUM)
++    return false;
++  return regno >= VI_REG_FIRST || (regno & 3) == 0;
++}
++
++static HOST_WIDE_INT
++vu_saved_area_size (void)
++{
++  HOST_WIDE_INT size = 0;
++
++  for (unsigned int regno = 0; regno < TOTAL_REG_COUNT; regno++)
++    if (vu_save_reg_p (regno))
++      size += 16;
++  return size;
++}
++
++/* Offset of REGNO's save slot within the saved area.  */
++
++static HOST_WIDE_INT
++vu_saved_reg_offset (unsigned int regno)
++{
++  HOST_WIDE_INT off = 0;
++
++  for (unsigned int r = 0; r < TOTAL_REG_COUNT; r++)
++    {
++      if (!vu_save_reg_p (r))
++	continue;
++      if (r == regno)
++	return off;
++      off += 16;
++    }
++  gcc_unreachable ();
++}
++
++/* Byte offset of the bottom of the saved area (and of the local area).  */
++
++static HOST_WIDE_INT
++vu_frame_base (void)
++{
++  return get_frame_size ().to_constant ()
++	 + crtl->outgoing_args_size.to_constant ();
++}
++
++static HOST_WIDE_INT
++vu_ra_offset (void)
++{
++  return vu_frame_base () + vu_saved_area_size ();
++}
++
++static HOST_WIDE_INT
++vu_frame_size (void)
++{
++  HOST_WIDE_INT size = vu_frame_base () + vu_saved_area_size ();
++  if (!crtl->is_leaf)
++    size += 16;			/* saved return address */
++  return (size + 15) & ~(HOST_WIDE_INT) 15;
++}
++
++HOST_WIDE_INT
++vu_initial_elimination_offset (int from, int to)
++{
++  (void) from;
++  (void) to;
++  return vu_frame_size ();
++}
++
++/* The entry point of a microcode image is the root of the call graph:
++   it ends with the E bit instead of returning to a caller and does not
++   save anything for one.  */
++static bool vu_current_entry;
++static bool vu_entry_selected;
++
++static bool
++vu_entry_function_p (void)
++{
++  if (vu_entry_selected)
++    return false;
++  cgraph_node *node = cgraph_node::get (current_function_decl);
++  if (node != NULL && node->callers != NULL)
++    return false;
++  vu_entry_selected = true;
++  return true;
++}
++
++static rtx
++vu_stack_slot (HOST_WIDE_INT off)
++{
++  rtx addr = gen_rtx_PLUS (Pmode, stack_pointer_rtx, GEN_INT (off));
++  return gen_rtx_MEM (SImode, addr);
++}
++
++void
++vu_expand_prologue (void)
++{
++  HOST_WIDE_INT size = vu_frame_size ();
++
++  vu_current_entry = vu_entry_function_p ();
++
++  if (vu_current_entry)
++    {
++      /* The entry function is reached through the stub at address 0
++	 and initializes the stack pointer: the stack starts at the
++	 top of VU1 data memory and grows down.  */
++      emit_insn (gen_vu_entry_alias ());
++      emit_insn (gen_movsi_const (stack_pointer_rtx,
++				 GEN_INT (VU_STACK_TOP_QWORDS)));
++    }
++
++  if (size)
++    emit_insn (gen_addsi3_imm (stack_pointer_rtx, stack_pointer_rtx,
++			      GEN_INT (-size / 16)));
++  if (vu_current_entry)
++    return;
++
++  for (unsigned int regno = 0; regno < TOTAL_REG_COUNT; regno++)
++    if (vu_save_reg_p (regno))
++      {
++	HOST_WIDE_INT off = vu_frame_base () + vu_saved_reg_offset (regno);
++	rtx addr = gen_rtx_PLUS (Pmode, stack_pointer_rtx, GEN_INT (off));
++	if (regno < VI_REG_FIRST)
++	  emit_insn (gen_vu_stack_save_vf (gen_rtx_MEM (V4SFmode, addr),
++					  gen_rtx_REG (V4SFmode, regno)));
++	else
++	  emit_insn (gen_movsi_store (gen_rtx_MEM (SImode, addr),
++				     gen_rtx_REG (SImode, regno)));
++      }
++  if (!crtl->is_leaf)
++    emit_insn (gen_movsi_store (vu_stack_slot (vu_ra_offset ()),
++			       gen_rtx_REG (SImode, RETURN_ADDR_REGNUM)));
++}
++
++void
++vu_expand_epilogue (void)
++{
++  HOST_WIDE_INT size = vu_frame_size ();
++
++  if (vu_current_entry)
++    {
++      emit_insn (gen_return_entry ());
++      return;
++    }
++  if (!crtl->is_leaf)
++    emit_insn (gen_movsi_load (gen_rtx_REG (SImode, RETURN_ADDR_REGNUM),
++			      vu_stack_slot (vu_ra_offset ())));
++  for (unsigned int regno = TOTAL_REG_COUNT; regno-- > 0; )
++    if (vu_save_reg_p (regno))
++      {
++	HOST_WIDE_INT off = vu_frame_base () + vu_saved_reg_offset (regno);
++	rtx addr = gen_rtx_PLUS (Pmode, stack_pointer_rtx, GEN_INT (off));
++	if (regno < VI_REG_FIRST)
++	  emit_insn (gen_vu_stack_restore_vf (gen_rtx_REG (V4SFmode, regno),
++					     gen_rtx_MEM (V4SFmode, addr)));
++	else
++	  emit_insn (gen_movsi_load (gen_rtx_REG (SImode, regno),
++				    gen_rtx_MEM (SImode, addr)));
++      }
++  if (size)
++    emit_insn (gen_addsi3_imm (stack_pointer_rtx, stack_pointer_rtx,
++			      GEN_INT (size / 16)));
++  emit_jump_insn (gen_simple_return ());
++}
++
+ /* Target hooks.  */
+ 
++/* Target hooks.  */
++
++/* There is no unwinder and the microprogram is not debuggable through
++   a frame pointer, so never allocate one: the argument pointer is
++   always eliminated to the stack pointer.  */
++static void
++vu_option_override (void)
++{
++  flag_omit_frame_pointer = 1;
++  /* The prologue carries the entry-point symbol and the stack setup;
++     keep it at the start of the function.  */
++  flag_shrink_wrap = 0;
++  /* Address 0 is ordinary VU data memory: never assume a null
++     dereference is undefined.  */
++  flag_delete_null_pointer_checks = 0;
++}
++
+ static bool
+ vu_vector_mode_supported_p (machine_mode mode)
+ {
+   return mode == V4SFmode;
+ }
+ 
++#undef TARGET_OPTION_OVERRIDE
++#define TARGET_OPTION_OVERRIDE vu_option_override
++
+ #undef TARGET_VECTOR_MODE_SUPPORTED_P
+ #define TARGET_VECTOR_MODE_SUPPORTED_P vu_vector_mode_supported_p
+ 
+diff -ruN a/gcc/config/vu/vu.h b/gcc/config/vu/vu.h
+--- a/gcc/config/vu/vu.h	2026-12-09 08:18:31.826449371 -0300
++++ b/gcc/config/vu/vu.h	2026-12-09 08:18:31.830117646 -0300
+@@ -42,8 +42,13 @@
+ #define FIRST_PSEUDO_REGISTER TOTAL_REG_COUNT
+ 
+ #define STACK_POINTER_REGNUM VI_REG (1)
+-#define FRAME_POINTER_REGNUM VI_REG (1)
+-#define ARG_POINTER_REGNUM VI_REG (1)
++/* Stack top (qword index) used by the entry function: VU1 data memory
++   is 4096 qwords.  */
++#define VU_STACK_TOP_QWORDS 4096
++/* The argument pointer is a virtual register: it is eliminated to the
++   stack pointer with an offset equal to the size of the frame.  */
++#define FRAME_POINTER_REGNUM VI_REG (13)
++#define ARG_POINTER_REGNUM VI_REG (13)
+ #define STATIC_CHAIN_REGNUM VI_REG (14)
+ #define RETURN_ADDR_REGNUM VI_REG (15)
+ 
+@@ -79,7 +84,10 @@
+ #define TARGET_SUPPORTS_WIDE_INT 1
+ 
+ #define FUNCTION_BOUNDARY 64
+-#define PARM_BOUNDARY 32
++#define PARM_BOUNDARY 128
++/* Qword-aligned stack objects: qword accesses (LQ/SQ) need it and it
++   keeps every static stack offset addressable.  */
++#define LOCAL_ALIGNMENT(TYPE, ALIGNMENT) MAX ((ALIGNMENT), 128)
+ #define STACK_BOUNDARY 128
+ 
+ /* Registers.  */
+@@ -95,22 +103,25 @@
+   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,					\
+   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,					\
+   0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0,					\
+-  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0					\
++  0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0					\
+ }
+ 
++/* Callee-saved: the high VF registers and VI6-VI9 (saved by every
++   function); everything else is caller-saved.  The return address
++   register is clobbered explicitly by call insns.  */
+ #define CALL_USED_REGISTERS {						\
+   1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,					\
+-  1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0,					\
+-  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,					\
+-  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,					\
+-  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,					\
+-  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,					\
+-  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,					\
+-  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,					\
+-  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,					\
+-  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,					\
++  1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,					\
++  1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,					\
++  1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,					\
++  1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,					\
++  1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,					\
++  1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,					\
++  1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,					\
++  1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,					\
++  1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,					\
+   0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1,					\
+-  1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1					\
++  1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0					\
+ }
+ 
+ enum reg_class
+@@ -169,9 +180,9 @@
+ #define EXIT_IGNORE_STACK 0
+ #define ELIMINABLE_REGS {{ ARG_POINTER_REGNUM, STACK_POINTER_REGNUM }}
+ #define INITIAL_ELIMINATION_OFFSET(FROM, TO, OFFSET) \
+-  do { (OFFSET) = 0; } while (0)
++  do { (OFFSET) = vu_initial_elimination_offset ((FROM), (TO)); } while (0)
+ #define INITIAL_FRAME_ADDRESS_RTX (stack_pointer_rtx)
+-#define EPILOGUE_USES(REGNO) 0
++#define EPILOGUE_USES(REGNO) ((REGNO) == RETURN_ADDR_REGNUM)
+ #define RETURN_ADDR_RTX(COUNT, FRAME)					\
+   ((COUNT) == 0 ? gen_rtx_REG (Pmode, RETURN_ADDR_REGNUM) : const0_rtx)
+ #define INCOMING_RETURN_ADDR_RTX gen_rtx_REG (Pmode, RETURN_ADDR_REGNUM)
+@@ -230,6 +241,8 @@
+ #define BSS_SECTION_ASM_OP "\t.bss"
+ #define GLOBAL_ASM_OP "\t.globl\t"
+ #define ASM_COMMENT_START "#"
++#define PRINT_OPERAND(STREAM, X, CODE) vu_print_operand (STREAM, X, CODE)
++#define PRINT_OPERAND_ADDRESS(STREAM, X) vu_print_operand_address (STREAM, X)
+ #define ASM_APP_ON ""
+ #define ASM_APP_OFF ""
+ #define USER_LABEL_PREFIX ""
+@@ -241,9 +254,6 @@
+ 
+ #undef ASM_OUTPUT_LABEL
+ #define ASM_OUTPUT_LABEL(STREAM, NAME)			\
+-  do {							\
+-    vu_asm_flush_pending ((void *) (STREAM));		\
+-    fprintf ((STREAM), "%s:\n", (NAME));			\
+-  } while (0)
++  vu_asm_output_label ((void *) (STREAM), (NAME))
+ 
+ #endif /* GCC_VU_H */
+diff -ruN a/gcc/config/vu/vu.md b/gcc/config/vu/vu.md
+--- a/gcc/config/vu/vu.md	2026-12-09 08:18:31.826491570 -0300
++++ b/gcc/config/vu/vu.md	2026-12-09 08:18:31.830175937 -0300
+@@ -9,11 +9,18 @@
+ (define_constants
+   [(UNSPECV_NOP 0)])
+ 
++(define_predicate "vu_call_operand"
++  (match_code "symbol_ref,label_ref,reg"))
++
+ (define_register_constraint "v" "VF_REGS"
+   "A 128-bit VF register.")
+ (define_register_constraint "q" "VI_REGS"
+   "A 32-bit VI register.")
+ 
++(define_constraint "S"
++  "A symbolic address."
++  (match_code "symbol_ref,label_ref"))
++
+ (define_constraint "J"
+   "A signed 15-bit immediate for IADDIU/ISUBIU."
+   (and (match_code "const_int")
+@@ -24,32 +31,82 @@
+   (and (match_code "const_int")
+        (match_test "IN_RANGE (ival, 0, 2047)")))
+ 
+-;; Prologue and epilogue are empty: this port is leaf-only for now.
++;; Prologue and epilogue manage the stack frame; calls are supported
++;; with a caller-saved register convention.
+ (define_expand "prologue"
+   [(const_int 0)]
+   ""
+-  "")
++  "vu_expand_prologue (); DONE;")
+ 
+ (define_expand "epilogue"
+-  [(simple_return)]
++  [(const_int 0)]
+   ""
+-  "")
++  "vu_expand_epilogue (); DONE;")
+ 
+ (define_insn "return"
+   [(return)]
+   ""
+-  "* return vu_emit_end ();")
++  "* return vu_emit_jr_ra ();")
+ 
+ (define_insn "simple_return"
+   [(simple_return)]
+   ""
++  "* return vu_emit_jr_ra ();")
++
++;; Return of the entry function: the E bit ends the microprogram.
++(define_insn "return_entry"
++  [(unspec_volatile [(const_int 1)] UNSPECV_NOP)]
++  ""
+   "* return vu_emit_end ();")
+ 
++
++(define_insn "vu_entry_alias"
++  [(unspec_volatile [(const_int 3)] UNSPECV_NOP)]
++  ""
++  ".Lvu_entry:")
++
+ (define_insn "jump"
+   [(set (pc) (label_ref (match_operand 0 "" "")))]
+   ""
+   "* return vu_emit_branch (operands[0]);")
+ 
++(define_expand "call"
++  [(parallel [(call (match_operand 0 "")
++		    (match_operand 1 ""))
++	      (use (match_operand 2 ""))])]	;; next_arg_reg
++  ""
++  "{
++     vu_expand_call (NULL_RTX, XEXP (operands[0], 0), operands[1]);
++     DONE;
++   }")
++
++(define_expand "call_value"
++  [(parallel [(set (match_operand 0 "")
++		   (call (match_operand 1 "")
++			 (match_operand 2 "")))
++	      (use (match_operand 3 ""))])]	;; next_arg_reg
++  ""
++  "{
++     vu_expand_call (operands[0], XEXP (operands[1], 0), operands[2]);
++     DONE;
++   }")
++
++(define_insn "call_internal"
++  [(call (mem:SI (match_operand 0 "vu_call_operand" "q,S"))
++	 (match_operand 1 "" ""))
++   (clobber (reg:SI 143))]	; $vi15, the return address]
++  ""
++  "* return vu_emit_call (operands[0], 0);")
++
++(define_insn "call_value_internal"
++  [(set (match_operand 0 "register_operand" "")
++	(call (mem:SI (match_operand 1 "vu_call_operand" "q,S"))
++	      (match_operand 2 "" "")))
++   (clobber (reg:SI 143))]	; $vi15, the return address]
++  ""
++  "* return vu_emit_call (operands[1], 1);")
++
++
+ (define_expand "cbranchsi4"
+   [(set (pc)
+ 	(if_then_else (match_operator 0 "ordered_comparison_operator"
+@@ -250,6 +307,25 @@
+   ""
+   "* return vu_emit_sq (operands[1], operands[0]);")
+ 
++(define_insn "*vu_movv4sf_reg"
++  [(set (match_operand:V4SF 0 "register_operand" "=v")
++	(match_operand:V4SF 1 "register_operand" "v"))]
++  ""
++  "* return vu_emit_move (operands[0], operands[1]);")
++
++;; Callee-saved register stack slots (used by the prologue/epilogue).
++(define_insn "vu_stack_save_vf"
++  [(set (match_operand:V4SF 0 "memory_operand" "=m")
++	(match_operand:V4SF 1 "register_operand" "v"))]
++  ""
++  "* return vu_emit_sq (operands[1], operands[0]);")
++
++(define_insn "vu_stack_restore_vf"
++  [(set (match_operand:V4SF 0 "register_operand" "=v")
++	(match_operand:V4SF 1 "memory_operand" "m"))]
++  ""
++  "* return vu_emit_lq (operands[0], operands[1]);")
++
+ (define_insn "movsi_load"
+   [(set (match_operand:SI 0 "register_operand" "=q")
+ 	(match_operand:SI 1 "memory_operand" "m"))]
+diff -ruN a/gcc/config/vu/vu-merge.h b/gcc/config/vu/vu-merge.h
+--- a/gcc/config/vu/vu-merge.h	2026-12-09 08:18:31.826547765 -0300
++++ b/gcc/config/vu/vu-merge.h	2026-12-09 08:18:31.830228752 -0300
+@@ -51,6 +51,29 @@
+ 	   vu_pending_up, 0x8000033cu, vu_pending_uasm);
+ }
+ 
++/* Output a label.  The first label of the section is preceded by the
++   startup stub: execution starts at address 0, which is not
++   necessarily the entry function, and branches to the .Lvu_entry
++   symbol defined at the entry function's prologue.  */
++
++void
++vu_asm_output_label (void *stream, const char *name)
++{
++  static bool stub_emitted;
++  FILE *f = (FILE *) stream;
++
++  vu_asm_flush_pending (stream);
++  if (!stub_emitted)
++    {
++      stub_emitted = true;
++      fprintf (f, "\t.quad\t0x000002FF40000000 | (((.Lvu_entry - . - 8) / 8) & 0x7FF)\t# nop | b .Lvu_entry\n");
++      fprintf (f, "\t.quad\t0x000002FF8000033C\t# nop | nop (delay slot)\n");
++      fprintf (f, "\t.quad\t0x400002FF8000033C\t# nop[E] | nop\n");
++      fprintf (f, "\t.quad\t0x000002FF8000033C\t# nop | nop\n");
++    }
++  fprintf (f, "%s:\n", name);
++}
++
+ static void
+ vu_put_upper (unsigned int up, const char *uasm)
+ {
+diff -ruN a/gcc/config/vu/vu-protos.h b/gcc/config/vu/vu-protos.h
+--- a/gcc/config/vu/vu-protos.h	2026-12-09 08:18:31.826615459 -0300
++++ b/gcc/config/vu/vu-protos.h	2026-12-09 08:18:31.830320970 -0300
+@@ -22,12 +22,15 @@
+ #define GCC_VU_PROTOS_H
+ 
+ extern void vu_asm_flush_pending (void *);
++extern void vu_asm_output_label (void *, const char *);
+ 
+ extern bool vu_hard_regno_mode_ok (unsigned int, machine_mode);
+ extern bool vu_regno_ok_for_base_p (int);
+ extern bool vu_function_arg_regno_p (unsigned int);
+ 
+ #ifdef RTX_CODE
++extern void vu_print_operand (FILE *, rtx, int);
++extern void vu_print_operand_address (FILE *, rtx);
+ extern const char *vu_emit_add (rtx, rtx, rtx);
+ extern const char *vu_emit_alu (unsigned int, const char *, const char *,
+ 			       rtx, rtx, rtx);
+@@ -48,6 +51,13 @@
+ extern const char *vu_emit_ilw (rtx, rtx);
+ extern const char *vu_emit_isw (rtx, rtx);
+ extern const char *vu_emit_nop (void);
++extern const char *vu_emit_jr_ra (void);
++extern const char *vu_emit_call (rtx, int);
++extern void vu_expand_call (rtx, rtx, rtx);
++extern void vu_expand_prologue (void);
++extern void vu_expand_epilogue (void);
+ #endif
+ 
++extern HOST_WIDE_INT vu_initial_elimination_offset (int, int);
++
+ #endif /* GCC_VU_PROTOS_H */

@@ -13,9 +13,12 @@ Status: first working cut.
   delay slots, and `nop[E]` program end.
 - Encodings are cross-checked against `scripts/vu1-asm.py` (the ISA
   oracle) and assemble with the PS2 MIPS assembler.
-- Straight-line kernels run on PS2 hardware through `vu1_exec`.
-- Open: hardware validation of loop kernels, dual-issue bundling,
-  calls/stack ABI.
+- Loop kernels and functions with calls run on PS2 hardware and under
+  PCSX2 through `vu1_exec` (`test_vu1_gcc`, `test_vu1_gcc_call`).
+- Function calls: direct (`bal`) and indirect (`jalr`), returns with
+  `jr`, stack frames, callee-saved registers.
+- Open: dual-issue scheduling, wider ABI coverage, VU0 memory size
+  option.
 
 ## Register model
 
@@ -52,6 +55,28 @@ aligned.
 Arguments: integers in `$vi2-$vi5`, floats/vectors in `$vf1-$vf4`;
 return values in `$vi2` / `$vf1`.
 
+## Calls and stack frames
+
+- Calls: direct `bal , target` and indirect `jalr , reg`;
+  the return address is `` and returns are `jr `.
+- The stack pointer `` is a qword index; the entry function sets it
+  to `VU_STACK_TOP_QWORDS` (4096, the top of VU1 data memory) and
+  frames grow down.
+- The argument pointer `` is a virtual register eliminated to the
+  stack pointer with a byte offset equal to the frame size, so incoming
+  stack arguments keep their addresses.
+- Frame layout from the stack pointer up: outgoing arguments, local
+  variables, saved callee-saved registers, saved return address.
+- Callee-saved: ``-``, ``-`` and `` (plus the
+  return address).  They are saved unconditionally so the frame layout
+  does not depend on register-allocation decisions.
+- The entry point is the call-graph root: a stub at address 0 branches
+  to it (the `.Lvu_entry` symbol) and it ends with the E bit instead of
+  returning.
+
+Forced options: `-fomit-frame-pointer`, `-fno-shrink-wrap` and
+`-fno-delete-null-pointer-checks` (address 0 is ordinary memory).
+
 ## Building
 
 ```
@@ -86,7 +111,11 @@ make all-gcc
 
 - One operation per bundle (no dual-issue packing yet); explicit NOP
   padding provides the pipeline hazard distances.
-- No calls, no general stack frame yet; leaf functions only.
+- No `sibcall`, `alloca`, nested functions or exception handling.
+- Call and branch targets must lie within +/-1024 bundles (11-bit
+  offset) of the branch.
+- `SF`/`V4SF` memory accesses (`lq/sq`) must be qword aligned; all
+  stack objects are qword aligned.
 - Integer multiply/shift only as constant-folding sequences.
 - Memory addressing requires qword-multiple static offsets.
 
