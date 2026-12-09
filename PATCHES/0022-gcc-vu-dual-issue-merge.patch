@@ -1,0 +1,276 @@
+diff -ruN a/gcc/config/vu/vu.cc b/gcc/config/vu/vu.cc
+--- a/gcc/config/vu/vu.cc	2026-12-09 01:46:03.082364543 -0300
++++ b/gcc/config/vu/vu.cc	2026-12-09 01:46:03.108047988 -0300
+@@ -224,6 +224,9 @@
+ static char vu_ubuf[64];
+ static char vu_lbuf[64];
+ static char vu_line[2048];
++static char vu_text[4096];
++
++#include "config/vu/vu-merge.h"
+ 
+ static int
+ vu_vfno (rtx op)
+@@ -243,30 +246,45 @@
+   return REGNO (op) - VI_REG_FIRST;
+ }
+ 
++/* Emit one bundle.  An upper-only operation is held pending and merged
++   with the next lower operation (dual issue); a NOP lower slot merges
++   with a pending upper.  */
++
+ static const char *
+ vu_bundle (unsigned int upper, unsigned int lower)
+ {
+-  snprintf (vu_line, sizeof vu_line, "\t.quad\t0x%08x%08x\t# %s | %s",
+-	    upper, lower, vu_ubuf, vu_lbuf);
+-  return vu_line;
++  bool up = upper != 0x2ff;
++  bool lo = lower != 0x8000033c;
++
++  vu_begin ();
++  if (up && (upper & 0x40000000u))
++    {
++      vu_flush_pending ();
++      vu_append (upper, lower, vu_ubuf, vu_lbuf);
++    }
++  else if (up && !lo)
++    vu_put_upper (upper, vu_ubuf);
++  else if (!up)
++    vu_put_lower (lower, vu_lbuf);
++  else
++    {
++      vu_flush_pending ();
++      vu_append (upper, lower, vu_ubuf, vu_lbuf);
++    }
++  return vu_text;
+ }
+ 
+-/* The VU does not interlock dependent operations: append explicit
+-   NOP bundles after an instruction whose result needs time to
+-   become visible.  A scheduling pass can remove them later.  */
+-static char vu_text[4096];
++/* Append N explicit NOP bundles to the current bundle text.  A
++   pending upper operation is merged with the first NOP.  */
+ 
+ static const char *
+ vu_with_nops (const char *insn, int n)
+ {
+-  size_t len = 0;
+   int k;
+ 
+-  len += snprintf (vu_text, sizeof vu_text, "%s", insn);
+-  for (k = 0; k < n && len < sizeof vu_text; k++)
+-    len += snprintf (vu_text + len, sizeof vu_text - len,
+-		     "\n\t.quad\t0x%08x%08x\t# nop | nop",
+-		     0x2ffu, 0x8000033cu);
++  (void) insn;
++  for (k = 0; k < n; k++)
++    vu_put_lower (0x8000033c, "nop");
+   return vu_text;
+ }
+ 
+@@ -498,10 +516,14 @@
+ vu_emit_branch (rtx label)
+ {
+   (void) label;
+-  return "\t.quad\t0x000002FF8000033C\t# nop | nop\n"
+-	 "\t.quad\t0x000002FF40000000 | (((%l0 - . - 8) / 8) & 0x7FF)\t"
+-	 "# nop | b %l0\n"
+-	 "\t.quad\t0x000002FF8000033C\t# nop | nop (delay slot)";
++  snprintf (vu_line, sizeof vu_line,
++	    "\t.quad\t0x000002FF40000000 | (((%%l0 - . - 8) / 8) & 0x7FF)\t"
++	    "# nop | b %%l0\n"
++	    "\t.quad\t0x000002FF8000033C\t# nop | nop (delay slot)");
++  vu_begin ();
++  vu_flush_pending ();
++  vu_raw (vu_line);
++  return vu_text;
+ }
+ 
+ const char *
+@@ -512,7 +534,6 @@
+ 
+   (void) label;
+   snprintf (vu_line, sizeof vu_line,
+-	    "\t.quad\t0x000002FF8000033C\t# nop | nop\n"
+ 	    "\t.quad\t0x%016llX | (((%%l2 - . - 8) / 8) & 0x7FF)\t"
+ 	    "# nop | %s $vi%d, $vi%d, %%l2\n"
+ 	    "\t.quad\t0x000002FF8000033C\t# nop | nop (delay slot)",
+@@ -520,7 +541,10 @@
+ 	    | ((unsigned long long) ia << 16)
+ 	    | ((unsigned long long) ib << 11),
+ 	    name, ia, ib);
+-  return vu_line;
++  vu_begin ();
++  vu_flush_pending ();
++  vu_raw (vu_line);
++  return vu_text;
+ }
+ 
+ const char *
+@@ -530,14 +554,16 @@
+ 
+   (void) label;
+   snprintf (vu_line, sizeof vu_line,
+-	    "\t.quad\t0x000002FF8000033C\t# nop | nop\n"
+ 	    "\t.quad\t0x%016llX | (((%%l1 - . - 8) / 8) & 0x7FF)\t"
+ 	    "# nop | %s $vi%d, %%l1\n"
+ 	    "\t.quad\t0x000002FF8000033C\t# nop | nop (delay slot)",
+ 	    0x000002FF00000000ull | ((unsigned long long) op7 << 25)
+ 	    | ((unsigned long long) ia << 11),
+ 	    name, ia);
+-  return vu_line;
++  vu_begin ();
++  vu_flush_pending ();
++  vu_raw (vu_line);
++  return vu_text;
+ }
+ 
+ const char *
+@@ -557,25 +583,18 @@
+ vu_emit_ashl_const (rtx d, rtx s, int n)
+ {
+   int id = vu_vino (d), is = vu_vino (s);
+-  size_t len = 0;
+ 
+   gcc_assert (n > 0 && n <= 15);
++  vu_begin ();
+   for (int k = 0; k < n; k++)
+     {
+       int src = k == 0 ? is : id;
+       unsigned int lower = 0x80000000u | ((unsigned int) src << 16)
+ 			   | ((unsigned int) src << 11)
+ 			   | ((unsigned int) id << 6) | 0x30;
+-      len += snprintf (vu_line + len, sizeof vu_line - len,
+-		       "%s\t.quad\t0x%08x%08x\t# nop | iadd $vi%d, $vi%d, $vi%d",
+-		       len ? "\n" : "", 0x2ffu, lower, id, src, src);
+-      if (len >= sizeof vu_line)
+-	{
+-	  len = sizeof vu_line - 1;
+-	  break;
+-	}
++      vu_put_lower (lower, "iadd");
+     }
+-  return vu_line;
++  return vu_text;
+ }
+ 
+ const char *
+diff -ruN a/gcc/config/vu/vu.h b/gcc/config/vu/vu.h
+--- a/gcc/config/vu/vu.h	2026-12-09 01:46:03.082421879 -0300
++++ b/gcc/config/vu/vu.h	2026-12-09 01:46:03.109375407 -0300
+@@ -239,4 +239,11 @@
+ #define FUNCTION_PROFILER(FILE, LABELNO) do { } while (0)
+ #define NO_PROFILE_COUNTERS 1
+ 
++#undef ASM_OUTPUT_LABEL
++#define ASM_OUTPUT_LABEL(STREAM, NAME)			\
++  do {							\
++    vu_asm_flush_pending ((void *) (STREAM));		\
++    fprintf ((STREAM), "%s:\n", (NAME));			\
++  } while (0)
++
+ #endif /* GCC_VU_H */
+diff -ruN a/gcc/config/vu/vu-merge.h b/gcc/config/vu/vu-merge.h
+--- a/gcc/config/vu/vu-merge.h	1969-12-31 21:00:00.000000000 -0300
++++ b/gcc/config/vu/vu-merge.h	2026-12-09 01:46:03.119086588 -0300
+@@ -0,0 +1,86 @@
++/* Dual-issue bundling core for the VU backend: an upper-slot operation
++   is held pending and merged with the next lower-slot operation.
++   Included from vu.cc after the vu_text buffer declaration.
++   Copyright (C) 2026 Free Software Foundation, Inc.  */
++
++static size_t vu_text_len;
++static int vu_pending;
++static unsigned int vu_pending_up;
++static char vu_pending_uasm[64];
++
++static void
++vu_begin (void)
++{
++  vu_text_len = 0;
++  vu_text[0] = 0;
++}
++
++static void
++vu_append (unsigned int upper, unsigned int lower, const char *uasm,
++	   const char *lasm)
++{
++  vu_text_len += snprintf (vu_text + vu_text_len,
++			   sizeof vu_text - vu_text_len,
++			   "%s\t.quad\t0x%08x%08x\t# %s | %s",
++			   vu_text_len ? "\n" : "", upper, lower, uasm, lasm);
++  if (vu_text_len >= sizeof vu_text)
++    vu_text_len = sizeof vu_text - 1;
++}
++
++static void
++vu_flush_pending (void)
++{
++  if (!vu_pending)
++    return;
++  vu_pending = 0;
++  vu_append (vu_pending_up, 0x8000033c, vu_pending_uasm, "nop");
++}
++
++/* Write a pending upper operation to STREAM (a FILE *); called from
++   ASM_OUTPUT_LABEL before printing a label.  */
++
++void
++vu_asm_flush_pending (void *stream)
++{
++  FILE *f = (FILE *) stream;
++
++  if (!vu_pending)
++    return;
++  vu_pending = 0;
++  fprintf (f, "\t.quad\t0x%08x%08x\t# %s | nop\n",
++	   vu_pending_up, 0x8000033cu, vu_pending_uasm);
++}
++
++static void
++vu_put_upper (unsigned int up, const char *uasm)
++{
++  vu_flush_pending ();
++  vu_pending = 1;
++  vu_pending_up = up;
++  snprintf (vu_pending_uasm, sizeof vu_pending_uasm, "%s", uasm);
++}
++
++static void
++vu_put_lower (unsigned int lo, const char *lasm)
++{
++  if (vu_pending)
++    {
++      vu_append (vu_pending_up, lo, vu_pending_uasm, lasm);
++      vu_pending = 0;
++    }
++  else
++    vu_append (0x2ff, lo, "nop", lasm);
++}
++
++/* Append raw assembly text (may contain %-codes) to the bundle text.  */
++static void
++vu_raw (const char *s)
++{
++  size_t n = strlen (s);
++
++  if (vu_text_len + n < sizeof vu_text)
++    {
++      memcpy (vu_text + vu_text_len, s, n + 1);
++      vu_text_len += n;
++    }
++}
+diff -ruN a/gcc/config/vu/vu-protos.h b/gcc/config/vu/vu-protos.h
+--- a/gcc/config/vu/vu-protos.h	2026-12-09 01:46:03.082574458 -0300
++++ b/gcc/config/vu/vu-protos.h	2026-12-09 01:46:03.119373710 -0300
+@@ -21,6 +21,8 @@
+ #ifndef GCC_VU_PROTOS_H
+ #define GCC_VU_PROTOS_H
+ 
++extern void vu_asm_flush_pending (void *);
++
+ extern bool vu_hard_regno_mode_ok (unsigned int, machine_mode);
+ extern bool vu_regno_ok_for_base_p (int);
+ extern bool vu_function_arg_regno_p (unsigned int);
