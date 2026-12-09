@@ -12,7 +12,7 @@ program vu1emu
 
   integer, parameter :: NL = 4
   integer(int32) :: vf(0:31, NL), vi(0:15)
-  integer(int32) :: mem(0:4095, NL)
+  integer(int32) :: mem(0:1023, NL)
   integer(int64) :: code(0:4095)
   integer :: ncode, pc, limit, cycle, stat, i, k
   logical :: ended, pending
@@ -124,13 +124,19 @@ contains
     character(len=*) :: f
     integer :: q, l
     open (12, file=f, access='stream', form='unformatted', status='replace')
-    do q = 0, 4095
+    do q = 0, 1023
       do l = 1, NL
         write (12) mem(q, l)
       end do
     end do
     close (12)
   end subroutine dump_mem
+
+  integer function maddr (base, off)
+    integer, intent(in) :: base, off
+    ! VU data memory is 1024 qwords; addresses wrap around.
+    maddr = iand (base + off, 1023)
+  end function maddr
 
   integer(int32) function u32 (w)
     integer(int64), intent(in) :: w
@@ -207,11 +213,11 @@ contains
       case (int (z'00'))
         t = field (lo, 16, 5); s = field (lo, 11, 5)
         do i = 1, NL
-          call write_vf (t, i, mem (vi (s) + sext11 (field (lo, 0, 11)), i))
+          call write_vf (t, i, mem (maddr (vi (s), sext11 (field (lo, 0, 11))), i))
         end do
       case (int (z'01'))
         t = field (lo, 11, 5); s = field (lo, 16, 5)
-        mem (vi (s) + sext11 (field (lo, 0, 11)), :) = vf (t, :)
+        mem (maddr (vi (s), sext11 (field (lo, 0, 11))), :) = vf (t, :)
       case (int (z'04'), int (z'05'))
         d = field (lo, 16, 5); s = field (lo, 11, 5)
         lane = 0
@@ -219,9 +225,9 @@ contains
           if (field (lo, 21, 4) == ishft (1, 3 - i)) lane = i
         end do
         if (op == 4) then
-          call write_vi (d, mem (vi (s) + sext11 (field (lo, 0, 11)), lane + 1))
+          call write_vi (d, mem (maddr (vi (s), sext11 (field (lo, 0, 11))), lane + 1))
         else
-          mem (vi (s) + sext11 (field (lo, 0, 11)), lane + 1) = vi (d)
+          mem (maddr (vi (s), sext11 (field (lo, 0, 11))), lane + 1) = vi (d)
         end if
       case (int (z'08'), int (z'09'))
         t = field (lo, 16, 5); s = field (lo, 11, 5)

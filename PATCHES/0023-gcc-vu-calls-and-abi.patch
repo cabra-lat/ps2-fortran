@@ -1,6 +1,6 @@
 diff -ruN a/gcc/config/vu/vu.cc b/gcc/config/vu/vu.cc
---- a/gcc/config/vu/vu.cc	2026-12-09 08:18:31.826402284 -0300
-+++ b/gcc/config/vu/vu.cc	2026-12-09 08:18:31.830044773 -0300
+--- a/gcc/config/vu/vu.cc	2026-12-09 14:10:25.793860064 -0300
++++ b/gcc/config/vu/vu.cc	2026-12-09 14:10:25.803778615 -0300
 @@ -17,6 +17,8 @@
     along with GCC; see the file COPYING3.  If not see
     <http://www.gnu.org/licenses/>.  */
@@ -394,8 +394,8 @@ diff -ruN a/gcc/config/vu/vu.cc b/gcc/config/vu/vu.cc
  #define TARGET_VECTOR_MODE_SUPPORTED_P vu_vector_mode_supported_p
  
 diff -ruN a/gcc/config/vu/vu.h b/gcc/config/vu/vu.h
---- a/gcc/config/vu/vu.h	2026-12-09 08:18:31.826449371 -0300
-+++ b/gcc/config/vu/vu.h	2026-12-09 08:18:31.830117646 -0300
+--- a/gcc/config/vu/vu.h	2026-12-09 14:10:25.794176043 -0300
++++ b/gcc/config/vu/vu.h	2026-12-09 14:10:25.804670710 -0300
 @@ -42,8 +42,13 @@
  #define FIRST_PSEUDO_REGISTER TOTAL_REG_COUNT
  
@@ -403,8 +403,8 @@ diff -ruN a/gcc/config/vu/vu.h b/gcc/config/vu/vu.h
 -#define FRAME_POINTER_REGNUM VI_REG (1)
 -#define ARG_POINTER_REGNUM VI_REG (1)
 +/* Stack top (qword index) used by the entry function: VU1 data memory
-+   is 4096 qwords.  */
-+#define VU_STACK_TOP_QWORDS 4096
++   is 16KB = 1024 qwords (VU0: 4KB = 256 qwords).  */
++#define VU_STACK_TOP_QWORDS 1024
 +/* The argument pointer is a virtual register: it is eliminated to the
 +   stack pointer with an offset equal to the size of the frame.  */
 +#define FRAME_POINTER_REGNUM VI_REG (13)
@@ -494,8 +494,8 @@ diff -ruN a/gcc/config/vu/vu.h b/gcc/config/vu/vu.h
  
  #endif /* GCC_VU_H */
 diff -ruN a/gcc/config/vu/vu.md b/gcc/config/vu/vu.md
---- a/gcc/config/vu/vu.md	2026-12-09 08:18:31.826491570 -0300
-+++ b/gcc/config/vu/vu.md	2026-12-09 08:18:31.830175937 -0300
+--- a/gcc/config/vu/vu.md	2026-12-09 14:10:25.794466851 -0300
++++ b/gcc/config/vu/vu.md	2026-12-09 14:10:25.805031682 -0300
 @@ -9,11 +9,18 @@
  (define_constants
    [(UNSPECV_NOP 0)])
@@ -630,8 +630,8 @@ diff -ruN a/gcc/config/vu/vu.md b/gcc/config/vu/vu.md
    [(set (match_operand:SI 0 "register_operand" "=q")
  	(match_operand:SI 1 "memory_operand" "m"))]
 diff -ruN a/gcc/config/vu/vu-merge.h b/gcc/config/vu/vu-merge.h
---- a/gcc/config/vu/vu-merge.h	2026-12-09 08:18:31.826547765 -0300
-+++ b/gcc/config/vu/vu-merge.h	2026-12-09 08:18:31.830228752 -0300
+--- a/gcc/config/vu/vu-merge.h	2026-12-09 14:10:25.796359498 -0300
++++ b/gcc/config/vu/vu-merge.h	2026-12-09 14:10:25.805320363 -0300
 @@ -51,6 +51,29 @@
  	   vu_pending_up, 0x8000033cu, vu_pending_uasm);
  }
@@ -663,8 +663,8 @@ diff -ruN a/gcc/config/vu/vu-merge.h b/gcc/config/vu/vu-merge.h
  vu_put_upper (unsigned int up, const char *uasm)
  {
 diff -ruN a/gcc/config/vu/vu-protos.h b/gcc/config/vu/vu-protos.h
---- a/gcc/config/vu/vu-protos.h	2026-12-09 08:18:31.826615459 -0300
-+++ b/gcc/config/vu/vu-protos.h	2026-12-09 08:18:31.830320970 -0300
+--- a/gcc/config/vu/vu-protos.h	2026-12-09 14:10:25.799257063 -0300
++++ b/gcc/config/vu/vu-protos.h	2026-12-09 14:10:25.805685668 -0300
 @@ -22,12 +22,15 @@
  #define GCC_VU_PROTOS_H
  
