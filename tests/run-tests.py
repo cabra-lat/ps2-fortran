@@ -484,6 +484,7 @@ def write_matrix(results: list[dict[str, Any]], out_path: Path, emu_note: str) -
         lines.append(
             f"| `{r['name']}` | {r['kind']} | {r.get('mode','default')} | {sz_str} | {hw_str} | {emu['status']} | {note} |"
         )
+    out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text("\n".join(lines) + "\n")
 
 
@@ -553,6 +554,7 @@ def main() -> int:
                     print(f"        {ln}")
 
     BUILD_ROOT.mkdir(parents=True, exist_ok=True)
+    Path(args.json_out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.json_out).write_text(json.dumps(results, indent=2))
     write_matrix(results, Path(args.matrix_out), emu_note)
     return 1 if any_fail else 0
