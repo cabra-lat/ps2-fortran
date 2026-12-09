@@ -13,8 +13,10 @@ Status: first working cut.
   delay slots, and `nop[E]` program end.
 - Encodings are cross-checked against `scripts/vu1-asm.py` (the ISA
   oracle) and assemble with the PS2 MIPS assembler.
-- Loop kernels and functions with calls run on PS2 hardware and under
-  PCSX2 through `vu1_exec` (`test_vu1_gcc`, `test_vu1_gcc_call`).
+- Loop kernels run on PS2 hardware (`test_vu1_gcc`); calls, stack
+  arguments, recursion and function pointers pass under PCSX2
+  (`test_vu1_gcc_call`, `test_vu1_gcc_abi`) - hardware re-check
+  pending.
 - Function calls: direct (`bal`) and indirect (`jalr`), returns with
   `jr`, stack frames, callee-saved registers.
 - Open: dual-issue scheduling, wider ABI coverage, VU0 memory size

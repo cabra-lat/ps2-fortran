@@ -1,6 +1,6 @@
 diff -ruN a/gcc/config/vu/vu.cc b/gcc/config/vu/vu.cc
---- a/gcc/config/vu/vu.cc	2026-12-09 15:07:04.063988185 -0300
-+++ b/gcc/config/vu/vu.cc	2026-12-09 15:07:04.083057657 -0300
+--- a/gcc/config/vu/vu.cc	2026-12-09 15:43:31.960101598 -0300
++++ b/gcc/config/vu/vu.cc	2026-12-09 15:43:31.970298267 -0300
 @@ -17,6 +17,8 @@
     along with GCC; see the file COPYING3.  If not see
     <http://www.gnu.org/licenses/>.  */
@@ -10,15 +10,16 @@ diff -ruN a/gcc/config/vu/vu.cc b/gcc/config/vu/vu.cc
  #include "config.h"
  #include "system.h"
  #include "coretypes.h"
-@@ -31,6 +33,7 @@
+@@ -31,6 +33,8 @@
  #include "insn-modes.h"
  #include "optabs.h"
  #include "regs.h"
 +#include "hard-reg-set.h"
++#include "df.h"
  #include "emit-rtl.h"
  #include "recog.h"
  #include "diagnostic-core.h"
-@@ -45,8 +48,39 @@
+@@ -45,8 +49,39 @@
  #include "builtins.h"
  #include "function.h"
  #include "targhooks.h"
@@ -58,7 +59,7 @@ diff -ruN a/gcc/config/vu/vu.cc b/gcc/config/vu/vu.cc
  /* Return true if REGNO can hold a value of machine mode MODE.  */
  
  bool
-@@ -106,9 +140,13 @@
+@@ -106,9 +141,13 @@
    if (!REG_P (x) || !vu_regno_ok_for_base_p (REGNO (x)))
      return false;
  
@@ -75,7 +76,7 @@ diff -ruN a/gcc/config/vu/vu.cc b/gcc/config/vu/vu.cc
  }
  
  /* Argument passing.  */
-@@ -466,29 +504,48 @@
+@@ -466,29 +505,48 @@
  
    if (alt == 2)
      {
@@ -132,7 +133,7 @@ diff -ruN a/gcc/config/vu/vu.cc b/gcc/config/vu/vu.cc
  vu_emit_iaddiu (rtx d, rtx s, rtx imm)
  {
    int id = vu_vino (d), is = vu_vino (s);
-@@ -615,14 +672,309 @@
+@@ -615,14 +673,326 @@
    return vu_bundle (0x2ff, 0x8000033c);
  }
  
@@ -223,6 +224,23 @@ diff -ruN a/gcc/config/vu/vu.cc b/gcc/config/vu/vu.cc
 +  if (regno == RETURN_ADDR_REGNUM)
 +    return false;
 +  return regno >= VI_REG_FIRST || (regno & 3) == 0;
++}
++
++/* Whether REGNO needs its save slot written in this function.  The
++   slots are always reserved (the frame layout is independent of
++   register allocation), but only live registers are saved.  */
++
++static bool
++vu_save_reg_live_p (unsigned int regno)
++{
++  if (!vu_save_reg_p (regno))
++    return false;
++  if (regno < VI_REG_FIRST)
++    return (df_regs_ever_live_p (regno)
++	    || df_regs_ever_live_p (regno + 1)
++	    || df_regs_ever_live_p (regno + 2)
++	    || df_regs_ever_live_p (regno + 3));
++  return df_regs_ever_live_p (regno);
 +}
 +
 +static HOST_WIDE_INT
@@ -364,7 +382,7 @@ diff -ruN a/gcc/config/vu/vu.cc b/gcc/config/vu/vu.cc
 +    return;
 +
 +  for (unsigned int regno = 0; regno < TOTAL_REG_COUNT; regno++)
-+    if (vu_save_reg_p (regno))
++    if (vu_save_reg_live_p (regno))
 +      {
 +	HOST_WIDE_INT off = vu_frame_base () + vu_saved_reg_offset (regno);
 +	rtx addr = gen_rtx_PLUS (Pmode, stack_pointer_rtx, GEN_INT (off));
@@ -394,7 +412,7 @@ diff -ruN a/gcc/config/vu/vu.cc b/gcc/config/vu/vu.cc
 +    emit_insn (gen_movsi_load (gen_rtx_REG (SImode, RETURN_ADDR_REGNUM),
 +			      vu_stack_slot (vu_ra_offset ())));
 +  for (unsigned int regno = TOTAL_REG_COUNT; regno-- > 0; )
-+    if (vu_save_reg_p (regno))
++    if (vu_save_reg_live_p (regno))
 +      {
 +	HOST_WIDE_INT off = vu_frame_base () + vu_saved_reg_offset (regno);
 +	rtx addr = gen_rtx_PLUS (Pmode, stack_pointer_rtx, GEN_INT (off));
@@ -411,10 +429,10 @@ diff -ruN a/gcc/config/vu/vu.cc b/gcc/config/vu/vu.cc
 +  emit_jump_insn (gen_simple_return ());
 +}
 +
-+/* Target hooks.  */
-+
  /* Target hooks.  */
  
++/* Target hooks.  */
++
 +/* There is no unwinder and the microprogram is not debuggable through
 +   a frame pointer, so never allocate one: the argument pointer is
 +   always eliminated to the stack pointer.  */
@@ -443,8 +461,8 @@ diff -ruN a/gcc/config/vu/vu.cc b/gcc/config/vu/vu.cc
  #define TARGET_VECTOR_MODE_SUPPORTED_P vu_vector_mode_supported_p
  
 diff -ruN a/gcc/config/vu/vu.h b/gcc/config/vu/vu.h
---- a/gcc/config/vu/vu.h	2026-12-09 15:07:04.064314755 -0300
-+++ b/gcc/config/vu/vu.h	2026-12-09 15:07:04.083422146 -0300
+--- a/gcc/config/vu/vu.h	2026-12-09 15:43:31.960385778 -0300
++++ b/gcc/config/vu/vu.h	2026-12-09 15:43:31.970663046 -0300
 @@ -42,8 +42,13 @@
  #define FIRST_PSEUDO_REGISTER TOTAL_REG_COUNT
  
@@ -543,8 +561,8 @@ diff -ruN a/gcc/config/vu/vu.h b/gcc/config/vu/vu.h
  
  #endif /* GCC_VU_H */
 diff -ruN a/gcc/config/vu/vu.md b/gcc/config/vu/vu.md
---- a/gcc/config/vu/vu.md	2026-12-09 15:07:04.064632920 -0300
-+++ b/gcc/config/vu/vu.md	2026-12-09 15:07:04.083740088 -0300
+--- a/gcc/config/vu/vu.md	2026-12-09 15:43:31.960687557 -0300
++++ b/gcc/config/vu/vu.md	2026-12-09 15:43:31.971431130 -0300
 @@ -9,11 +9,21 @@
  (define_constants
    [(UNSPECV_NOP 0)])
@@ -702,8 +720,8 @@ diff -ruN a/gcc/config/vu/vu.md b/gcc/config/vu/vu.md
    [(set (match_operand:SI 0 "register_operand" "=q")
  	(match_operand:SI 1 "memory_operand" "m"))]
 diff -ruN a/gcc/config/vu/vu-merge.h b/gcc/config/vu/vu-merge.h
---- a/gcc/config/vu/vu-merge.h	2026-12-09 15:07:04.075827844 -0300
-+++ b/gcc/config/vu/vu-merge.h	2026-12-09 15:07:04.084908124 -0300
+--- a/gcc/config/vu/vu-merge.h	2026-12-09 15:43:31.961255656 -0300
++++ b/gcc/config/vu/vu-merge.h	2026-12-09 15:43:31.972255821 -0300
 @@ -51,6 +51,30 @@
  	   vu_pending_up, 0x8000033cu, vu_pending_uasm);
  }
@@ -736,8 +754,8 @@ diff -ruN a/gcc/config/vu/vu-merge.h b/gcc/config/vu/vu-merge.h
  vu_put_upper (unsigned int up, const char *uasm)
  {
 diff -ruN a/gcc/config/vu/vu-protos.h b/gcc/config/vu/vu-protos.h
---- a/gcc/config/vu/vu-protos.h	2026-12-09 15:07:04.076547652 -0300
-+++ b/gcc/config/vu/vu-protos.h	2026-12-09 15:07:04.085435395 -0300
+--- a/gcc/config/vu/vu-protos.h	2026-12-09 15:43:31.963728787 -0300
++++ b/gcc/config/vu/vu-protos.h	2026-12-09 15:43:31.973255836 -0300
 @@ -22,12 +22,15 @@
  #define GCC_VU_PROTOS_H
  
