@@ -1,6 +1,6 @@
 diff -ruN a/gcc/config/vu/vu.cc b/gcc/config/vu/vu.cc
---- a/gcc/config/vu/vu.cc	2026-12-09 14:10:25.793860064 -0300
-+++ b/gcc/config/vu/vu.cc	2026-12-09 14:10:25.803778615 -0300
+--- a/gcc/config/vu/vu.cc	2026-12-09 15:07:04.063988185 -0300
++++ b/gcc/config/vu/vu.cc	2026-12-09 15:07:04.083057657 -0300
 @@ -17,6 +17,8 @@
     along with GCC; see the file COPYING3.  If not see
     <http://www.gnu.org/licenses/>.  */
@@ -75,7 +75,7 @@ diff -ruN a/gcc/config/vu/vu.cc b/gcc/config/vu/vu.cc
  }
  
  /* Argument passing.  */
-@@ -466,25 +504,28 @@
+@@ -466,29 +504,48 @@
  
    if (alt == 2)
      {
@@ -112,7 +112,27 @@ diff -ruN a/gcc/config/vu/vu.cc b/gcc/config/vu/vu.cc
    return vu_with_nops (vu_bundle (0x2ff, lower), 8);
  }
  
-@@ -615,14 +656,280 @@
+ const char *
++vu_emit_iaddiu_sym (rtx d, rtx sym)
++{
++  int id = vu_vino (d);
++
++  /* The microcode address of the symbol is its word offset from the
++     start of the section: (SYM - .Lvu_start) / 8.  */
++  snprintf (vu_line, sizeof vu_line,
++	    "\t.quad\t0x000002FF%08X | ((((%%1 - .Lvu_start) / 8) >> 11) & 0xf) << 21 | (((%%1 - .Lvu_start) / 8) & 0x7ff)\t# nop | iaddiu $vi%d, $vi0, %%1",
++	    0x10000000u | ((unsigned int) id << 16), id);
++  vu_begin ();
++  vu_flush_pending ();
++  vu_raw (vu_line);
++  return vu_text;
++}
++
++const char *
+ vu_emit_iaddiu (rtx d, rtx s, rtx imm)
+ {
+   int id = vu_vino (d), is = vu_vino (s);
+@@ -615,14 +672,309 @@
    return vu_bundle (0x2ff, 0x8000033c);
  }
  
@@ -268,14 +288,43 @@ diff -ruN a/gcc/config/vu/vu.cc b/gcc/config/vu/vu.cc
 +
 +/* The entry point of a microcode image is the root of the call graph:
 +   it ends with the E bit instead of returning to a caller and does not
-+   save anything for one.  */
++   save anything for one.  `main` (or Fortran's MAIN__) wins when it is
++   present; otherwise the first root emitted is the entry.  */
 +static bool vu_current_entry;
 +static bool vu_entry_selected;
++
++static bool
++vu_main_function_exists (void)
++{
++  symtab_node *n;
++
++  FOR_EACH_SYMBOL (n)
++    {
++      cgraph_node *c = dyn_cast <cgraph_node *> (n);
++      if (c == NULL || !c->definition || DECL_NAME (c->decl) == NULL)
++	continue;
++      if (MAIN_NAME_P (DECL_NAME (c->decl))
++	  || !strcmp (IDENTIFIER_POINTER (DECL_NAME (c->decl)), "MAIN__"))
++	return true;
++    }
++  return false;
++}
 +
 +static bool
 +vu_entry_function_p (void)
 +{
 +  if (vu_entry_selected)
++    return false;
++  tree name = DECL_NAME (current_function_decl);
++  bool is_main = (name != NULL
++		  && (MAIN_NAME_P (name)
++		      || !strcmp (IDENTIFIER_POINTER (name), "MAIN__")));
++  if (is_main)
++    {
++      vu_entry_selected = true;
++      return true;
++    }
++  if (vu_main_function_exists ())
 +    return false;
 +  cgraph_node *node = cgraph_node::get (current_function_decl);
 +  if (node != NULL && node->callers != NULL)
@@ -362,10 +411,10 @@ diff -ruN a/gcc/config/vu/vu.cc b/gcc/config/vu/vu.cc
 +  emit_jump_insn (gen_simple_return ());
 +}
 +
- /* Target hooks.  */
- 
 +/* Target hooks.  */
 +
+ /* Target hooks.  */
+ 
 +/* There is no unwinder and the microprogram is not debuggable through
 +   a frame pointer, so never allocate one: the argument pointer is
 +   always eliminated to the stack pointer.  */
@@ -394,8 +443,8 @@ diff -ruN a/gcc/config/vu/vu.cc b/gcc/config/vu/vu.cc
  #define TARGET_VECTOR_MODE_SUPPORTED_P vu_vector_mode_supported_p
  
 diff -ruN a/gcc/config/vu/vu.h b/gcc/config/vu/vu.h
---- a/gcc/config/vu/vu.h	2026-12-09 14:10:25.794176043 -0300
-+++ b/gcc/config/vu/vu.h	2026-12-09 14:10:25.804670710 -0300
+--- a/gcc/config/vu/vu.h	2026-12-09 15:07:04.064314755 -0300
++++ b/gcc/config/vu/vu.h	2026-12-09 15:07:04.083422146 -0300
 @@ -42,8 +42,13 @@
  #define FIRST_PSEUDO_REGISTER TOTAL_REG_COUNT
  
@@ -494,14 +543,17 @@ diff -ruN a/gcc/config/vu/vu.h b/gcc/config/vu/vu.h
  
  #endif /* GCC_VU_H */
 diff -ruN a/gcc/config/vu/vu.md b/gcc/config/vu/vu.md
---- a/gcc/config/vu/vu.md	2026-12-09 14:10:25.794466851 -0300
-+++ b/gcc/config/vu/vu.md	2026-12-09 14:10:25.805031682 -0300
-@@ -9,11 +9,18 @@
+--- a/gcc/config/vu/vu.md	2026-12-09 15:07:04.064632920 -0300
++++ b/gcc/config/vu/vu.md	2026-12-09 15:07:04.083740088 -0300
+@@ -9,11 +9,21 @@
  (define_constants
    [(UNSPECV_NOP 0)])
  
 +(define_predicate "vu_call_operand"
 +  (match_code "symbol_ref,label_ref,reg"))
++
++(define_predicate "vu_symbol_operand"
++  (match_code "symbol_ref,label_ref"))
 +
  (define_register_constraint "v" "VF_REGS"
    "A 128-bit VF register.")
@@ -515,7 +567,7 @@ diff -ruN a/gcc/config/vu/vu.md b/gcc/config/vu/vu.md
  (define_constraint "J"
    "A signed 15-bit immediate for IADDIU/ISUBIU."
    (and (match_code "const_int")
-@@ -24,32 +31,82 @@
+@@ -24,32 +34,82 @@
    (and (match_code "const_int")
         (match_test "IN_RANGE (ival, 0, 2047)")))
  
@@ -603,7 +655,27 @@ diff -ruN a/gcc/config/vu/vu.md b/gcc/config/vu/vu.md
  (define_expand "cbranchsi4"
    [(set (pc)
  	(if_then_else (match_operator 0 "ordered_comparison_operator"
-@@ -250,6 +307,25 @@
+@@ -203,10 +263,18 @@
+ 
+ (define_insn "movsi_const"
+   [(set (match_operand:SI 0 "register_operand" "=q")
+-	(match_operand:SI 1 "immediate_operand" "J"))]
++	(match_operand:SI 1 "const_int_operand" "J"))]
+   ""
+   "* return vu_emit_iaddiu (operands[0], const0_rtx, operands[1]);")
+ 
++;; A symbolic address: the immediate is resolved by the assembler from
++;; the symbol's word address within the microcode section.
++(define_insn "movsi_sym"
++  [(set (match_operand:SI 0 "register_operand" "=q")
++	(match_operand:SI 1 "vu_symbol_operand" ""))]
++  ""
++  "* return vu_emit_iaddiu_sym (operands[0], operands[1]);")
++
+ ;; Float moves: VF <- VF via MOVE.xyzw.
+ (define_insn "movsf_internal"
+   [(set (match_operand:SF 0 "register_operand" "=v")
+@@ -250,6 +318,25 @@
    ""
    "* return vu_emit_sq (operands[1], operands[0]);")
  
@@ -630,9 +702,9 @@ diff -ruN a/gcc/config/vu/vu.md b/gcc/config/vu/vu.md
    [(set (match_operand:SI 0 "register_operand" "=q")
  	(match_operand:SI 1 "memory_operand" "m"))]
 diff -ruN a/gcc/config/vu/vu-merge.h b/gcc/config/vu/vu-merge.h
---- a/gcc/config/vu/vu-merge.h	2026-12-09 14:10:25.796359498 -0300
-+++ b/gcc/config/vu/vu-merge.h	2026-12-09 14:10:25.805320363 -0300
-@@ -51,6 +51,29 @@
+--- a/gcc/config/vu/vu-merge.h	2026-12-09 15:07:04.075827844 -0300
++++ b/gcc/config/vu/vu-merge.h	2026-12-09 15:07:04.084908124 -0300
+@@ -51,6 +51,30 @@
  	   vu_pending_up, 0x8000033cu, vu_pending_uasm);
  }
  
@@ -651,6 +723,7 @@ diff -ruN a/gcc/config/vu/vu-merge.h b/gcc/config/vu/vu-merge.h
 +  if (!stub_emitted)
 +    {
 +      stub_emitted = true;
++      fprintf (f, ".Lvu_start:\n");
 +      fprintf (f, "\t.quad\t0x000002FF40000000 | (((.Lvu_entry - . - 8) / 8) & 0x7FF)\t# nop | b .Lvu_entry\n");
 +      fprintf (f, "\t.quad\t0x000002FF8000033C\t# nop | nop (delay slot)\n");
 +      fprintf (f, "\t.quad\t0x400002FF8000033C\t# nop[E] | nop\n");
@@ -663,8 +736,8 @@ diff -ruN a/gcc/config/vu/vu-merge.h b/gcc/config/vu/vu-merge.h
  vu_put_upper (unsigned int up, const char *uasm)
  {
 diff -ruN a/gcc/config/vu/vu-protos.h b/gcc/config/vu/vu-protos.h
---- a/gcc/config/vu/vu-protos.h	2026-12-09 14:10:25.799257063 -0300
-+++ b/gcc/config/vu/vu-protos.h	2026-12-09 14:10:25.805685668 -0300
+--- a/gcc/config/vu/vu-protos.h	2026-12-09 15:07:04.076547652 -0300
++++ b/gcc/config/vu/vu-protos.h	2026-12-09 15:07:04.085435395 -0300
 @@ -22,12 +22,15 @@
  #define GCC_VU_PROTOS_H
  
@@ -681,7 +754,15 @@ diff -ruN a/gcc/config/vu/vu-protos.h b/gcc/config/vu/vu-protos.h
  extern const char *vu_emit_add (rtx, rtx, rtx);
  extern const char *vu_emit_alu (unsigned int, const char *, const char *,
  			       rtx, rtx, rtx);
-@@ -48,6 +51,13 @@
+@@ -35,6 +38,7 @@
+ extern const char *vu_emit_iadd (rtx, rtx, rtx);
+ extern const char *vu_emit_movsi (rtx, rtx, int);
+ extern const char *vu_emit_iaddiu (rtx, rtx, rtx);
++extern const char *vu_emit_iaddiu_sym (rtx, rtx);
+ extern const char *vu_emit_branch (rtx);
+ extern const char *vu_emit_cond_branch (unsigned int, const char *, rtx, rtx,
+ 					rtx);
+@@ -48,6 +52,13 @@
  extern const char *vu_emit_ilw (rtx, rtx);
  extern const char *vu_emit_isw (rtx, rtx);
  extern const char *vu_emit_nop (void);

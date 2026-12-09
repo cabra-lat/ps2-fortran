@@ -70,9 +70,14 @@ return values in `$vi2` / `$vf1`.
 - Callee-saved: ``-``, ``-`` and `` (plus the
   return address).  They are saved unconditionally so the frame layout
   does not depend on register-allocation decisions.
-- The entry point is the call-graph root: a stub at address 0 branches
-  to it (the `.Lvu_entry` symbol) and it ends with the E bit instead of
-  returning.
+- The entry point is `main` (or `MAIN__`) when present, otherwise the
+  first call-graph root emitted: a stub at address 0 branches to it
+  (the `.Lvu_entry` symbol) and it ends with the E bit instead of
+  returning.  Functions are emitted callee-first, so the entry is not
+  necessarily at address 0.
+- Function addresses (function pointers) are loaded as `iaddiu reg,
+  , sym` where the assembler resolves `sym` to its word address in
+  the microcode section.
 
 Forced options: `-fomit-frame-pointer`, `-fno-shrink-wrap` and
 `-fno-delete-null-pointer-checks` (address 0 is ordinary memory).
