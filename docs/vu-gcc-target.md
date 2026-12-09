@@ -114,6 +114,23 @@ make all-gcc
 - `gcc/common/config/vu/vu-common.cc` - common hooks.
 - `gcc/config/vu/t-vu` - make fragment.
 
+## Benchmark (real hardware)
+
+addk kernel (dst = a + b over qwords), 256 qwords, 100 runs, timed on the
+EE including the VIF1 DMA and handshake overhead:
+
+| Kernel | Time (100 runs) | MFLOPS |
+| ------ | --------------- | ------ |
+| GCC-generated | 26.16 ms | 3.91 |
+| Hand-written | 24.80 ms | 4.13 |
+
+The GCC output is about 5% slower than the hand-written kernel
+(`test_vu1_bench`).
+
+Note: `vu1_exec` detects completion by polling the first result qword,
+which a kernel may write before its last store; read results back only
+after the last written qword has changed (or add a settle delay).
+
 ## Tests
 
 `tests/vu/` holds the kernel sources of the VU1 GCC tests; run

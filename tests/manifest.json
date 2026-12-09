@@ -509,6 +509,25 @@
       ]
     },
     {
+      "name": "test_vu1_bench",
+      "kind": "runtime",
+      "sources": [
+        "tests/common/ps2_test_io.f90",
+        "tests/src/test_vu1_bench.f90"
+      ],
+      "mode": "default",
+      "ps2sdk_fortran": true,
+      "math": "cop2",
+      "expect_marker": "__PS2_DONE__ 0",
+      "expect_substrings": [
+        "BENCH gcc",
+        "SUMMARY failures=0"
+      ],
+      "forbid_substrings": [
+        "FAIL "
+      ]
+    },
+    {
       "name": "test_reject_noheap",
       "kind": "compile_fail",
       "sources": [
