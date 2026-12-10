@@ -1,0 +1,266 @@
+diff -ruN a/gcc/config/vu/vu.cc b/gcc/config/vu/vu.cc
+--- a/gcc/config/vu/vu.cc	2026-12-10 01:56:19.141690639 -0300
++++ b/gcc/config/vu/vu.cc	2026-12-10 01:56:19.151169642 -0300
+@@ -347,6 +347,9 @@
+ const char *
+ vu_emit_add (rtx d, rtx s, rtx t)
+ {
++  vu_up_write (d);
++  vu_up_read (s);
++  vu_up_read (t);
+   int fd = vu_vfno (d), fs = vu_vfno (s), ft = vu_vfno (t);
+   unsigned int upper = ((unsigned int) 0x8 << 21) | ((unsigned int) ft << 16)
+ 		       | ((unsigned int) fs << 11) | ((unsigned int) fd << 6)
+@@ -361,6 +364,9 @@
+ vu_emit_alu (unsigned int op, const char *name, const char *mask, rtx d, rtx s,
+ 	     rtx t)
+ {
++  vu_up_write (d);
++  vu_up_read (s);
++  vu_up_read (t);
+   int fd = vu_vfno (d), fs = vu_vfno (s), ft = vu_vfno (t);
+   int dest = 0;
+   const char *p;
+@@ -380,6 +386,8 @@
+ const char *
+ vu_emit_move (rtx d, rtx s)
+ {
++  vu_up_write (d);
++  vu_up_read (s);
+   int fd = vu_vfno (d), fs = vu_vfno (s);
+   unsigned int lower = 0x80000000u | ((unsigned int) 0xf << 21)
+ 		       | ((unsigned int) fd << 16) | ((unsigned int) fs << 11)
+@@ -438,6 +446,10 @@
+ const char *
+ vu_emit_sf_load_word (rtx d, rtx mem, rtx scratch)
+ {
++  vu_lo_write (d);
++  vu_lo_write (scratch);
++  vu_lo_read (mem);
++  vu_lo_read (scratch);
+   int base, qoff, field;
+   vu_mem_off (mem, &base, &qoff, &field);
+   int fs = vu_vino (scratch), fd = vu_vfno (d);
+@@ -461,6 +473,10 @@
+ const char *
+ vu_emit_sf_store_word (rtx s, rtx mem, rtx scratch)
+ {
++  vu_lo_read (s);
++  vu_lo_write (scratch);
++  vu_lo_read (scratch);
++  vu_lo_read (mem);
+   int base, qoff, field;
+   vu_mem_off (mem, &base, &qoff, &field);
+   int fs = vu_vfno (s), it = vu_vino (scratch);
+@@ -482,6 +498,8 @@
+ const char *
+ vu_emit_lq (rtx d, rtx mem)
+ {
++  vu_lo_write (d);
++  vu_lo_read (mem);
+   int base, qoff, field;
+   vu_mem_off (mem, &base, &qoff, &field);
+   gcc_assert (field == 0);
+@@ -498,6 +516,8 @@
+ const char *
+ vu_emit_sq (rtx s, rtx mem)
+ {
++  vu_lo_read (s);
++  vu_lo_read (mem);
+   int base, qoff, field;
+   vu_mem_off (mem, &base, &qoff, &field);
+   gcc_assert (field == 0);
+@@ -514,6 +534,8 @@
+ const char *
+ vu_emit_ilw (rtx d, rtx mem)
+ {
++  vu_lo_write (d);
++  vu_lo_read (mem);
+   int base, qoff, field;
+   vu_mem_off (mem, &base, &qoff, &field);
+   int it = vu_vino (d);
+@@ -530,6 +552,8 @@
+ const char *
+ vu_emit_isw (rtx s, rtx mem)
+ {
++  vu_lo_read (s);
++  vu_lo_read (mem);
+   int base, qoff, field;
+   vu_mem_off (mem, &base, &qoff, &field);
+   int it = vu_vino (s);
+@@ -546,6 +570,9 @@
+ const char *
+ vu_emit_iadd (rtx d, rtx s, rtx t)
+ {
++  vu_lo_write (d);
++  vu_lo_read (s);
++  vu_lo_read (t);
+   int id = vu_vino (d), is = vu_vino (s), it = vu_vino (t);
+   unsigned int lower = 0x80000000u | ((unsigned int) it << 16)
+ 		       | ((unsigned int) is << 11) | ((unsigned int) id << 6)
+@@ -570,6 +597,8 @@
+ const char *
+ vu_emit_movsi (rtx d, rtx s, int alt)
+ {
++  vu_lo_write (d);
++  vu_lo_read (s);
+   int rd = REGNO (d), rs = REGNO (s);
+ 
+   if (alt == 0)
+@@ -634,6 +663,8 @@
+ const char *
+ vu_emit_iaddiu (rtx d, rtx s, rtx imm)
+ {
++  vu_lo_write (d);
++  vu_lo_read (s);
+   int id = vu_vino (d), is = vu_vino (s);
+   int val = INTVAL (imm);
+   unsigned int op7 = 0x08;
+@@ -712,6 +743,9 @@
+ const char *
+ vu_emit_isub (rtx d, rtx s, rtx t)
+ {
++  vu_lo_write (d);
++  vu_lo_read (s);
++  vu_lo_read (t);
+   int id = vu_vino (d), is = vu_vino (s), it = vu_vino (t);
+   unsigned int lower = 0x80000000u | ((unsigned int) it << 16)
+ 		       | ((unsigned int) is << 11) | ((unsigned int) id << 6)
+@@ -725,6 +759,8 @@
+ const char *
+ vu_emit_ashl_const (rtx d, rtx s, int n)
+ {
++  vu_lo_write (d);
++  vu_lo_read (s);
+   int id = vu_vino (d), is = vu_vino (s);
+ 
+   /* A left shift is a chain of IADD doublings; counts outside 0..31
+@@ -761,6 +797,8 @@
+ const char *
+ vu_emit_splat (rtx d, rtx s)
+ {
++  vu_up_write (d);
++  vu_up_read (s);
+   int fd = vu_vfno (d), fs = vu_vfno (s);
+   int lane = REGNO (s) & 3;
+   unsigned int upper = 0x01e00000u | ((unsigned int) fs << 16)
+diff -ruN a/gcc/config/vu/vu-merge.h b/gcc/config/vu/vu-merge.h
+--- a/gcc/config/vu/vu-merge.h	2026-12-10 01:56:19.142454364 -0300
++++ b/gcc/config/vu/vu-merge.h	2026-12-10 01:56:19.153718688 -0300
+@@ -8,6 +8,85 @@
+ static unsigned int vu_pending_up;
+ static char vu_pending_uasm[64];
+ 
++/* Register dependencies of the operation being emitted, indexed by VF
++   register number and VI register number.  An upper and a lower
++   operation may share a bundle only when they are independent: the
++   lower slot cannot read what the upper slot writes in the same
++   bundle.  */
++
++struct vu_deps
++{
++  unsigned int vf_r, vf_w;
++  unsigned int vi_r, vi_w;
++};
++
++static struct vu_deps vu_pending_deps;
++static struct vu_deps vu_cur_deps;
++
++static void
++vu_dep_mark (rtx x, bool write, bool upper)
++{
++  struct vu_deps *d = &vu_cur_deps;
++
++  if (x == NULL_RTX)
++    return;
++  switch (GET_CODE (x))
++    {
++    case REG:
++      if (REGNO (x) < VI_REG_FIRST)
++	{
++	  unsigned int bit = 1u << (REGNO (x) / 4);
++	  if (write)
++	    d->vf_w |= bit;
++	  else
++	    d->vf_r |= bit;
++	}
++      else
++	{
++	  unsigned int bit = 1u << (REGNO (x) - VI_REG_FIRST);
++	  if (write)
++	    d->vi_w |= bit;
++	  else
++	    d->vi_r |= bit;
++	}
++      return;
++    case SUBREG:
++      vu_dep_mark (SUBREG_REG (x), write, upper);
++      return;
++    case MEM:
++      /* The address is read; the memory contents are not tracked:
++	 upper-slot operations do not access memory.  */
++      vu_dep_mark (XEXP (x, 0), false, upper);
++      return;
++    case PLUS:
++      vu_dep_mark (XEXP (x, 0), false, upper);
++      vu_dep_mark (XEXP (x, 1), false, upper);
++      return;
++    default:
++      return;
++    }
++}
++
++static void
++vu_up_read (rtx x) { vu_dep_mark (x, false, true); }
++static void
++vu_up_write (rtx x) { vu_dep_mark (x, true, true); }
++static void
++vu_lo_read (rtx x) { vu_dep_mark (x, false, false); }
++static void
++vu_lo_write (rtx x) { vu_dep_mark (x, true, false); }
++
++static bool
++vu_deps_conflict_p (void)
++{
++  return ((vu_pending_deps.vf_w & vu_cur_deps.vf_r)
++	  | (vu_pending_deps.vf_r & vu_cur_deps.vf_w)
++	  | (vu_pending_deps.vf_w & vu_cur_deps.vf_w)
++	  | (vu_pending_deps.vi_w & vu_cur_deps.vi_r)
++	  | (vu_pending_deps.vi_r & vu_cur_deps.vi_w)
++	  | (vu_pending_deps.vi_w & vu_cur_deps.vi_w)) != 0;
++}
++
+ static void
+ vu_begin (void)
+ {
+@@ -81,17 +160,25 @@
+   vu_flush_pending ();
+   vu_pending = 1;
+   vu_pending_up = up;
++  vu_pending_deps = vu_cur_deps;
++  memset (&vu_cur_deps, 0, sizeof vu_cur_deps);
+   snprintf (vu_pending_uasm, sizeof vu_pending_uasm, "%s", uasm);
+ }
+ 
+ static void
+ vu_put_lower (unsigned int lo, const char *lasm)
+ {
+-  /* Never merge an upper and a lower operation into one bundle: the
+-     lower slot cannot read the upper slot's result in the same cycle,
+-     and the bundler has no dependency information yet.  */
+-  vu_flush_pending ();
+-  vu_append (0x2ff, lo, "nop", lasm);
++  if (vu_pending && !vu_deps_conflict_p ())
++    {
++      vu_append (vu_pending_up, lo, vu_pending_uasm, lasm);
++      vu_pending = 0;
++    }
++  else
++    {
++      vu_flush_pending ();
++      vu_append (0x2ff, lo, "nop", lasm);
++    }
++  memset (&vu_cur_deps, 0, sizeof vu_cur_deps);
+ }
+ 
+ /* Append raw assembly text (may contain %-codes) to the bundle text.  */

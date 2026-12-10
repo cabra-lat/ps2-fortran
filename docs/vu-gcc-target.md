@@ -162,9 +162,10 @@ embedded microcode of `test_vu1_gcc`, `test_vu1_gcc_call` and
 
 ## Limitations
 
-- Dual issue is wired (an upper op merges with the immediately following
-  lower op) but there is no scheduler yet, so instructions rarely pair;
-  explicit NOP padding provides the pipeline hazard distances.
+- Dual issue pairs an upper op with an immediately following lower op
+  only when they are independent (register dependencies are tracked);
+  there is no scheduler yet that reorders operations to create more
+  pairs.
 - No `sibcall`, `alloca`, nested functions or exception handling.
 - Call and branch targets must lie within +/-1024 bundles (11-bit
   offset) of the branch.

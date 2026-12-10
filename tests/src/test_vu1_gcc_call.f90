@@ -8,15 +8,14 @@ program test_vu1_gcc_call
   use ps2_test_io
   implicit none
 
-  integer(c_int64_t), parameter :: ucode(105) = [ &
-    int(z'000002ff40000014', c_int64_t), &
+  integer(c_int64_t), parameter :: ucode(104) = [ &
+    int(z'000002ff40000013', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'400002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff1201080a', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'01e208688000033c', c_int64_t), &
-    int(z'000002ff1001080a', c_int64_t), &
+    int(z'01e208681001080a', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff48007800', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
@@ -72,7 +71,7 @@ program test_vu1_gcc_call
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff01e13000', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff420f07c4', c_int64_t), &
+    int(z'000002ff420f07c5', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff800658b0', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
