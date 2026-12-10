@@ -13,6 +13,7 @@ program test_lapack_r4
   integer :: ipiv(n), info, i, j, k
   integer :: failures
   character(len=128) :: line
+  real(c_float) :: work(n)
 
   failures = 0
 
@@ -148,6 +149,66 @@ program test_lapack_r4
     end do
   end do
   call check_bool ("potrs_solution", res < 1.0e-4_c_float, failures)
+
+  ! SGESV: solve A * X = B in one call.
+  b = 0.0_c_float
+  do j = 1, 3
+    do i = 1, n
+      s = 0.0_c_float
+      do k = 1, n
+        s = s + a(i, k) * xr(k, j)
+      end do
+      b(i, j) = s
+    end do
+  end do
+  lu = a
+  call sgesv (n, 3, lu, n, ipiv, b, n, info)
+  call check_bool ("gesv_info", info == 0, failures)
+  res = 0.0_c_float
+  do j = 1, 3
+    do i = 1, n
+      res = max (res, abs (b(i, j) - xr(i, j)))
+    end do
+  end do
+  call check_bool ("gesv_solution", res < 1.0e-4_c_float, failures)
+
+  ! SGETRI: inverse of A, checked as A * Ainv = I.
+  lu = a
+  call sgetrf (n, n, lu, n, ipiv, info)
+  call sgetri (n, lu, n, ipiv, work, n, info)
+  call check_bool ("getri_info", info == 0, failures)
+  res = 0.0_c_float
+  do j = 1, n
+    do i = 1, n
+      s = 0.0_c_float
+      do k = 1, n
+        s = s + a(i, k) * lu(k, j)
+      end do
+      if (i == j) s = s - 1.0_c_float
+      res = max (res, abs (s))
+    end do
+  end do
+  call check_bool ("getri_inverse", res < 1.0e-3_c_float, failures)
+
+  ! SPOTRI: inverse of the SPD matrix (lower triangle).
+  chol = spd
+  call spotrf ('L', n, chol, n, info)
+  call spotri ('L', n, chol, n, info)
+  call check_bool ("potri_info", info == 0, failures)
+  res = 0.0_c_float
+  do j = 1, n
+    do i = 1, n
+      s = 0.0_c_float
+      do k = 1, n
+        s = s + spd(i, k) * merge (chol(k, j), chol(j, k), k >= j)
+      end do
+      if (i == j) s = s - 1.0_c_float
+      res = max (res, abs (s))
+    end do
+  end do
+  write(line, '(A,ES12.4)') "potri residual=", res
+  call out_line(trim(line))
+  call check_bool ("potri_inverse", res < 1.0e-3_c_float, failures)
 
   call out_line ("SUMMARY failures=0")
   call out_line ("__PS2_DONE__ 0")
