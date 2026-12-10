@@ -349,6 +349,160 @@ float ps2_log10f(float x)
     return ps2_logf(x) * 0.434294482f;
 }
 
+/* Hyperbolic and inverse hyperbolic functions, HYPOT, ERF/ERFC and
+   GAMMA/LOG_GAMMA.  Single precision throughout; the R5900 has no
+   NaN/Inf, so out-of-range results saturate to +/-FLT_MAX.  ERF uses
+   the Abramowitz & Stegun 7.1.26 approximation (|error| <= 1.5e-7),
+   GAMMA the Lanczos approximation (g = 5, 6 terms); only positive
+   arguments are supported by GAMMA/LOG_GAMMA. */
+
+float ps2_sinhf(float x)
+{
+    float ax = ps2_fabsf(x);
+    float r;
+    if (ax < 0.25f)
+    {
+        float t = x * x;
+        r = x * (1.0f + t * (0.16666667f + t * (0.008333333f + t * 0.0001984127f)));
+    }
+    else if (ax < 88.0f)
+    {
+        float e = ps2_expf(ax);
+        r = 0.5f * (e - 1.0f / e);
+    }
+    else
+        r = FLT_MAX;
+    return x < 0.0f ? -r : r;
+}
+
+float ps2_coshf(float x)
+{
+    float ax = ps2_fabsf(x);
+    if (ax < 88.0f)
+    {
+        float e = ps2_expf(ax);
+        return 0.5f * (e + 1.0f / e);
+    }
+    return FLT_MAX;
+}
+
+float ps2_tanhf(float x)
+{
+    float ax = ps2_fabsf(x);
+    float r;
+    if (ax > 16.0f)
+        r = 1.0f;
+    else
+    {
+        float e = ps2_expf(2.0f * ax);
+        r = 1.0f - 2.0f / (e + 1.0f);
+    }
+    return x < 0.0f ? -r : r;
+}
+
+float ps2_asinhf(float x)
+{
+    float ax = ps2_fabsf(x);
+    float r;
+    if (ax > 1.0e4f)
+        r = ps2_logf(ax) + 0.69314718f;
+    else
+        r = ps2_logf(ax + ps2_sqrtf(ax * ax + 1.0f));
+    return x < 0.0f ? -r : r;
+}
+
+float ps2_acoshf(float x)
+{
+    if (x < 1.0f)
+        return -FLT_MAX;
+    if (x > 1.0e4f)
+        return ps2_logf(x) + 0.69314718f;
+    return ps2_logf(x + ps2_sqrtf(x * x - 1.0f));
+}
+
+float ps2_atanhf(float x)
+{
+    float ax = ps2_fabsf(x);
+    float r;
+    if (ax >= 1.0f)
+        r = FLT_MAX;
+    else
+        r = 0.5f * ps2_logf((1.0f + ax) / (1.0f - ax));
+    return x < 0.0f ? -r : r;
+}
+
+float ps2_hypotf(float x, float y)
+{
+    float ax = ps2_fabsf(x), ay = ps2_fabsf(y);
+    float m = ax > ay ? ax : ay;
+    if (m == 0.0f)
+        return 0.0f;
+    ax /= m;
+    ay /= m;
+    return m * ps2_sqrtf(ax * ax + ay * ay);
+}
+
+static float ps2_erfc_pos(float x)
+{
+    float t = 1.0f / (1.0f + 0.3275911f * x);
+    float p = 1.061405429f;
+    p = p * t - 1.453152027f;
+    p = p * t + 1.421413741f;
+    p = p * t - 0.284496736f;
+    p = p * t + 0.254829592f;
+    p = p * t;
+    return p * ps2_expf(-x * x);
+}
+
+float ps2_erff(float x)
+{
+    float ax = ps2_fabsf(x);
+    float r = 1.0f - ps2_erfc_pos(ax);
+    return x < 0.0f ? -r : r;
+}
+
+float ps2_erfcf(float x)
+{
+    if (x >= 0.0f)
+        return ps2_erfc_pos(x);
+    return 2.0f - ps2_erfc_pos(-x);
+}
+
+static float ps2_lgamma_pos(float x)
+{
+    static const float c[7] = {
+        1.00000000000000000000f, 76.18009172947146f,
+        -86.50532032941677f,     24.01409824083091f,
+        -1.231739572450155f,     0.1208650973866179e-2f,
+        -0.5395239384953e-5f
+    };
+    float xx = x, ser = c[0];
+    int i;
+    for (i = 1; i <= 6; i++)
+    {
+        xx += 1.0f;
+        ser += c[i] / xx;
+    }
+    {
+        float tmp = x + 4.5f;
+        return 0.918938533f + (x - 0.5f) * ps2_logf(tmp) - tmp + ps2_logf(ser);
+    }
+}
+
+float ps2_lgammaf(float x)
+{
+    if (x <= 0.0f)
+        return FLT_MAX;
+    return ps2_lgamma_pos(x);
+}
+
+float ps2_tgammaf(float x)
+{
+    if (x <= 0.0f)
+        return FLT_MAX;
+    return ps2_expf(ps2_lgamma_pos(x));
+}
+
 /* Override standard C99 single-precision libm entrypoints when libps2math is linked. */
 float sinf(float x)   { return ps2_sinf(x); }
 float cosf(float x)   { return ps2_cosf(x); }
@@ -365,3 +519,14 @@ float fabsf(float x)  { return ps2_fabsf(x); }
 float fmodf(float x, float y) { return ps2_fmodf(x, y); }
 float floorf(float x) { return ps2_floorf(x); }
 float ceilf(float x)  { return ps2_ceilf(x); }
+float sinhf(float x)  { return ps2_sinhf(x); }
+float coshf(float x)  { return ps2_coshf(x); }
+float tanhf(float x)  { return ps2_tanhf(x); }
+float asinhf(float x) { return ps2_asinhf(x); }
+float acoshf(float x) { return ps2_acoshf(x); }
+float atanhf(float x) { return ps2_atanhf(x); }
+float hypotf(float x, float y) { return ps2_hypotf(x, y); }
+float erff(float x)   { return ps2_erff(x); }
+float erfcf(float x)  { return ps2_erfcf(x); }
+float tgammaf(float x) { return ps2_tgammaf(x); }
+float lgammaf(float x) { return ps2_lgammaf(x); }

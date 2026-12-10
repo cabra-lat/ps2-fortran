@@ -23,6 +23,17 @@ float ps2_fabsf(float x);
 float ps2_fmodf(float x, float y);
 float ps2_floorf(float x);
 float ps2_ceilf(float x);
+float ps2_sinhf(float x);
+float ps2_coshf(float x);
+float ps2_tanhf(float x);
+float ps2_asinhf(float x);
+float ps2_acoshf(float x);
+float ps2_atanhf(float x);
+float ps2_hypotf(float x, float y);
+float ps2_erff(float x);
+float ps2_erfcf(float x);
+float ps2_tgammaf(float x);
+float ps2_lgammaf(float x);
 
 /** Vector / array kernels (with optional COP2 VU0 macro-mode acceleration). */
 void ps2_vsinf(const float * restrict in, float * restrict out, size_t n);
