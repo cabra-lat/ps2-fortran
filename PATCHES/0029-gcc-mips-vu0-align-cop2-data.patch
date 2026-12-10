@@ -1,0 +1,39 @@
+diff -ruN a/gcc/config/mips/mips.cc b/gcc/config/mips/mips.cc
+--- a/gcc/config/mips/mips.cc	2026-12-10 05:09:16.526443765 -0300
++++ b/gcc/config/mips/mips.cc	2026-12-10 05:09:16.554755620 -0300
+@@ -23297,6 +23297,9 @@
+ static HOST_WIDE_INT
+ mips_constant_alignment (const_tree exp, HOST_WIDE_INT align)
+ {
++  /* VU0 macro-mode accesses (LQC2/SQC2) require 16-byte alignment.  */
++  if (TARGET_VU0 && align < 128)
++    return 128;
+   if (TREE_CODE (exp) == STRING_CST || TREE_CODE (exp) == CONSTRUCTOR)
+     return MAX (align, BITS_PER_WORD);
+   return align;
+diff -ruN a/gcc/config/mips/mips.h b/gcc/config/mips/mips.h
+--- a/gcc/config/mips/mips.h	2026-12-10 05:09:16.521443693 -0300
++++ b/gcc/config/mips/mips.h	2026-12-10 05:09:16.554415750 -0300
+@@ -1748,10 +1748,18 @@
+ 
+ #undef DATA_ALIGNMENT
+ #define DATA_ALIGNMENT(TYPE, ALIGN)					\
+-  ((((ALIGN) < BITS_PER_WORD)						\
+-    && (TREE_CODE (TYPE) == ARRAY_TYPE					\
+-	|| TREE_CODE (TYPE) == UNION_TYPE				\
+-	|| TREE_CODE (TYPE) == RECORD_TYPE)) ? BITS_PER_WORD : (ALIGN))
++  ((TARGET_VU0								\
++    && (TREE_CODE (TYPE) == REAL_TYPE					\
++	|| TREE_CODE (TYPE) == VECTOR_TYPE				\
++	|| TREE_CODE (TYPE) == ARRAY_TYPE)				\
++    && (ALIGN) < 128)							\
++   ? 128								\
++   : ((((ALIGN) < BITS_PER_WORD)						\
++       && (TREE_CODE (TYPE) == ARRAY_TYPE				\
++	   || TREE_CODE (TYPE) == UNION_TYPE				\
++	   || TREE_CODE (TYPE) == RECORD_TYPE)) ? BITS_PER_WORD : (ALIGN)))
++
++
+ 
+ /* We need this for the same reason as DATA_ALIGNMENT, namely to cause
+    character arrays to be word-aligned so that `strcpy' calls that copy

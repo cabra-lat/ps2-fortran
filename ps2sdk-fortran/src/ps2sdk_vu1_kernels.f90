@@ -18,6 +18,18 @@ module ps2sdk_vu1_kernels
 
   ! Both input blocks plus output must fit in 16 KB of VU1 data memory.
   integer, parameter :: MAX_NQ    = 500
+
+  ! State shared between vu1_submit and vu1_sync.
+  integer(c_int32_t), allocatable, target, save :: s_raw(:)
+  integer(c_int32_t), pointer, save :: s_buf(:) => null()
+  integer(c_int32_t), pointer, save :: s_vu1i(:) => null()
+  ! Per-call overhead is dominated by DMA setup, so the microcode is
+  ! uploaded only when it changes and the DMA packet is reused.
+  integer(c_int64_t), allocatable, save :: s_last_ucode(:)
+  type(vu1_packet_t), save, target :: s_pkt
+  logical, save :: s_vu1_ready = .false.
+  logical, save :: s_pkt_ready = .false.
+  integer, save :: s_dst_qw = 0, s_noq = 0
   integer, parameter :: GUARD_MAX = 200000000
 
   interface vu1_copy_qwords
@@ -33,7 +45,7 @@ module ps2sdk_vu1_kernels
     module procedure vu1_scale_qwords_i4, vu1_scale_qwords_r4
   end interface
   public :: vu1_copy_qwords, vu1_add_qwords, vu1_mul_qwords, &
-            vu1_scale_qwords, vu1_dot, vu1_exec
+            vu1_scale_qwords, vu1_dot, vu1_exec, vu1_submit, vu1_sync
 
 contains
 
@@ -237,6 +249,129 @@ contains
   ! Upload UCODE, DMA params + inputs into VU1 memory, run it, and read the
   ! output qwords back.  STATUS: 0 ok, 1 bad NQ, 2 NQ too large, 3 DMA error,
   ! 4 kernel timeout.
+  !! Start a VU1 kernel asynchronously: upload the microcode if needed,
+  !! copy PARAMS/IN0/IN1 to VU1 data memory and send the packet.  Do EE
+  !! or VU0 work, then call vu1_sync.  WAIT_DONE controls whether the VIF
+  !! packet must be consumed before returning; on real hardware the VIF
+  !! only completes when the VU stops, so overlap needs WAIT_DONE=.false.
+  subroutine vu1_submit (ucode, params, n_in_qw, dst_qw, in0, in1, &
+                         nq, wait_done, status)
+    integer(c_int64_t), intent(in) :: ucode(:)
+    integer(c_int32_t), intent(in) :: params(4)
+    integer, intent(in) :: n_in_qw, dst_qw
+    integer(c_int32_t), intent(in) :: in0(*)
+    integer(c_int32_t), intent(in), optional :: in1(*)
+    integer, intent(in) :: nq
+    logical, intent(in), optional :: wait_done
+    integer, intent(out), optional :: status
+
+    integer(c_intptr_t) :: addr
+    logical :: changed, do_wait
+    integer :: st, i, int_qw
+
+    st = 0
+    do_wait = .true.
+    if (present(wait_done)) do_wait = wait_done
+    s_dst_qw = dst_qw
+    s_noq = nq
+    if (nq < 0) then
+      st = 1
+    else if (nq > MAX_NQ) then
+      st = 2
+    else if (nq > 0) then
+      if (.not. allocated(s_raw)) allocate(s_raw(4 + 8 * MAX_NQ + 8))
+      if (.not. associated(s_buf)) then
+        ! Align the DMA source to 16 bytes (VIF1 REF needs qword alignment).
+        addr = iand(transfer(c_loc(s_raw(1)), 0_c_intptr_t) + 15_c_intptr_t, &
+                    not(15_c_intptr_t))
+        call c_f_pointer(transfer(addr, c_null_ptr), s_buf, [4 + 8 * MAX_NQ])
+      end if
+      if (.not. associated(s_vu1i)) then
+        call c_f_pointer(transfer(VU1_DATA_EE, c_null_ptr), s_vu1i, [4096])
+      end if
+
+      s_buf(1:4) = params
+      if (present(in1)) then
+        int_qw = n_in_qw - 1 - nq
+        s_buf(5:4 + 4 * int_qw) = in0(1:4 * int_qw)
+        s_buf(5 + 4 * int_qw:4 + 4 * nq + 4 * int_qw) = in1(1:4 * nq)
+      else
+        s_buf(5:4 + 4 * (n_in_qw - 1)) = in0(1:4 * (n_in_qw - 1))
+      end if
+
+      ! Sentinel so the EE can tell when the microprogram has run.
+      do i = 0, 4 * s_noq - 1
+        s_vu1i(s_dst_qw * 4 + 1 + i) = -12345
+      end do
+
+      if (.not. s_vu1_ready) then
+        call ps2_vu1_init ()
+        s_vu1_ready = .true.
+      end if
+      changed = .true.
+      if (allocated (s_last_ucode)) then
+        if (size (s_last_ucode) == size (ucode)) &
+          changed = any (s_last_ucode /= ucode)
+      end if
+      if (changed) then
+        call ps2_vu1_upload_microcode (ucode, 0)
+        s_last_ucode = ucode
+      end if
+      if (s_pkt_ready) then
+        if (s_pkt%max_words < (n_in_qw + 16) * 4) s_pkt_ready = .false.
+      end if
+      if (.not. s_pkt_ready) then
+        call ps2_vu1_pkt_init (s_pkt, n_in_qw + 16)
+        s_pkt_ready = .true.
+      else
+        call ps2_vu1_pkt_reset (s_pkt)
+      end if
+      call ps2_vu1_pkt_add_tag (s_pkt, DMA_TAG_CNT, 0, c_null_ptr, &
+                               vif1_flushe(), vif1_nop())
+      call ps2_vu1_pkt_add_unpack_ref (s_pkt, 0, c_loc(s_buf(1)), n_in_qw, &
+                                      dbl_buf=.false.)
+      call ps2_vu1_pkt_add_mscal (s_pkt, addr=0, do_flush=.true.)
+      call ps2_vu1_pkt_send (s_pkt, wait_done=do_wait, timeout=10000000, &
+                            status=st)
+      if (st /= 0) st = 3
+    end if
+
+    if (present(status)) status = st
+  end subroutine vu1_submit
+
+  !! Wait for the kernel started by vu1_submit and read DST_QW qwords of
+  !! its results (OUT_QW overrides the count).
+  subroutine vu1_sync (dst, status, out_qw)
+    integer(c_int32_t), intent(out) :: dst(*)
+    integer, intent(out), optional :: status
+    integer, intent(in), optional :: out_qw
+
+    integer :: st, i, guard, noq, pause, spin
+
+    st = 0
+    noq = s_noq
+    if (present(out_qw)) noq = out_qw
+    ! Back off between reads: hammering VU1 data memory starves the VU's
+    ! own writes to it.
+    guard = 0
+    spin = 0
+    do while (s_vu1i(s_dst_qw * 4 + 1) == -12345 .and. guard < GUARD_MAX)
+      do pause = 1, 32
+        spin = spin + pause
+      end do
+      guard = guard + 1
+    end do
+    if (guard >= GUARD_MAX) then
+      st = 4
+    else
+      do i = 1, 4 * noq
+        dst(i) = s_vu1i(s_dst_qw * 4 + i)
+      end do
+    end if
+    if (present(status)) status = st
+  end subroutine vu1_sync
+
+  !! Run a VU1 kernel to completion: vu1_submit followed by vu1_sync.
   subroutine vu1_exec (ucode, params, n_in_qw, dst_qw, in0, in1, &
                        nq, dst, status, out_qw)
     integer(c_int64_t), intent(in) :: ucode(:)
@@ -249,98 +384,11 @@ contains
     integer, intent(out), optional :: status
     integer, intent(in), optional :: out_qw
 
-    integer(c_int32_t), allocatable, target, save :: raw(:)
-    integer(c_int32_t), pointer, save :: buf(:) => null()
-    integer(c_int32_t), pointer, save :: vu1i(:) => null()
-    ! Per-call overhead is dominated by DMA setup, so the microcode is
-    ! uploaded only when it changes and the DMA packet is reused.
-    integer(c_int64_t), allocatable, save :: last_ucode(:)
-    type(vu1_packet_t), save, target :: pkt
-    logical, save :: vu1_ready = .false.
-    logical, save :: pkt_ready = .false.
-    logical :: changed
-    integer(c_intptr_t) :: addr
-    integer :: st, i, guard, noq, int_qw
+    integer :: st
 
-    st = 0
-    noq = nq
-    if (present(out_qw)) noq = out_qw
-    if (nq < 0) then
-      st = 1
-    else if (nq > MAX_NQ) then
-      st = 2
-    else if (nq > 0) then
-      if (.not. allocated(raw)) allocate(raw(4 + 8 * MAX_NQ + 8))
-      if (.not. associated(buf)) then
-        ! Align the DMA source to 16 bytes (VIF1 REF needs qword alignment).
-        addr = iand(transfer(c_loc(raw(1)), 0_c_intptr_t) + 15_c_intptr_t, &
-                    not(15_c_intptr_t))
-        call c_f_pointer(transfer(addr, c_null_ptr), buf, [4 + 8 * MAX_NQ])
-      end if
-      if (.not. associated(vu1i)) then
-        call c_f_pointer(transfer(VU1_DATA_EE, c_null_ptr), vu1i, [4096])
-      end if
-
-      buf(1:4) = params
-      if (present(in1)) then
-        int_qw = n_in_qw - 1 - nq
-        buf(5:4 + 4 * int_qw) = in0(1:4 * int_qw)
-        buf(5 + 4 * int_qw:4 + 4 * nq + 4 * int_qw) = in1(1:4 * nq)
-      else
-        buf(5:4 + 4 * (n_in_qw - 1)) = in0(1:4 * (n_in_qw - 1))
-      end if
-
-      ! Sentinel so the EE can tell when the microprogram has run.
-      do i = 0, 4 * noq - 1
-        vu1i(dst_qw * 4 + 1 + i) = -12345
-      end do
-
-      if (.not. vu1_ready) then
-        call ps2_vu1_init ()
-        vu1_ready = .true.
-      end if
-      changed = .true.
-      if (allocated (last_ucode)) then
-        if (size (last_ucode) == size (ucode)) &
-          changed = any (last_ucode /= ucode)
-      end if
-      if (changed) then
-        call ps2_vu1_upload_microcode (ucode, 0)
-        last_ucode = ucode
-      end if
-      if (pkt_ready) then
-        if (pkt%max_words < (n_in_qw + 16) * 4) pkt_ready = .false.
-      end if
-      if (.not. pkt_ready) then
-        call ps2_vu1_pkt_init (pkt, n_in_qw + 16)
-        pkt_ready = .true.
-      else
-        call ps2_vu1_pkt_reset (pkt)
-      end if
-      call ps2_vu1_pkt_add_tag (pkt, DMA_TAG_CNT, 0, c_null_ptr, &
-                                vif1_flushe(), vif1_nop())
-      call ps2_vu1_pkt_add_unpack_ref (pkt, 0, c_loc(buf(1)), n_in_qw, &
-                                       dbl_buf=.false.)
-      call ps2_vu1_pkt_add_mscal (pkt, addr=0, do_flush=.true.)
-      call ps2_vu1_pkt_send (pkt, wait_done=.true., timeout=10000000, &
-                            status=st)
-      if (st /= 0) then
-        st = 3
-      else
-        guard = 0
-        do while (vu1i(dst_qw * 4 + 1) == -12345 .and. guard < GUARD_MAX)
-          guard = guard + 1
-        end do
-        if (guard >= GUARD_MAX) then
-          st = 4
-        else
-          do i = 1, 4 * noq
-            dst(i) = vu1i(dst_qw * 4 + i)
-          end do
-        end if
-      end if
-    end if
-
+    call vu1_submit (ucode, params, n_in_qw, dst_qw, in0, in1, nq, &
+                     status=st)
+    if (st == 0) call vu1_sync (dst, st, out_qw)
     if (present(status)) status = st
   end subroutine vu1_exec
 

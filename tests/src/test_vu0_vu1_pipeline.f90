@@ -21,14 +21,14 @@ subroutine ee_chunk (nfl, s)
   real, intent(inout) :: s
   integer :: j
   do j = 1, nfl
-    y(j) = 1.5 * x(j) + y(j)
+    y(j) = x(j) * y(j) + y(j)
   end do
   s = s + y(1)
 end subroutine ee_chunk
 
 program test_vu0_vu1_pipeline
   use, intrinsic :: iso_c_binding
-  use ps2sdk_vu
+  use ps2sdk_vu1_kernels, only: vu1_submit, vu1_sync
   use ps2sdk_runtime, only: ps2_timer_ticks, ps2_timer_hz
   use ps2_test_io
   use pipe_data
@@ -108,9 +108,7 @@ program test_vu0_vu1_pipeline
     y(i) = real(i, c_float)
   end do
 
-  ! --- VU1 setup: microcode, data memory, params ---------------------
-  call ps2_vu1_init ()
-  call ps2_vu1_upload_microcode (ucode, 0)
+  ! --- VU1 setup: data memory view and parameters --------------------
   call c_f_pointer (transfer (int(z'1100C000', c_intptr_t), c_null_ptr), &
                     vu1i, [4096])
   inbuf = 0
@@ -124,10 +122,14 @@ program test_vu0_vu1_pipeline
   end do
 
   ! Warm-up and one correctness check of the VU1 result.
+  call out_line("PIPE stage setup")
   sink = 0.0_c_float
   call ee_chunk (nfl, sink)
+  call out_line("PIPE stage ee-warm")
   call vu1_kick ()
+  call out_line("PIPE stage vu1-kicked")
   call vu1_wait ()
+  call out_line("PIPE stage vu1-warm")
   call check_bool ("pipeline_vu1_data", &
                    transfer (vu1i ((4 + 2 * nq) * 4 + 1), 0.0_c_float) &
                    == 3.0_c_float, failures)
@@ -194,32 +196,19 @@ program test_vu0_vu1_pipeline
 
 contains
 
-  ! Start the VU1 kernel.  The sentinel is written to the last result
-  ! qword, which the kernel writes last.
+  ! Start the VU1 kernel asynchronously (the runtime copies the params and
+  ! the a/b data and starts the VU).  The completion sentinel is the last
+  ! result qword, which the kernel writes last.
   subroutine vu1_kick ()
-    vu1i ((4 + 3 * nq - 1) * 4 + 1) = -12345
-    ! Wait for the DMA.  On real hardware the VIF does not complete the
-    ! chain until the VU stops, so the VU run is not overlapped with
-    ! following EE work through this API (an async kick with EE-side
-    ! polling wedges VU1); PCSX2 overlaps partially.
-    call ps2_vu1_kick_batch (0, c_loc (inbuf), in_qw)
+    call vu1_submit (ucode, inbuf(1:4), in_qw, 4 + 3 * nq - 1, inbuf(5), &
+                     nq=nq)
   end subroutine vu1_kick
 
-  ! Wait until the VU1 kernel wrote its last result qword.  The EE
-  ! backs off between reads: hammering VU1 data memory starves the VU's
-  ! own writes.
+  ! Wait for the kernel and read back its last result qword.
   subroutine vu1_wait ()
-    integer :: guard, pause, j
-    guard = 0
-    do while (vu1i ((4 + 3 * nq - 1) * 4 + 1) == -12345 .and. guard < 100000)
-      do pause = 1, 32
-        j = j + pause
-      end do
-      guard = guard + 1
-    end do
-    ! Drain the VIF1 DMA: the kick did not wait for it, and leaving the
-    ! channel active wedges VU1 for the next program.
-    call ps2_vu1_wait ()
+    integer(c_int32_t) :: last(4)
+    integer :: st
+    call vu1_sync (last, st, out_qw=1)
   end subroutine vu1_wait
 
 end program test_vu0_vu1_pipeline
