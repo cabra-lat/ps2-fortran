@@ -59,26 +59,27 @@ return values in `$vi2` / `$vf1`.
 
 ## Calls and stack frames
 
-- Calls: direct `bal , target` and indirect `jalr , reg`;
-  the return address is `` and returns are `jr `.
-- The stack pointer `` is a qword index; the entry function sets it
-  to `VU_STACK_TOP_QWORDS` (4096, the top of VU1 data memory) and
-  frames grow down.
-- The argument pointer `` is a virtual register eliminated to the
+- Calls: direct `bal $vi15, target` and indirect `jalr $vi15, reg`;
+  the return address is `$vi15` and returns are `jr $vi15`.
+- The stack pointer `$vi1` is a qword index; the entry function sets it
+  to `VU_STACK_TOP_QWORDS` (1024, the top of VU1 data memory: 16 KB =
+  1024 qwords) and frames grow down.
+- The argument pointer `$vi13` is a virtual register eliminated to the
   stack pointer with a byte offset equal to the frame size, so incoming
   stack arguments keep their addresses.
 - Frame layout from the stack pointer up: outgoing arguments, local
   variables, saved callee-saved registers, saved return address.
-- Callee-saved: ``-``, ``-`` and `` (plus the
-  return address).  They are saved unconditionally so the frame layout
-  does not depend on register-allocation decisions.
+- Callee-saved: `$vf30`-`$vf31`, `$vi6`-`$vi12` and `$vi14` (plus the
+  return address).  Their slots are always reserved so the frame layout
+  does not depend on register-allocation decisions; only live registers
+  are actually saved.
 - The entry point is `main` (or `MAIN__`) when present, otherwise the
   first call-graph root emitted: a stub at address 0 branches to it
   (the `.Lvu_entry` symbol) and it ends with the E bit instead of
   returning.  Functions are emitted callee-first, so the entry is not
   necessarily at address 0.
 - Function addresses (function pointers) are loaded as `iaddiu reg,
-  , sym` where the assembler resolves `sym` to its word address in
+  $vi0, sym` where the assembler resolves `sym` to its word address in
   the microcode section.
 
 Forced options: `-fomit-frame-pointer`, `-fno-shrink-wrap` and

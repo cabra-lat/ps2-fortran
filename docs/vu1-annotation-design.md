@@ -234,6 +234,6 @@ Implemented so far (P0):
   P0-P2 phases only need pre-assembled words.
 - The EE must synchronise with VU1 (MSCAL completion, XGKICK completion);
   the runtime handles DMA completion but the model must be documented.
-- VU1 microcode is not something GCC can generate; the annotation layer
-  selects and parameterises kernels, it does not compile arbitrary loops
-  to microcode.
+- The annotation layer selects and parameterises kernels; compiling
+  arbitrary loops to VU1 microcode is the separate `vu-elf` GCC target
+  (see [vu-gcc-target.md](vu-gcc-target.md)).

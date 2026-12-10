@@ -54,7 +54,7 @@ ps2client -h 192.168.2.2 -t 10 execee host:hello.elf
 ## Examples
 
 - **Interactive TV Screen + DualShock 2 Controller + Memory Card Console**: [`examples/pad_screen/`](examples/pad_screen/)
-  Reads Port 0/1 controllers (`libpad` via `rom0:SIO2MAN` + `rom0:PADMAN`), probes Memory Cards (`mc0:`, `mc1:`), keeps GS text display live without reboot flashing, runs Fortran `MATMUL` / `SIN` checks on button presses (`X`, `O`, `[]`, `/\`), and exits cleanly to `ps2link` on `START+SELECT`:
+  Reads Port 0/1 controllers (`libpad` via `rom0:SIO2MAN` + `rom0:PADMAN`), probes Memory Cards (`mc0:`, `mc1:`), keeps GS text display live without reboot flashing, runs Fortran `MATMUL` / `SIN` checks and memory-card / rumble tests on button presses (`X`, `O`, `[]`, `/\`), and exits cleanly to `ps2link` on `START+SELECT`:
   ```bash
   make -C examples/pad_screen
   make -C examples/pad_screen run PS2_IP=192.168.2.2

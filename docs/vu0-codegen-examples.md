@@ -172,10 +172,12 @@ The plugin does not vectorize this loop itself: it recognizes the
 assembly kernel does the COP2 work plus its own alignment handling.  This
 is why the plugin still wins `sgemv`: its kernel is hand-scheduled.
 
-## 5. VU1: there is no compiler output
+## 5. VU1: not emitted by the VU0 backend or plugin
 
-Neither the backend nor the plugin emits VU1 microcode.  VU1 is only
-reachable through the streaming runtime, e.g.:
+The `-mvu0` backend and the `ps2_vu_omp` plugin target VU0 macro mode only;
+neither emits VU1 microcode.  (VU1 microcode generation is the separate
+`vu-elf` GCC target, documented in [vu-gcc-target.md](vu-gcc-target.md).)
+VU1 is otherwise reachable through the streaming runtime, e.g.:
 
 ```c
 vuomp_vu1_init ();

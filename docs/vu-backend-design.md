@@ -24,6 +24,11 @@ PS2 (EE, bus clock 147.456 MHz) with the single-precision BLAS in `ps2blas/`:
 | sger    | 40.7 MFLOPS | 66.6 | 1.63x |
 | sgemm   | 40.8 MFLOPS | 63.3 | 1.55x |
 
+This table is an early snapshot (plugin only, before the backend work).
+Current measurements for all variants are in section 8; for instance
+`scopy` is memory-bound and stays at 23.2 ns/elem everywhere, and
+`saxpy` later reached 28.8 ns/elem.
+
 Two ceilings are visible: (a) plain reference-BLAS loops without directives are
 never touched, and (b) the runtime issues a `jal` per 4 elements, so even a
 matched loop is call-bound.  A backend that models VU0 as a vector ISA would let

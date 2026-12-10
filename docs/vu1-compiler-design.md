@@ -42,9 +42,11 @@ memory.
 Constraints the compiler must respect:
 
 - VF00 is the constant (0, 0, 0, 1); it is not writable.
-- Upper and lower ops in the same instruction can only read the other's
-  result in restricted cases; hazard distances are pipeline-specific.
-- Branches have a delay slot; the E bit ends the program.
+- Upper and lower ops in the same instruction cannot depend on each other:
+  the lower slot does not see the upper slot's result.
+- Branches have a delay slot; the E bit ends the program and has a delay slot.
+  Interlock/hazard rules are the hardware-measured ones in
+  [vu-gcc-target.md](vu-gcc-target.md).
 - Data memory holds parameters, inputs, outputs; addresses are qwords.
 - `ilw`/`isw` address a qword; the `.x/.y/.z/.w` suffix selects the word.
 - VU1 cannot DMA results back to EE memory (GIF out, or EE readback).
