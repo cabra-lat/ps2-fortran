@@ -1,0 +1,158 @@
+diff -ruN a/gcc/config/vu/vu.cc b/gcc/config/vu/vu.cc
+--- a/gcc/config/vu/vu.cc	2026-12-10 01:44:23.338427939 -0300
++++ b/gcc/config/vu/vu.cc	2026-12-10 01:44:23.344394616 -0300
+@@ -354,7 +354,7 @@
+ 
+   snprintf (vu_ubuf, sizeof vu_ubuf, "add.x $vf%d, $vf%d, $vf%d", fd, fs, ft);
+   snprintf (vu_lbuf, sizeof vu_lbuf, "nop");
+-  return vu_with_nops (vu_bundle (upper, 0x8000033c), 3);
++  return vu_with_nops (vu_bundle (upper, 0x8000033c), 0);
+ }
+ 
+ const char *
+@@ -374,7 +374,7 @@
+   snprintf (vu_ubuf, sizeof vu_ubuf, "%s.%s $vf%d, $vf%d, $vf%d",
+ 	    name, mask, fd, fs, ft);
+   snprintf (vu_lbuf, sizeof vu_lbuf, "nop");
+-  return vu_with_nops (vu_bundle (upper, 0x8000033c), 3);
++  return vu_with_nops (vu_bundle (upper, 0x8000033c), 0);
+ }
+ 
+ const char *
+@@ -387,7 +387,7 @@
+ 
+   snprintf (vu_ubuf, sizeof vu_ubuf, "nop");
+   snprintf (vu_lbuf, sizeof vu_lbuf, "move.xyzw $vf%d, $vf%d", fd, fs);
+-  return vu_with_nops (vu_bundle (0x2ff, lower), 8);
++  return vu_with_nops (vu_bundle (0x2ff, lower), 1);
+ }
+ 
+ static const char *const vu_lane_names[] = { "x", "y", "z", "w" };
+@@ -447,13 +447,13 @@
+ 		     | ((unsigned int) fs << 16)
+ 		     | ((unsigned int) base << 11) | ((unsigned int) qoff & 0x7ff);
+   vu_put_lower (ilw, "ilw");
+-  for (int k = 0; k < 8; k++)
++  for (int k = 0; k < 1; k++)
+     vu_put_lower (0x8000033c, "nop");
+   unsigned int mfir = 0x80000000u | ((unsigned int) vu_lane_bit (field) << 21)
+ 		      | ((unsigned int) fd << 16) | ((unsigned int) fs << 11)
+ 		      | (0xfu << 6) | 0x3d;
+   vu_put_lower (mfir, "mfir");
+-  for (int k = 0; k < 8; k++)
++  for (int k = 0; k < 1; k++)
+     vu_put_lower (0x8000033c, "nop");
+   return vu_text;
+ }
+@@ -470,7 +470,7 @@
+ 		      | ((unsigned int) it << 16) | ((unsigned int) fs << 11)
+ 		      | (0xfu << 6) | 0x3c;
+   vu_put_lower (mtir, "mtir");
+-  for (int k = 0; k < 8; k++)
++  for (int k = 0; k < 1; k++)
+     vu_put_lower (0x8000033c, "nop");
+   unsigned int isw = (5u << 25) | ((unsigned int) vu_field_bits[field] << 21)
+ 		     | ((unsigned int) it << 16)
+@@ -492,7 +492,7 @@
+ 
+   snprintf (vu_ubuf, sizeof vu_ubuf, "nop");
+   snprintf (vu_lbuf, sizeof vu_lbuf, "lq $vf%d, %d($vi%d)", fd, qoff, base);
+-  return vu_with_nops (vu_bundle (0x2ff, lower), 8);
++  return vu_with_nops (vu_bundle (0x2ff, lower), 1);
+ }
+ 
+ const char *
+@@ -524,7 +524,7 @@
+   snprintf (vu_ubuf, sizeof vu_ubuf, "nop");
+   snprintf (vu_lbuf, sizeof vu_lbuf, "ilw.%s $vi%d, %d($vi%d)",
+ 	    vu_lane_names[field], it, qoff, base);
+-  return vu_with_nops (vu_bundle (0x2ff, lower), 12);
++  return vu_with_nops (vu_bundle (0x2ff, lower), 1);
+ }
+ 
+ const char *
+@@ -553,7 +553,7 @@
+ 
+   snprintf (vu_ubuf, sizeof vu_ubuf, "nop");
+   snprintf (vu_lbuf, sizeof vu_lbuf, "iadd $vi%d, $vi%d, $vi%d", id, is, it);
+-  return vu_with_nops (vu_bundle (0x2ff, lower), 8);
++  return vu_with_nops (vu_bundle (0x2ff, lower), 1);
+ }
+ 
+ /* Byte and halfword values live in whole VI registers; the VU has no
+@@ -585,7 +585,7 @@
+       snprintf (vu_ubuf, sizeof vu_ubuf, "vadd.%s $vf%d, $vf%d, $vf0",
+ 		vu_lane_names[lane], fd, fs);
+       snprintf (vu_lbuf, sizeof vu_lbuf, "nop");
+-      return vu_with_nops (vu_bundle (upper, 0x8000033c), 3);
++      return vu_with_nops (vu_bundle (upper, 0x8000033c), 0);
+     }
+ 
+   if (alt == 2)
+@@ -599,7 +599,7 @@
+ 
+       snprintf (vu_ubuf, sizeof vu_ubuf, "nop");
+       snprintf (vu_lbuf, sizeof vu_lbuf, "mtir $vi%d, $vf%d", vi, vf);
+-      return vu_with_nops (vu_bundle (0x2ff, lower), 8);
++      return vu_with_nops (vu_bundle (0x2ff, lower), 1);
+     }
+ 
+   /* VF <- VI: MFIR vfD.mask, viS.  */
+@@ -612,7 +612,7 @@
+   snprintf (vu_ubuf, sizeof vu_ubuf, "nop");
+   snprintf (vu_lbuf, sizeof vu_lbuf, "mfir $vf%d.%s, $vi%d", vf,
+ 	    vu_lane_names[lane], vi);
+-  return vu_with_nops (vu_bundle (0x2ff, lower), 8);
++  return vu_with_nops (vu_bundle (0x2ff, lower), 1);
+ }
+ 
+ const char *
+@@ -652,7 +652,7 @@
+   snprintf (vu_ubuf, sizeof vu_ubuf, "nop");
+   snprintf (vu_lbuf, sizeof vu_lbuf, "%s $vi%d, $vi%d, %d",
+ 	    op7 == 0x08 ? "iaddiu" : "isubiu", id, is, val);
+-  return vu_with_nops (vu_bundle (0x2ff, lower), 8);
++  return vu_with_nops (vu_bundle (0x2ff, lower), 1);
+ }
+ 
+ const char *
+@@ -719,7 +719,7 @@
+ 
+   snprintf (vu_ubuf, sizeof vu_ubuf, "nop");
+   snprintf (vu_lbuf, sizeof vu_lbuf, "isub $vi%d, $vi%d, $vi%d", id, is, it);
+-  return vu_with_nops (vu_bundle (0x2ff, lower), 8);
++  return vu_with_nops (vu_bundle (0x2ff, lower), 1);
+ }
+ 
+ const char *
+@@ -769,7 +769,7 @@
+   snprintf (vu_ubuf, sizeof vu_ubuf, "add.xyzw $vf%d, $vf0, $vf%d.%s",
+ 	    fd, fs, vu_lane_names[lane]);
+   snprintf (vu_lbuf, sizeof vu_lbuf, "nop");
+-  return vu_with_nops (vu_bundle (upper, 0x8000033c), 3);
++  return vu_with_nops (vu_bundle (upper, 0x8000033c), 0);
+ }
+ 
+ const char *
+diff -ruN a/gcc/config/vu/vu-merge.h b/gcc/config/vu/vu-merge.h
+--- a/gcc/config/vu/vu-merge.h	2026-12-10 01:44:23.339750822 -0300
++++ b/gcc/config/vu/vu-merge.h	2026-12-10 01:44:23.346880218 -0300
+@@ -87,13 +87,11 @@
+ static void
+ vu_put_lower (unsigned int lo, const char *lasm)
+ {
+-  if (vu_pending)
+-    {
+-      vu_append (vu_pending_up, lo, vu_pending_uasm, lasm);
+-      vu_pending = 0;
+-    }
+-  else
+-    vu_append (0x2ff, lo, "nop", lasm);
++  /* Never merge an upper and a lower operation into one bundle: the
++     lower slot cannot read the upper slot's result in the same cycle,
++     and the bundler has no dependency information yet.  */
++  vu_flush_pending ();
++  vu_append (0x2ff, lo, "nop", lasm);
+ }
+ 
+ /* Append raw assembly text (may contain %-codes) to the bundle text.  */

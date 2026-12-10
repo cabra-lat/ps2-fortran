@@ -8,405 +8,107 @@ program test_vu1_gcc_call
   use ps2_test_io
   implicit none
 
-  integer(c_int64_t), parameter :: ucode(403) = [ &
-    int(z'000002ff40000040', c_int64_t), &
+  integer(c_int64_t), parameter :: ucode(105) = [ &
+    int(z'000002ff40000014', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'400002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff1201080a', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
     int(z'01e208688000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff1001080a', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff48007800', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff1201080a', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff800310b0', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff800410b0', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff1001080a', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff48007800', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff10010400', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff1201080b', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff10020000', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff09081000', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff10020001', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff09071000', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff10020002', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff09021000', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff811e13fd', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff5c0040ca', c_int64_t), &
+    int(z'000002ff5c004033', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff10020003', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff090c1000', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff80083a70', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff800039b0', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8002f3fc', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff800713b1', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff800762f1', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff100a0001', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff800670b0', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff01e21000', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff01e13000', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff420f06fc', c_int64_t), &
+    int(z'000002ff420f07c4', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff800658b0', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff03e20800', c_int64_t), &
     int(z'000002ff800a31b0', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff52064fcf', c_int64_t), &
+    int(z'000002ff52064ff2', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff800861b0', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff800060b0', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff10040015', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff800c2131', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff10050001', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff01e11000', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff800220f0', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff03e30800', c_int64_t), &
     int(z'000002ff800510b0', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff520237e3', c_int64_t), &
+    int(z'000002ff520237f8', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff80004130', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8003f3fc', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff800038b0', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff420f0696', c_int64_t), &
+    int(z'000002ff420f07a9', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff10030014', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff0b021800', c_int64_t), &
     int(z'400002ff8000033c', c_int64_t), &

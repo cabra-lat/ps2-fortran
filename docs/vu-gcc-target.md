@@ -178,11 +178,17 @@ embedded microcode of `test_vu1_gcc`, `test_vu1_gcc_call` and
 
 ## Hardware notes (measured on a real PS2)
 
-- The VU does not interlock dependent operations: a consumer placed too
-  close to a producer reads a stale value (no stall, no fault).  The
-  reference scheduler in `scripts/vu1-asm.py` models VF results ready
-  after 4 cycles and VI after 2; the backend pads conservatively (4 NOPs
-  after most producers).
+- Dependent operations are interlocked for everything the backend
+  emits: probe kernels (producer, k NOPs, consumer, exact result check)
+  show VI ALU->ALU, VI->ISW address, FMAC->FMAC, FMAC->SQ, LQ->FMAC,
+  LQ->SQ, ILW->ALU and MTIR/MFIR->consumer all correct with the
+  consumer in the bundle right after the producer.  The one exception
+  measured is a VI value read by a branch compare, which needs one NOP
+  bundle.  The backend therefore pads one NOP after VI/load producers
+  and none after FMAC or memory consumers.
+- An upper-slot operation and a lower-slot operation in the *same*
+  bundle cannot depend on each other: the lower slot does not see the
+  upper slot's result.  The bundler never pairs them.
 - Branch offsets are relative to the instruction in the delay slot
   (`target = cur + 1 + off`), verified on hardware.
 - The E bit ends the microprogram when executed; two NOPs are emitted
