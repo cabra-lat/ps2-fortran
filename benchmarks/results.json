@@ -1,0 +1,331 @@
+{
+  "entries": [
+    {
+      "suite": "ee-bench",
+      "kernel": "MATMUL(64x64, REAL(4))",
+      "variant": "C `-O2` baseline (`bench_c_matmul_64`)",
+      "cycles": 3782456,
+      "ratio_ps2math": 1.0,
+      "ratio_naive": 1.0
+    },
+    {
+      "suite": "ee-bench",
+      "kernel": "MATMUL(64x64, REAL(4))",
+      "variant": "Fortran `matmul(A,B)` (`-mno-ps2math`)",
+      "cycles": 1132355,
+      "ratio_naive": 0.3,
+      "error": "0.000E+00"
+    },
+    {
+      "suite": "ee-bench",
+      "kernel": "MATMUL(64x64, REAL(4))",
+      "variant": "Fortran `matmul(A,B)` (`libps2math` + `ps2_matmul_r4_hook`)",
+      "cycles": 1136597,
+      "ratio_ps2math": 0.3,
+      "ratio_naive": 0.3,
+      "error": "0.000E+00"
+    },
+    {
+      "suite": "ee-bench",
+      "kernel": "DOT_PRODUCT(4096)",
+      "variant": "C `-O2` baseline (`bench_c_dot_4096`)",
+      "cycles": 57636,
+      "ratio_ps2math": 1.0,
+      "ratio_naive": 1.0
+    },
+    {
+      "suite": "ee-bench",
+      "kernel": "DOT_PRODUCT(4096)",
+      "variant": "Fortran `dot_product(vx,vy)` (`-mno-ps2math`)",
+      "cycles": 85205,
+      "ratio_naive": 1.48,
+      "error": "0.000E+00"
+    },
+    {
+      "suite": "ee-bench",
+      "kernel": "DOT_PRODUCT(4096)",
+      "variant": "Fortran `dot_product(vx,vy)` (`libps2math`)",
+      "cycles": 85138,
+      "ratio_ps2math": 1.48,
+      "ratio_naive": 1.48,
+      "error": "0.000E+00"
+    },
+    {
+      "suite": "ee-bench",
+      "kernel": "DOT_PRODUCT(4096)",
+      "variant": "Explicit COP2 `ps2_dot_r4` (`ps2_cop2_dot_n4`)",
+      "cycles": 32757,
+      "ratio_ps2math": 0.57,
+      "ratio_naive": 0.57,
+      "error": "1.188E-06"
+    },
+    {
+      "suite": "ee-bench",
+      "kernel": "SIN(4096)",
+      "variant": "C `-O2` + Newlib `sinf` (`bench_naive`)",
+      "cycles": 568579,
+      "ratio_naive": 1.0
+    },
+    {
+      "suite": "ee-bench",
+      "kernel": "SIN(4096)",
+      "variant": "Fortran `sin()` + Newlib `sinf` (`-mno-ps2math`)",
+      "cycles": 568129,
+      "ratio_naive": 1.0,
+      "error": "0.000E+00"
+    },
+    {
+      "suite": "ee-bench",
+      "kernel": "SIN(4096)",
+      "variant": "C `-O2` + `libps2math` `sinf` (`bench_ps2math`)",
+      "cycles": 407860,
+      "ratio_ps2math": 1.0,
+      "ratio_naive": 0.72
+    },
+    {
+      "suite": "ee-bench",
+      "kernel": "SIN(4096)",
+      "variant": "Fortran `sin()` + `libps2math` `sinf` (`bench_ps2math`)",
+      "cycles": 407937,
+      "ratio_ps2math": 1.0,
+      "ratio_naive": 0.72,
+      "error": "3.576E-06"
+    },
+    {
+      "suite": "ee-bench",
+      "kernel": "SIN(4096)",
+      "variant": "Explicit COP2 `ps2_vsinf` (`ps2_cop2_vsin4`)",
+      "cycles": 284354,
+      "ratio_ps2math": 0.7,
+      "ratio_naive": 0.5,
+      "error": "3.576E-06"
+    },
+    {
+      "suite": "ps2blas",
+      "kernel": "saxpy",
+      "variant": "EE scalar",
+      "ns_per_elem": 60.72,
+      "date": "2026-12-10",
+      "samples": {
+        "ns_per_elem": [
+          60.72,
+          60.72
+        ]
+      }
+    },
+    {
+      "suite": "ps2blas",
+      "kernel": "sdot",
+      "variant": "EE scalar",
+      "ns_per_elem": 47.072,
+      "date": "2026-12-10",
+      "samples": {
+        "ns_per_elem": [
+          47.072,
+          47.072
+        ]
+      }
+    },
+    {
+      "suite": "ps2blas",
+      "kernel": "sscal",
+      "variant": "EE scalar",
+      "ns_per_elem": 37.372,
+      "date": "2026-12-10",
+      "samples": {
+        "ns_per_elem": [
+          37.371,
+          37.372
+        ]
+      }
+    },
+    {
+      "suite": "ps2blas",
+      "kernel": "scopy",
+      "variant": "EE scalar",
+      "ns_per_elem": 23.235,
+      "date": "2026-12-10",
+      "samples": {
+        "ns_per_elem": [
+          23.235,
+          23.235
+        ]
+      }
+    },
+    {
+      "suite": "ps2blas",
+      "kernel": "sgemv",
+      "variant": "EE scalar",
+      "mflops": 40.78,
+      "date": "2026-12-10",
+      "samples": {
+        "mflops": [
+          40.77,
+          40.78
+        ]
+      }
+    },
+    {
+      "suite": "ps2blas",
+      "kernel": "sger",
+      "variant": "EE scalar",
+      "mflops": 40.74,
+      "date": "2026-12-10",
+      "samples": {
+        "mflops": [
+          40.7,
+          40.74
+        ]
+      }
+    },
+    {
+      "suite": "ps2blas",
+      "kernel": "sgemm",
+      "variant": "EE scalar",
+      "mflops": 40.8,
+      "date": "2026-12-10",
+      "samples": {
+        "mflops": [
+          40.8,
+          40.8
+        ]
+      }
+    },
+    {
+      "suite": "ps2blas",
+      "kernel": "saxpy",
+      "variant": "VU0 (`-mvu0`)",
+      "ns_per_elem": 28.829,
+      "date": "2026-12-10",
+      "samples": {
+        "ns_per_elem": [
+          28.83,
+          28.829
+        ]
+      }
+    },
+    {
+      "suite": "ps2blas",
+      "kernel": "sdot",
+      "variant": "VU0 (`-mvu0`)",
+      "ns_per_elem": 26.166,
+      "date": "2026-12-10",
+      "samples": {
+        "ns_per_elem": [
+          26.166,
+          26.166
+        ]
+      }
+    },
+    {
+      "suite": "ps2blas",
+      "kernel": "sscal",
+      "variant": "VU0 (`-mvu0`)",
+      "ns_per_elem": 13.588,
+      "date": "2026-12-10",
+      "samples": {
+        "ns_per_elem": [
+          13.588,
+          13.588
+        ]
+      }
+    },
+    {
+      "suite": "ps2blas",
+      "kernel": "scopy",
+      "variant": "VU0 (`-mvu0`)",
+      "ns_per_elem": 23.235,
+      "date": "2026-12-10",
+      "samples": {
+        "ns_per_elem": [
+          23.233,
+          23.235
+        ]
+      }
+    },
+    {
+      "suite": "ps2blas",
+      "kernel": "sgemv",
+      "variant": "VU0 (`-mvu0`)",
+      "mflops": 102.8,
+      "date": "2026-12-10",
+      "samples": {
+        "mflops": [
+          102.8,
+          102.8
+        ]
+      }
+    },
+    {
+      "suite": "ps2blas",
+      "kernel": "sger",
+      "variant": "VU0 (`-mvu0`)",
+      "mflops": 101.32,
+      "date": "2026-12-10",
+      "samples": {
+        "mflops": [
+          101.24,
+          101.32
+        ]
+      }
+    },
+    {
+      "suite": "ps2blas",
+      "kernel": "sgemm",
+      "variant": "VU0 (`-mvu0`)",
+      "mflops": 92.88,
+      "date": "2026-12-10",
+      "samples": {
+        "mflops": [
+          92.88,
+          92.88
+        ]
+      }
+    },
+    {
+      "suite": "vu1-code",
+      "kernel": "addk, 256 qwords x 100",
+      "variant": "GCC-generated (vu-elf)",
+      "ms": 19.871,
+      "mflops": 5.15,
+      "date": "2026-12-10"
+    },
+    {
+      "suite": "vu1-code",
+      "kernel": "addk, 256 qwords x 100",
+      "variant": "Hand-written VU1 kernel",
+      "ms": 19.896,
+      "mflops": 5.15,
+      "date": "2026-12-10"
+    },
+    {
+      "suite": "vu-pipeline",
+      "kernel": "VU0 saxpy + VU1 add",
+      "variant": "VU0 only",
+      "us": 56.373,
+      "date": "2026-12-10"
+    },
+    {
+      "suite": "vu-pipeline",
+      "kernel": "VU0 saxpy + VU1 add",
+      "variant": "VU1 only",
+      "us": 103.041,
+      "date": "2026-12-10"
+    },
+    {
+      "suite": "vu-pipeline",
+      "kernel": "VU0 saxpy + VU1 add",
+      "variant": "Sequential",
+      "us": 145.19,
+      "date": "2026-12-10"
+    },
+    {
+      "suite": "vu-pipeline",
+      "kernel": "VU0 saxpy + VU1 add",
+      "variant": "Pipelined",
+      "us": 145.058,
+      "overlap": 1.0,
+      "date": "2026-12-10"
+    }
+  ]
+}
