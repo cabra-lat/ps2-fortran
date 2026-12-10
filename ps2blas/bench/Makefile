@@ -23,10 +23,11 @@ LDFLAGS := -T$(PS2SDK)/ee/startup/linkfile -Wl,--gc-sections \
 NAMES := extra xerbla lsame sgemv sger sgemm
 VU_OBJS := $(addprefix build_vu/,$(addsuffix .o,$(NAMES)))
 SC_OBJS := $(addprefix build_scalar/,$(addsuffix .o,$(NAMES)))
+BE_OBJS := $(addprefix build_be/,$(addsuffix .o,$(NAMES)))
 
-all: bench_vu.elf bench_scalar.elf
+all: bench_vu.elf bench_scalar.elf bench_be.elf
 
-build_vu build_scalar:
+build_vu build_scalar build_be:
 	mkdir -p $@
 
 build_vu/%.o: ../src/%.f | build_vu
@@ -41,6 +42,13 @@ build_scalar/%.o: ../src/%.f | build_scalar
 build_scalar/%.o: ../src/%.f90 | build_scalar
 	$(FC) $(FFLAGS) -c $< -o $@
 
+# Same sources through the -mvu0 backend (no plugin).
+build_be/%.o: ../src/%.f | build_be
+	$(FC) $(FFLAGS) -O3 -mvu0 -funroll-loops -ffast-math -c $< -o $@
+
+build_be/%.o: ../src/%.f90 | build_be
+	$(FC) $(FFLAGS) -O3 -mvu0 -funroll-loops -ffast-math -c $< -o $@
+
 bench_blas.o: bench_blas.c
 	$(CC) $(CFLAGS) -c $< -o $@
 
@@ -50,13 +58,18 @@ bench_vu.elf: bench_blas.o $(VU_OBJS) $(COP2)
 bench_scalar.elf: bench_blas.o $(SC_OBJS)
 	$(CC) $(CFLAGS) bench_blas.o $(SC_OBJS) $(LDFLAGS) -o $@
 
+bench_be.elf: bench_blas.o $(BE_OBJS) $(COP2)
+	$(CC) $(CFLAGS) bench_blas.o $(BE_OBJS) $(COP2) $(LDFLAGS) -o $@
+
 hw: all
 	$(PS2DEV)/bin/ps2client -h $${PS2_IP:-192.168.2.2} -t 25 resetcheck
 	$(PS2DEV)/bin/ps2client -h $${PS2_IP:-192.168.2.2} -t 120 -e "__PS2_DONE__ 0" execee host:bench_scalar.elf
 	$(PS2DEV)/bin/ps2client -h $${PS2_IP:-192.168.2.2} -t 25 resetcheck
 	$(PS2DEV)/bin/ps2client -h $${PS2_IP:-192.168.2.2} -t 120 -e "__PS2_DONE__ 0" execee host:bench_vu.elf
+	$(PS2DEV)/bin/ps2client -h $${PS2_IP:-192.168.2.2} -t 25 resetcheck
+	$(PS2DEV)/bin/ps2client -h $${PS2_IP:-192.168.2.2} -t 120 -e "__PS2_DONE__ 0" execee host:bench_be.elf
 
 clean:
-	rm -rf build_vu build_scalar *.o *.elf *.mod
+	rm -rf build_vu build_scalar build_be *.o *.elf *.mod
 
 .PHONY: all hw clean

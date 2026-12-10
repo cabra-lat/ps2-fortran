@@ -37,15 +37,15 @@ nix-shell --run "python3 benchmarks/benchmark_data.py render"
 ```
 
 <!-- BEGIN GENERATED: ps2blas -->
-| Kernel | EE scalar | VU0 (`-mvu0`) |
-|--------|-------:|-------:|
-| `saxpy` | 60.72 ±0 ns/elem (60.72/60.72) | 28.8295 ±0.0005 ns/elem (28.829/28.83) |
-| `sdot` | 47.072 ±0 ns/elem (47.072/47.072) | 26.166 ±0 ns/elem (26.166/26.166) |
-| `sscal` | 37.3715 ±0.0005 ns/elem (37.371/37.372) | 13.588 ±0 ns/elem (13.588/13.588) |
-| `scopy` | 23.235 ±0 ns/elem (23.235/23.235) | 23.234 ±0.001 ns/elem (23.233/23.235) |
-| `sgemv` | 40.775 ±0.005 MFLOPS (40.77/40.78) | 102.8 ±0 MFLOPS (102.8/102.8) |
-| `sger` | 40.72 ±0.02 MFLOPS (40.7/40.74) | 101.28 ±0.04 MFLOPS (101.24/101.32) |
-| `sgemm` | 40.8 ±0 MFLOPS (40.8/40.8) | 92.88 ±0 MFLOPS (92.88/92.88) |
+| Kernel | EE scalar | VU (plugin) | VU0 (`-mvu0`) |
+|--------|-------:|-------:|-------:|
+| `saxpy` | 60.719 ns/elem | 28.83 ns/elem | 22.543 ns/elem |
+| `sdot` | 47.072 ns/elem | 26.166 ns/elem | 25.229 ns/elem |
+| `sscal` | 37.371 ns/elem | 13.586 ns/elem | 10.474 ns/elem |
+| `scopy` | 23.235 ns/elem | 23.235 ns/elem | 23.235 ns/elem |
+| `sgemv` | 40.78 MFLOPS | 102.81 MFLOPS | 86.98 MFLOPS |
+| `sger` | 40.71 MFLOPS | 101.22 MFLOPS | 143.15 MFLOPS |
+| `sgemm` | 40.8 MFLOPS | 92.87 MFLOPS | 143.09 MFLOPS |
 <!-- END GENERATED: ps2blas -->
 
 ## VU1 microcode (vu-elf GCC vs hand-written)

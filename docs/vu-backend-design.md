@@ -194,7 +194,11 @@ the plugin/backend flag comparison:
 | sgemm  | 40.8 MFLOPS | 92.9 | 98.1 | 119.3 | 125.0 |
 
 With unrolling the backend is at or above the plugin for every kernel
-except `sgemv`; `scopy` is memory-bound.  After adding a VU0 pipeline
+except `sgemv`; `scopy` is memory-bound.  The plugin is therefore NOT
+obsolete: it is the only path that reaches ~103 MFLOPS on `sgemv`
+(the backend gets 87 - the inner loop is unit-stride but `A(I,J)` has
+unknown 16-byte alignment, so it cannot be fully vectorised without
+`movmisalignv4sf` or alignment versioning).  After adding a VU0 pipeline
 model to `5900.md` (COP2 ALU latency 4, load/store 2), the best backend
 numbers are `-O3 -ffast-math -funroll-loops`: saxpy 21.7 ns/e, sdot 25.2
 ns/e, sscal 10.1 ns/e, sgemv 86.7 MFLOPS, sger 147.8 MFLOPS, sgemm 155.7
