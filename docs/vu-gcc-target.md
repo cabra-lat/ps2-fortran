@@ -19,8 +19,8 @@ Status: first working cut.
   pending.
 - Function calls: direct (`bal`) and indirect (`jalr`), returns with
   `jr`, stack frames, callee-saved registers.
-- Open: dual-issue scheduling, wider ABI coverage, VU0 memory size
-  option.
+- Open: dual-issue scheduling (the bundler exists, a scheduler is
+  needed), LRA robustness for vectorized loops, VU0 memory size option.
 
 ## Register model
 
@@ -162,15 +162,19 @@ embedded microcode of `test_vu1_gcc`, `test_vu1_gcc_call` and
 
 ## Limitations
 
-- One operation per bundle (no dual-issue packing yet); explicit NOP
-  padding provides the pipeline hazard distances.
+- Dual issue is wired (an upper op merges with the immediately following
+  lower op) but there is no scheduler yet, so instructions rarely pair;
+  explicit NOP padding provides the pipeline hazard distances.
 - No `sibcall`, `alloca`, nested functions or exception handling.
 - Call and branch targets must lie within +/-1024 bundles (11-bit
   offset) of the branch.
-- `SF`/`V4SF` memory accesses (`lq/sq`) must be qword aligned; all
-  stack objects are qword aligned.
-- Integer multiply/shift only as constant-folding sequences.
-- Memory addressing requires qword-multiple static offsets.
+- `V4SF` memory accesses (`lq/sq`) must be qword aligned; `SF` supports
+  word offsets via `ILW`+`MFIR` / `MTIR`+`ISW`.  All stack objects are
+  qword aligned.
+- Integer shifts only by constant counts (a chain of `IADD`s); integer
+  multiply requires `__mulsi3`.
+- Static memory offsets must be word multiples (qword accesses: qword
+  multiples).
 
 ## Hardware notes (measured on a real PS2)
 
@@ -188,6 +192,3 @@ embedded microcode of `test_vu1_gcc`, `test_vu1_gcc_call` and
   force-resetting VU1 from the EE: write 1 to VIF1_FBRST
   (0x10003C10), then 0 - a small EE program doing that restores the
   machine (verified).
-- Open: loop kernels compiled by the backend still wedge VU1 although
-  every construct passes in isolation (encodings, branch semantics,
-  parameter layout, lq/add/sq, load-to-branch, NOP distances).
