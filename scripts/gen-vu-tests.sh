@@ -25,6 +25,7 @@ CASES=(
   "abi.c    test_vu1_gcc_abi.f90   -O1 -fno-inline"
   "abi2.c   test_vu1_gcc_abi2.f90  -O1 -fno-inline"
   "addk.c   test_vu1_bench.f90     -O2"
+  "pipeline.c test_vu0_vu1_pipeline.f90 -O2"
 )
 
 for entry in "${CASES[@]}"; do
