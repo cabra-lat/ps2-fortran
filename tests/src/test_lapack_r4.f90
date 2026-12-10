@@ -3,7 +3,6 @@
 ! and a Cholesky solve of a positive-definite system.
 program test_lapack_r4
   use, intrinsic :: iso_c_binding
-  use ps2sdk_lapack
   use ps2_test_io
   implicit none
 
@@ -72,11 +71,7 @@ program test_lapack_r4
       res = max (res, abs (b(i, j) - xr(i, j)))
     end do
   end do
-  ! Known anomaly: LAPACK's 'T' path of SGETRS is wrong on R5900
-  ! hardware (host is correct, independent of -O level); the explicit
-  ! transpose below is the working route.  Reported, not checked.
-  write(line, '(A,ES12.4)') "T residual (known anomaly)=", res
-  call out_line(trim(line))
+  call check_bool ("getrs_transposed_T", res < 1.0e-4_c_float, failures)
 
   ! Same transposed system solved through an explicit transpose with the
   ! (working) non-transposed path: isolates the 'T' solve from the setup.

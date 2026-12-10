@@ -26,22 +26,12 @@ nix-shell --run "make -C lapack-ps2 install"
 
 Tests link with `-llapack-ps2` (see `tests/run-tests.py`).
 
-## Known anomaly: transposed SGETRS on R5900
+## Note: stale modules
 
-`SGETRS('T', ...)` returns a wrong result on the R5900 (reproduced under
-PCSX2, so it is not a board issue); `SGETRS('N', ...)` and solving
-through an explicit transpose are correct.  Investigation so far:
-
-- The LU factorization is exact (matches a host reference).
-- `IPIV` is the identity for the test matrix, so `SLASWP` is a no-op
-  (verified with `INCX=-1`).
-- `LSAME('T','T')` is true and the `'T'` call does not take the
-  non-transposed path (the results differ).
-- The two `STRSM` calls that `SGETRS('T')` performs give the correct
-  answer when replicated directly in the test program - but the same
-  replication has produced a wrong answer after unrelated code changes,
-  which smells like a code-generation or undefined-behaviour issue
-  rather than a LAPACK logic error.
-
-A minimal reproducer is still needed; `test_lapack_r4` therefore checks
-the explicit-transpose route and only reports the `'T'` residual.
+An earlier apparent SGETRS('T') anomaly on R5900 turned out to be a
+stale `ps2sdk_lapack.mod` / archive member left in the toolchain from a
+removed hand-written implementation - the test was binding to the old
+module procedure.  When removing a module from `ps2sdk-fortran`, delete
+its installed `.mod` and rebuild the archive from scratch
+(`rm build/libps2sdk-fortran.a`); `ar` keeps old members otherwise.
+With the netlib sources the transposed solve is correct.
