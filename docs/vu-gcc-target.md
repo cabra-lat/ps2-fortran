@@ -125,7 +125,7 @@ EE including the VIF1 DMA and handshake overhead:
 | GCC-generated | 19.87 ms | 5.15 |
 | Hand-written | 19.90 ms | 5.15 |
 
-The GCC output is about 5% slower than the hand-written kernel
+The GCC output matches the hand-written kernel
 (`test_vu1_bench`).
 
 Note: `vu1_exec` detects completion by polling the first result qword,
