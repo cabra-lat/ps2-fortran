@@ -152,9 +152,13 @@ def render_ee_bench(entries: list[dict]) -> str:
     out = ["| Kernel | Variant | Best EE Cycles | Ratio vs C (`libps2math` binary) | Ratio vs Newlib C (`bench_naive`) | Max Error vs Ref |",
            "|--------|---------|---------------:|---------------------------------:|----------------------------------:|-----------------:|"]
     for e in entries:
-        r1 = f"{e['ratio_ps2math']:.2f}x" if "ratio_ps2math" in e else "—"
-        r2 = f"{e['ratio_naive']:.2f}x" if "ratio_naive" in e else "—"
-        out.append(f"| `{e['kernel']}` | {e['variant']} | {e['cycles']:,} | {r1} | {r2} | {e.get('error', '—')} |")
+        cyc = e["cycles"]
+        c1 = e.get("c_ps2math")
+        c2 = e.get("c_naive")
+        baseline = e["variant"].startswith("C ")
+        r1 = "1.00x" if baseline else (f"{cyc / c1:.2f}x" if c1 else "—")
+        r2 = "1.00x" if baseline else (f"{cyc / c2:.2f}x" if c2 else "—")
+        out.append(f"| `{e['kernel']}` | {e['variant']} | {cyc:,} | {r1} | {r2} | {e.get('error') or '—'} |")
     return "\n".join(out)
 
 

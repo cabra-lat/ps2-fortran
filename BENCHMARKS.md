@@ -12,18 +12,17 @@ All timings below were measured directly on real Sony PlayStation 2 Emotion Engi
 <!-- BEGIN GENERATED: ee-bench -->
 | Kernel | Variant | Best EE Cycles | Ratio vs C (`libps2math` binary) | Ratio vs Newlib C (`bench_naive`) | Max Error vs Ref |
 |--------|---------|---------------:|---------------------------------:|----------------------------------:|-----------------:|
-| `MATMUL(64x64, REAL(4))` | C `-O2` baseline (`bench_c_matmul_64`) | 3,782,456 | 1.00x | 1.00x | — |
-| `MATMUL(64x64, REAL(4))` | Fortran `matmul(A,B)` (`-mno-ps2math`) | 1,132,355 | — | 0.30x | 0.000E+00 |
-| `MATMUL(64x64, REAL(4))` | Fortran `matmul(A,B)` (`libps2math` + `ps2_matmul_r4_hook`) | 1,136,597 | 0.30x | 0.30x | 0.000E+00 |
-| `DOT_PRODUCT(4096)` | C `-O2` baseline (`bench_c_dot_4096`) | 57,636 | 1.00x | 1.00x | — |
-| `DOT_PRODUCT(4096)` | Fortran `dot_product(vx,vy)` (`-mno-ps2math`) | 85,205 | — | 1.48x | 0.000E+00 |
-| `DOT_PRODUCT(4096)` | Fortran `dot_product(vx,vy)` (`libps2math`) | 85,138 | 1.48x | 1.48x | 0.000E+00 |
-| `DOT_PRODUCT(4096)` | Explicit COP2 `ps2_dot_r4` (`ps2_cop2_dot_n4`) | 32,757 | 0.57x | 0.57x | 1.188E-06 |
-| `SIN(4096)` | C `-O2` + Newlib `sinf` (`bench_naive`) | 568,579 | — | 1.00x | — |
-| `SIN(4096)` | Fortran `sin()` + Newlib `sinf` (`-mno-ps2math`) | 568,129 | — | 1.00x | 0.000E+00 |
-| `SIN(4096)` | C `-O2` + `libps2math` `sinf` (`bench_ps2math`) | 407,860 | 1.00x | 0.72x | — |
-| `SIN(4096)` | Fortran `sin()` + `libps2math` `sinf` (`bench_ps2math`) | 407,937 | 1.00x | 0.72x | 3.576E-06 |
-| `SIN(4096)` | Explicit COP2 `ps2_vsinf` (`ps2_cop2_vsin4`) | 284,354 | 0.70x | 0.50x | 3.576E-06 |
+| `MATMUL(64x64, REAL(4))` | C `-O2` baseline | 3,783,848 | 1.00x | 1.00x | — |
+| `MATMUL(64x64, REAL(4))` | Fortran naive (`-mno-ps2math`) | 1,132,861 | 0.30x | 0.30x | — |
+| `MATMUL(64x64, REAL(4))` | Fortran `libps2math` | 1,137,074 | 0.30x | 0.30x | 0.000E+00 |
+| `DOT_PRODUCT(4096)` | C `-O2` baseline | 57,666 | 1.00x | 1.00x | — |
+| `DOT_PRODUCT(4096)` | Fortran naive (`-mno-ps2math`) | 85,120 | 1.48x | 1.48x | — |
+| `DOT_PRODUCT(4096)` | Fortran `libps2math` | 85,138 | 1.48x | 1.48x | 1.188E-06 |
+| `DOT_PRODUCT(4096)` | Explicit COP2 | 32,769 | 0.57x | 0.57x | 1.188E-06 |
+| `SIN(4096)` | C `-O2` baseline | 407,936 | 1.00x | 1.00x | — |
+| `SIN(4096)` | Fortran naive (`-mno-ps2math`) | 568,139 | 1.39x | 1.00x | — |
+| `SIN(4096)` | Fortran `libps2math` | 407,735 | 1.00x | 0.72x | 3.576E-06 |
+| `SIN(4096)` | Explicit COP2 | 284,330 | 0.70x | 0.50x | 3.576E-06 |
 <!-- END GENERATED: ee-bench -->
 
 ## ps2blas (single precision, real hardware)
@@ -33,8 +32,8 @@ Scalar EE code vs the `-mvu0` VU0 backend, from `ps2blas/bench`
 
 ```bash
 make -C ps2blas/bench hw PS2_IP=192.168.2.2 | tee /tmp/ps2blas.log
-nix-shell --run "python3 benchmarks/benchmark-data.py capture /tmp/ps2blas.log --suite ps2blas --variant 'EE scalar'"
-nix-shell --run "python3 benchmarks/benchmark-data.py render"
+nix-shell --run "python3 benchmarks/benchmark_data.py capture /tmp/ps2blas.log --suite ps2blas --variant 'EE scalar'"
+nix-shell --run "python3 benchmarks/benchmark_data.py render"
 ```
 
 <!-- BEGIN GENERATED: ps2blas -->

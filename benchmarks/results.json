@@ -1,106 +1,6 @@
 {
   "entries": [
     {
-      "suite": "ee-bench",
-      "kernel": "MATMUL(64x64, REAL(4))",
-      "variant": "C `-O2` baseline (`bench_c_matmul_64`)",
-      "cycles": 3782456,
-      "ratio_ps2math": 1.0,
-      "ratio_naive": 1.0
-    },
-    {
-      "suite": "ee-bench",
-      "kernel": "MATMUL(64x64, REAL(4))",
-      "variant": "Fortran `matmul(A,B)` (`-mno-ps2math`)",
-      "cycles": 1132355,
-      "ratio_naive": 0.3,
-      "error": "0.000E+00"
-    },
-    {
-      "suite": "ee-bench",
-      "kernel": "MATMUL(64x64, REAL(4))",
-      "variant": "Fortran `matmul(A,B)` (`libps2math` + `ps2_matmul_r4_hook`)",
-      "cycles": 1136597,
-      "ratio_ps2math": 0.3,
-      "ratio_naive": 0.3,
-      "error": "0.000E+00"
-    },
-    {
-      "suite": "ee-bench",
-      "kernel": "DOT_PRODUCT(4096)",
-      "variant": "C `-O2` baseline (`bench_c_dot_4096`)",
-      "cycles": 57636,
-      "ratio_ps2math": 1.0,
-      "ratio_naive": 1.0
-    },
-    {
-      "suite": "ee-bench",
-      "kernel": "DOT_PRODUCT(4096)",
-      "variant": "Fortran `dot_product(vx,vy)` (`-mno-ps2math`)",
-      "cycles": 85205,
-      "ratio_naive": 1.48,
-      "error": "0.000E+00"
-    },
-    {
-      "suite": "ee-bench",
-      "kernel": "DOT_PRODUCT(4096)",
-      "variant": "Fortran `dot_product(vx,vy)` (`libps2math`)",
-      "cycles": 85138,
-      "ratio_ps2math": 1.48,
-      "ratio_naive": 1.48,
-      "error": "0.000E+00"
-    },
-    {
-      "suite": "ee-bench",
-      "kernel": "DOT_PRODUCT(4096)",
-      "variant": "Explicit COP2 `ps2_dot_r4` (`ps2_cop2_dot_n4`)",
-      "cycles": 32757,
-      "ratio_ps2math": 0.57,
-      "ratio_naive": 0.57,
-      "error": "1.188E-06"
-    },
-    {
-      "suite": "ee-bench",
-      "kernel": "SIN(4096)",
-      "variant": "C `-O2` + Newlib `sinf` (`bench_naive`)",
-      "cycles": 568579,
-      "ratio_naive": 1.0
-    },
-    {
-      "suite": "ee-bench",
-      "kernel": "SIN(4096)",
-      "variant": "Fortran `sin()` + Newlib `sinf` (`-mno-ps2math`)",
-      "cycles": 568129,
-      "ratio_naive": 1.0,
-      "error": "0.000E+00"
-    },
-    {
-      "suite": "ee-bench",
-      "kernel": "SIN(4096)",
-      "variant": "C `-O2` + `libps2math` `sinf` (`bench_ps2math`)",
-      "cycles": 407860,
-      "ratio_ps2math": 1.0,
-      "ratio_naive": 0.72
-    },
-    {
-      "suite": "ee-bench",
-      "kernel": "SIN(4096)",
-      "variant": "Fortran `sin()` + `libps2math` `sinf` (`bench_ps2math`)",
-      "cycles": 407937,
-      "ratio_ps2math": 1.0,
-      "ratio_naive": 0.72,
-      "error": "3.576E-06"
-    },
-    {
-      "suite": "ee-bench",
-      "kernel": "SIN(4096)",
-      "variant": "Explicit COP2 `ps2_vsinf` (`ps2_cop2_vsin4`)",
-      "cycles": 284354,
-      "ratio_ps2math": 0.7,
-      "ratio_naive": 0.5,
-      "error": "3.576E-06"
-    },
-    {
       "suite": "ps2blas",
       "kernel": "saxpy",
       "variant": "EE scalar",
@@ -326,6 +226,110 @@
       "us": 145.058,
       "overlap": 1.0,
       "date": "2026-12-10"
+    },
+    {
+      "suite": "ee-bench",
+      "kernel": "MATMUL(64x64, REAL(4))",
+      "variant": "C `-O2` baseline",
+      "samples": {},
+      "c_ps2math": 3783848,
+      "c_naive": 3782653,
+      "cycles": 3783848
+    },
+    {
+      "suite": "ee-bench",
+      "kernel": "MATMUL(64x64, REAL(4))",
+      "variant": "Fortran naive (`-mno-ps2math`)",
+      "samples": {},
+      "c_ps2math": 3783848,
+      "c_naive": 3782653,
+      "cycles": 1132861
+    },
+    {
+      "suite": "ee-bench",
+      "kernel": "MATMUL(64x64, REAL(4))",
+      "variant": "Fortran `libps2math`",
+      "samples": {},
+      "c_ps2math": 3783848,
+      "c_naive": 3782653,
+      "cycles": 1137074,
+      "error": "0.000E+00"
+    },
+    {
+      "suite": "ee-bench",
+      "kernel": "DOT_PRODUCT(4096)",
+      "variant": "C `-O2` baseline",
+      "samples": {},
+      "c_ps2math": 57666,
+      "c_naive": 57639,
+      "cycles": 57666
+    },
+    {
+      "suite": "ee-bench",
+      "kernel": "DOT_PRODUCT(4096)",
+      "variant": "Fortran naive (`-mno-ps2math`)",
+      "samples": {},
+      "c_ps2math": 57666,
+      "c_naive": 57639,
+      "cycles": 85120
+    },
+    {
+      "suite": "ee-bench",
+      "kernel": "DOT_PRODUCT(4096)",
+      "variant": "Fortran `libps2math`",
+      "samples": {},
+      "c_ps2math": 57666,
+      "c_naive": 57639,
+      "cycles": 85138,
+      "error": "1.188E-06"
+    },
+    {
+      "suite": "ee-bench",
+      "kernel": "DOT_PRODUCT(4096)",
+      "variant": "Explicit COP2",
+      "samples": {},
+      "c_ps2math": 57666,
+      "c_naive": 57639,
+      "cycles": 32769,
+      "error": "1.188E-06"
+    },
+    {
+      "suite": "ee-bench",
+      "kernel": "SIN(4096)",
+      "variant": "C `-O2` baseline",
+      "samples": {},
+      "c_ps2math": 407936,
+      "c_naive": 568602,
+      "cycles": 407936
+    },
+    {
+      "suite": "ee-bench",
+      "kernel": "SIN(4096)",
+      "variant": "Fortran naive (`-mno-ps2math`)",
+      "samples": {},
+      "c_ps2math": 407936,
+      "c_naive": 568602,
+      "cycles": 568139
+    },
+    {
+      "suite": "ee-bench",
+      "kernel": "SIN(4096)",
+      "variant": "Fortran `libps2math`",
+      "samples": {},
+      "c_ps2math": 407936,
+      "c_naive": 568602,
+      "cycles": 407735,
+      "error": "3.576E-06"
+    },
+    {
+      "suite": "ee-bench",
+      "kernel": "SIN(4096)",
+      "variant": "Explicit COP2",
+      "samples": {},
+      "c_ps2math": 407936,
+      "c_naive": 568602,
+      "cycles": 284330,
+      "error": "3.576E-06"
     }
   ]
 }

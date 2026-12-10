@@ -68,7 +68,7 @@ def build_variant(name: str, extra_f90flags: list[str], extra_ldflags: list[str]
     return vdir / f"{name}.elf"
 
 
-def run_hw(elf: Path, ip: str, timeout: int = 20) -> str:
+def run_hw(elf: Path, ip: str, timeout: int = 90) -> str:
     h = run_cmd([PS2CLIENT, "-h", ip, "-t", "2", "health"], timeout=5)
     if h.returncode != 0 or "responded twice" not in h.stdout:
         raise RuntimeError(f"ps2link unreachable at {ip}: {h.stdout}")
@@ -88,10 +88,17 @@ def parse_bench(out: str) -> dict[str, dict[str, str]]:
         toks = ln.split()
         bench_name = toks[1]
         kv = {}
-        for tok in toks[2:]:
-            if "=" in tok:
-                k, v = tok.split("=", 1)
+        i = 2
+        while i < len(toks):
+            if "=" in toks[i]:
+                k, v = toks[i].split("=", 1)
+                # ES10.3 values print as "k= 0.000E+00": the value is the
+                # next token.
+                if v == "" and i + 1 < len(toks) and "=" not in toks[i + 1]:
+                    v = toks[i + 1]
+                    i += 1
                 kv[k] = v
+            i += 1
         parsed[bench_name] = kv
     return parsed
 
@@ -136,6 +143,41 @@ def main() -> int:
         if cop2_cyc:
             line += f" | COP2_explicit={cop2_cyc:8d} cyc ({cop2_cyc/max(c_cyc,1):.2f}x C)"
         print(line)
+
+    # Record the results in the unified benchmark data and refresh the docs.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from benchmark_data import RESULTS, load, merge, render, save
+
+    kernels = {
+        "matmul_64x64": "MATMUL(64x64, REAL(4))",
+        "dot_4096": "DOT_PRODUCT(4096)",
+        "sin_4096": "SIN(4096)",
+    }
+    data = load(RESULTS)
+    data["entries"] = [e for e in data["entries"] if e["suite"] != "ee-bench"]
+    for key, kernel in kernels.items():
+        if key not in p_opt:
+            continue
+        c1 = int(p_opt[key]["c_cyc"])
+        c2 = int(p_nav.get(key, {}).get("c_cyc", c1))
+        base = {"suite": "ee-bench", "kernel": kernel,
+                "c_ps2math": c1, "c_naive": c2}
+        merge(data, {**base, "variant": "C `-O2` baseline",
+                     "cycles": c1})
+        if key in p_nav:
+            merge(data, {**base, "variant": "Fortran naive (`-mno-ps2math`)",
+                         "cycles": int(p_nav[key]["f90_cyc"])})
+        merge(data, {**base,
+                     "variant": "Fortran `libps2math`",
+                     "cycles": int(p_opt[key]["f90_cyc"]),
+                     "error": p_opt[key].get("max_err", p_opt[key].get("err"))})
+        if int(p_opt[key].get("cop2_cyc", "0")):
+            merge(data, {**base, "variant": "Explicit COP2",
+                         "cycles": int(p_opt[key]["cop2_cyc"]),
+                         "error": p_opt[key].get("max_err", p_opt[key].get("err"))})
+    save(data, RESULTS)
+    render(data, ROOT / "BENCHMARKS.md")
+    print(f"\nRecorded results in {RESULTS} and refreshed BENCHMARKS.md")
     return 0
 
 
