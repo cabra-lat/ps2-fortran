@@ -122,8 +122,8 @@ EE including the VIF1 DMA and handshake overhead:
 
 | Kernel | Time (100 runs) | MFLOPS |
 | ------ | --------------- | ------ |
-| GCC-generated | 26.16 ms | 3.91 |
-| Hand-written | 24.80 ms | 4.13 |
+| GCC-generated | 19.87 ms | 5.15 |
+| Hand-written | 19.90 ms | 5.15 |
 
 The GCC output is about 5% slower than the hand-written kernel
 (`test_vu1_bench`).

@@ -252,8 +252,14 @@ contains
     integer(c_int32_t), allocatable, target, save :: raw(:)
     integer(c_int32_t), pointer, save :: buf(:) => null()
     integer(c_int32_t), pointer, save :: vu1i(:) => null()
+    ! Per-call overhead is dominated by DMA setup, so the microcode is
+    ! uploaded only when it changes and the DMA packet is reused.
+    integer(c_int64_t), allocatable, save :: last_ucode(:)
+    type(vu1_packet_t), save, target :: pkt
+    logical, save :: vu1_ready = .false.
+    logical, save :: pkt_ready = .false.
+    logical :: changed
     integer(c_intptr_t) :: addr
-    type(vu1_packet_t) :: pkt
     integer :: st, i, guard, noq, int_qw
 
     st = 0
@@ -289,9 +295,28 @@ contains
         vu1i(dst_qw * 4 + 1 + i) = -12345
       end do
 
-      call ps2_vu1_init ()
-      call ps2_vu1_upload_microcode (ucode, 0)
-      call ps2_vu1_pkt_init (pkt, n_in_qw + 16)
+      if (.not. vu1_ready) then
+        call ps2_vu1_init ()
+        vu1_ready = .true.
+      end if
+      changed = .true.
+      if (allocated (last_ucode)) then
+        if (size (last_ucode) == size (ucode)) &
+          changed = any (last_ucode /= ucode)
+      end if
+      if (changed) then
+        call ps2_vu1_upload_microcode (ucode, 0)
+        last_ucode = ucode
+      end if
+      if (pkt_ready) then
+        if (pkt%max_words < (n_in_qw + 16) * 4) pkt_ready = .false.
+      end if
+      if (.not. pkt_ready) then
+        call ps2_vu1_pkt_init (pkt, n_in_qw + 16)
+        pkt_ready = .true.
+      else
+        call ps2_vu1_pkt_reset (pkt)
+      end if
       call ps2_vu1_pkt_add_tag (pkt, DMA_TAG_CNT, 0, c_null_ptr, &
                                 vif1_flushe(), vif1_nop())
       call ps2_vu1_pkt_add_unpack_ref (pkt, 0, c_loc(buf(1)), n_in_qw, &
@@ -299,7 +324,6 @@ contains
       call ps2_vu1_pkt_add_mscal (pkt, addr=0, do_flush=.true.)
       call ps2_vu1_pkt_send (pkt, wait_done=.true., timeout=10000000, &
                             status=st)
-      call ps2_vu1_pkt_free (pkt)
       if (st /= 0) then
         st = 3
       else
@@ -319,5 +343,6 @@ contains
 
     if (present(status)) status = st
   end subroutine vu1_exec
+
 
 end module ps2sdk_vu1_kernels
