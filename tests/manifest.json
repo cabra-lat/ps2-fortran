@@ -70,6 +70,24 @@
       ]
     },
     {
+      "name": "test_lapack_r4",
+      "kind": "runtime",
+      "sources": [
+        "tests/common/ps2_test_io.f90",
+        "tests/src/test_lapack_r4.f90"
+      ],
+      "mode": "default",
+      "ps2sdk_fortran": true,
+      "math": "cop2",
+      "expect_marker": "__PS2_DONE__ 0",
+      "expect_substrings": [
+        "SUMMARY failures=0"
+      ],
+      "forbid_substrings": [
+        "FAIL "
+      ]
+    },
+    {
       "name": "test_math_r4_scalar",
       "kind": "runtime",
       "sources": [

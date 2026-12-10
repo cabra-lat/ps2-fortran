@@ -101,6 +101,8 @@ def capture(data: dict, log: str, suite: str | None, variant: str | None,
             if re.search(r"bench_scalar\.elf", line):
                 cur_variant = "EE scalar"
             elif re.search(r"bench_vu\.elf", line):
+                cur_variant = "VU (plugin)"
+            elif re.search(r"bench_be\.elf", line):
                 cur_variant = "VU0 (`-mvu0`)"
         # ps2blas: "saxpy ticks=37554688 ns/elem=60.721" / "sgemv ticks=... mflops=40.76"
         m = re.match(r"^([a-z]+)\s+ticks=\d+\s+(ns/elem|mflops)=([0-9.]+)$", line)

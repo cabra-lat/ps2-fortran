@@ -117,6 +117,8 @@ def link_flags(
         flags.extend([
             f"-L{ee_lib / 'ps2sdk-fortran'}",
             "-lps2sdk-fortran",
+            f"-L{ee_lib}",
+            "-llapack-ps2",
             "-Wl,--start-group",
             "-ldebug", "-ldraw", "-lgraph", "-lpacket", "-ldma",
             "-lpad", "-lmc", "-lpatches", "-lmath3d", "-laudsrv",
