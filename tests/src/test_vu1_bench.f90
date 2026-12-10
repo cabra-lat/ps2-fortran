@@ -12,52 +12,55 @@ program test_vu1_bench
 
   integer, parameter :: nq = 256, reps = 100
 
-  integer(c_int64_t), parameter :: ucode(49) = [ &
+  integer(c_int64_t), parameter :: ucode(52) = [ &
     int(z'000002ff40000003', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'400002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff10020000', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff10010400', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff09041000', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff1201080a', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff10020000', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff09051000', c_int64_t), &
+    int(z'000002ff5c002023', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff5c002821', c_int64_t), &
+    int(z'000002ff10070001', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff10020002', c_int64_t), &
+    int(z'000002ff10050002', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff09061000', c_int64_t), &
+    int(z'000002ff10060003', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff10020003', c_int64_t), &
+    int(z'000002ff09033800', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff09071000', c_int64_t), &
+    int(z'000002ff09052800', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff10080001', c_int64_t), &
+    int(z'000002ff09063000', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff09024000', c_int64_t), &
+    int(z'000002ff800018b0', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff80022970', c_int64_t), &
+    int(z'000002ff80032130', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff800239f1', c_int64_t), &
+    int(z'000002ff800331b1', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff800231b1', c_int64_t), &
+    int(z'000002ff80032971', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff800238f0', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff80023130', c_int64_t), &
-    int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff01e12000', c_int64_t), &
+    int(z'000002ff800228f0', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff01e21000', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'01e208688000033c', c_int64_t), &
-    int(z'000002ff03e30800', c_int64_t), &
-    int(z'000002ff800240b0', c_int64_t), &
+    int(z'000002ff01e11800', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff52022ff3', c_int64_t), &
+    int(z'01e20868800230f0', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff03e30800', c_int64_t), &
+    int(z'000002ff800238b0', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff520227f3', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'400002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &

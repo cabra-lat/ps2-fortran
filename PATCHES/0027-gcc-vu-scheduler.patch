@@ -1,0 +1,138 @@
+diff -ruN a/gcc/config/vu/vu.cc b/gcc/config/vu/vu.cc
+--- a/gcc/config/vu/vu.cc	2026-12-10 02:09:13.635282424 -0300
++++ b/gcc/config/vu/vu.cc	2026-12-10 02:09:13.644995481 -0300
+@@ -708,6 +708,7 @@
+ 
+   (void) label;
+   snprintf (vu_line, sizeof vu_line,
++	    "\t.quad\t0x000002FF8000033C\t# nop | nop (branch guard)\n"
+ 	    "\t.quad\t0x%016llX | (((%%l2 - . - 8) / 8) & 0x7FF)\t"
+ 	    "# nop | %s $vi%d, $vi%d, %%l2\n"
+ 	    "\t.quad\t0x000002FF8000033C\t# nop | nop (delay slot)",
+@@ -728,6 +729,7 @@
+ 
+   (void) label;
+   snprintf (vu_line, sizeof vu_line,
++	    "\t.quad\t0x000002FF8000033C\t# nop | nop (branch guard)\n"
+ 	    "\t.quad\t0x%016llX | (((%%l1 - . - 8) / 8) & 0x7FF)\t"
+ 	    "# nop | %s $vi%d, %%l1\n"
+ 	    "\t.quad\t0x000002FF8000033C\t# nop | nop (delay slot)",
+@@ -822,6 +824,7 @@
+ vu_emit_jr_ra (void)
+ {
+   snprintf (vu_line, sizeof vu_line,
++	    "\t.quad\t0x000002FF8000033C\t# nop | nop (branch guard)\n"
+ 	    "\t.quad\t0x%016llX\t# nop | jr $vi15\n"
+ 	    "\t.quad\t0x000002FF8000033C\t# nop | nop (delay slot)",
+ 	    0x000002FF00000000ull | (0x24ull << 25) | (15ull << 11));
+@@ -1237,6 +1240,16 @@
+ #undef TARGET_VECTORIZE_SUPPORT_VECTOR_MISALIGNMENT
+ #define TARGET_VECTORIZE_SUPPORT_VECTOR_MISALIGNMENT vu_support_vector_misalignment
+ 
++/* One upper and one lower operation issue per cycle.  */
++static int
++vu_issue_rate (void)
++{
++  return 2;
++}
++
++#undef TARGET_SCHED_ISSUE_RATE
++#define TARGET_SCHED_ISSUE_RATE vu_issue_rate
++
+ #undef TARGET_OPTION_OVERRIDE
+ #define TARGET_OPTION_OVERRIDE vu_option_override
+ 
+diff -ruN a/gcc/config/vu/vu.md b/gcc/config/vu/vu.md
+--- a/gcc/config/vu/vu.md	2026-12-10 02:09:13.637389239 -0300
++++ b/gcc/config/vu/vu.md	2026-12-10 02:09:13.645266946 -0300
+@@ -9,6 +9,16 @@
+ (define_constants
+   [(UNSPECV_NOP 0)])
+ 
++;; Issue slots: one upper (FMAC/ADD/MUL) and one lower (integer, memory,
++;; branch) operation per cycle.
++(define_attr "vu_op" "upper,lower" (const_string "lower"))
++
++(define_automaton "vu")
++(define_cpu_unit "vu_upper" "vu")
++(define_cpu_unit "vu_lower" "vu")
++(define_insn_reservation "vu_upper_op" 1 (eq_attr "vu_op" "upper") "vu_upper")
++(define_insn_reservation "vu_lower_op" 1 (eq_attr "vu_op" "lower") "vu_lower")
++
+ (define_predicate "vu_call_operand"
+   (match_code "symbol_ref,label_ref,reg"))
+ 
+@@ -296,7 +306,9 @@
+   [(set (match_operand:SF 0 "register_operand" "=v")
+ 	(match_operand:SF 1 "register_operand" "v"))]
+   ""
+-  "* return vu_emit_move (operands[0], operands[1]);")
++  "* return vu_emit_move (operands[0], operands[1]);"
++  [(set_attr "vu_op" "upper")])
++
+ 
+ ;; Data memory access.  Addresses are qword-based; the x lane of the
+ ;; target register maps to the first word of the addressed qword.
+@@ -395,7 +407,9 @@
+ 	(plus:SF (match_operand:SF 1 "register_operand" "v")
+ 		 (match_operand:SF 2 "register_operand" "v")))]
+   ""
+-  "* return vu_emit_add (operands[0], operands[1], operands[2]);")
++  "* return vu_emit_add (operands[0], operands[1], operands[2]);"
++  [(set_attr "vu_op" "upper")])
++
+ 
+ ;; Four-lane vector arithmetic: ADD/SUB/MUL.xyzw on whole VF registers.
+ ;; Broadcast a scalar to all four lanes (ADD with an FT broadcast).
+@@ -403,28 +417,36 @@
+   [(set (match_operand:V4SF 0 "register_operand" "=v")
+ 	(vec_duplicate:V4SF (match_operand:SF 1 "register_operand" "v")))]
+   ""
+-  "* return vu_emit_splat (operands[0], operands[1]);")
++  "* return vu_emit_splat (operands[0], operands[1]);"
++  [(set_attr "vu_op" "upper")])
++
+ 
+ (define_insn "addv4sf3"
+   [(set (match_operand:V4SF 0 "register_operand" "=v")
+ 	(plus:V4SF (match_operand:V4SF 1 "register_operand" "v")
+ 		   (match_operand:V4SF 2 "register_operand" "v")))]
+   ""
+-  "* return vu_emit_alu (0x28, \"add\", \"xyzw\", operands[0], operands[1], operands[2]);")
++  "* return vu_emit_alu (0x28, \"add\", \"xyzw\", operands[0], operands[1], operands[2]);"
++  [(set_attr "vu_op" "upper")])
++
+ 
+ (define_insn "subv4sf3"
+   [(set (match_operand:V4SF 0 "register_operand" "=v")
+ 	(minus:V4SF (match_operand:V4SF 1 "register_operand" "v")
+ 		    (match_operand:V4SF 2 "register_operand" "v")))]
+   ""
+-  "* return vu_emit_alu (0x2C, \"sub\", \"xyzw\", operands[0], operands[1], operands[2]);")
++  "* return vu_emit_alu (0x2C, \"sub\", \"xyzw\", operands[0], operands[1], operands[2]);"
++  [(set_attr "vu_op" "upper")])
++
+ 
+ (define_insn "mulv4sf3"
+   [(set (match_operand:V4SF 0 "register_operand" "=v")
+ 	(mult:V4SF (match_operand:V4SF 1 "register_operand" "v")
+ 		   (match_operand:V4SF 2 "register_operand" "v")))]
+   ""
+-  "* return vu_emit_alu (0x2A, \"mul\", \"xyzw\", operands[0], operands[1], operands[2]);")
++  "* return vu_emit_alu (0x2A, \"mul\", \"xyzw\", operands[0], operands[1], operands[2]);"
++  [(set_attr "vu_op" "upper")])
++
+ 
+ ;; Scalar multiply.
+ (define_insn "mulsf3"
+@@ -432,7 +454,9 @@
+ 	(mult:SF (match_operand:SF 1 "register_operand" "v")
+ 		 (match_operand:SF 2 "register_operand" "v")))]
+   ""
+-  "* return vu_emit_alu (0x2A, \"mul\", \"x\", operands[0], operands[1], operands[2]);")
++  "* return vu_emit_alu (0x2A, \"mul\", \"x\", operands[0], operands[1], operands[2]);"
++  [(set_attr "vu_op" "upper")])
++
+ 
+ ;; IADD id, is, it
+ (define_insn "addsi3"
