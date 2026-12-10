@@ -25,3 +25,23 @@ nix-shell --run "make -C lapack-ps2 install"
 ```
 
 Tests link with `-llapack-ps2` (see `tests/run-tests.py`).
+
+## Known anomaly: transposed SGETRS on R5900
+
+`SGETRS('T', ...)` returns a wrong result on the R5900 (reproduced under
+PCSX2, so it is not a board issue); `SGETRS('N', ...)` and solving
+through an explicit transpose are correct.  Investigation so far:
+
+- The LU factorization is exact (matches a host reference).
+- `IPIV` is the identity for the test matrix, so `SLASWP` is a no-op
+  (verified with `INCX=-1`).
+- `LSAME('T','T')` is true and the `'T'` call does not take the
+  non-transposed path (the results differ).
+- The two `STRSM` calls that `SGETRS('T')` performs give the correct
+  answer when replicated directly in the test program - but the same
+  replication has produced a wrong answer after unrelated code changes,
+  which smells like a code-generation or undefined-behaviour issue
+  rather than a LAPACK logic error.
+
+A minimal reproducer is still needed; `test_lapack_r4` therefore checks
+the explicit-transpose route and only reports the `'T'` residual.
