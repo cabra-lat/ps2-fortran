@@ -1,0 +1,258 @@
+diff -ruN a/gcc/config/vu/vu.cc b/gcc/config/vu/vu.cc
+--- a/gcc/config/vu/vu.cc	2026-12-10 15:08:45.613678417 -0300
++++ b/gcc/config/vu/vu.cc	2026-12-10 15:08:45.631156916 -0300
+@@ -282,6 +282,103 @@
+ static char vu_line[2048];
+ static char vu_text[4096];
+ 
++/* Branch range tracking: the microcode is a single section of 8-byte
++   bundles emitted in order, so the compiler knows every label's word
++   address and can reject branch offsets that do not fit in the 11-bit
++   field instead of letting the assembler wrap them silently.  */
++static long vu_bundle_count;
++
++struct vu_label_pos
++{
++  char *name;
++  long pos;
++};
++static struct vu_label_pos vu_labels[4096];
++static int vu_n_labels;
++
++struct vu_branch_pending
++{
++  long branch;
++  char target[64];
++};
++static struct vu_branch_pending vu_pending_branches[4096];
++static int vu_n_pending;
++
++static void
++vu_check_branch_range (long branch, long target)
++{
++  long off = target - branch - 1;
++
++  if (off < -1024 || off > 1023)
++    error ("VU branch offset %ld does not fit in 11 bits", off);
++}
++
++static long
++vu_label_pos (const char *name)
++{
++  int i;
++
++  for (i = vu_n_labels - 1; i >= 0; i--)
++    if (strcmp (vu_labels[i].name, name) == 0)
++      return vu_labels[i].pos;
++  return -1;
++}
++
++/* Record that the label NAME was emitted at the current bundle.  */
++static void
++vu_record_label (const char *name)
++{
++  int i;
++
++  if (vu_n_labels < 4096)
++    {
++      vu_labels[vu_n_labels].name = xstrdup (name);
++      vu_labels[vu_n_labels].pos = vu_bundle_count;
++      vu_n_labels++;
++    }
++  for (i = 0; i < vu_n_pending; i++)
++    if (strcmp (vu_pending_branches[i].target, name) == 0)
++      vu_check_branch_range (vu_pending_branches[i].branch,
++			     vu_bundle_count);
++}
++
++/* The branch at bundle BRANCH targets the label NAME (if known).  */
++static void
++vu_note_branch (long branch, const char *name)
++{
++  long pos;
++
++  if (name == NULL)
++    return;
++  pos = vu_label_pos (name);
++  if (pos >= 0)
++    vu_check_branch_range (branch, pos);
++  else if (vu_n_pending < 4096)
++    {
++      vu_pending_branches[vu_n_pending].branch = branch;
++      snprintf (vu_pending_branches[vu_n_pending].target, 64, "%s", name);
++      vu_n_pending++;
++    }
++}
++
++/* The assembler name a branch target will be printed with.  */
++static const char *
++vu_target_name (rtx target)
++{
++  static char buf[64];
++
++  if (LABEL_REF_P (target))
++    target = XEXP (target, 0);
++  if (GET_CODE (target) == CODE_LABEL)
++    {
++      snprintf (buf, sizeof buf, ".L%d", CODE_LABEL_NUMBER (target));
++      return buf;
++    }
++  if (SYMBOL_REF_P (target))
++    return XSTR (target, 0);
++  return NULL;
++}
++
+ #include "config/vu/vu-merge.h"
+ 
+ static int
+@@ -689,13 +786,13 @@
+ const char *
+ vu_emit_branch (rtx label)
+ {
+-  (void) label;
+   snprintf (vu_line, sizeof vu_line,
+ 	    "\t.quad\t0x000002FF40000000 | (((%%l0 - . - 8) / 8) & 0x7FF)\t"
+ 	    "# nop | b %%l0\n"
+ 	    "\t.quad\t0x000002FF8000033C\t# nop | nop (delay slot)");
+   vu_begin ();
+   vu_flush_pending ();
++  vu_note_branch (vu_bundle_count, vu_target_name (label));
+   vu_raw (vu_line);
+   return vu_text;
+ }
+@@ -705,8 +802,6 @@
+ 		     rtx label)
+ {
+   int ia = vu_vino (a), ib = vu_vino (b);
+-
+-  (void) label;
+   snprintf (vu_line, sizeof vu_line,
+ 	    "\t.quad\t0x000002FF8000033C\t# nop | nop (branch guard)\n"
+ 	    "\t.quad\t0x%016llX | (((%%l2 - . - 8) / 8) & 0x7FF)\t"
+@@ -718,6 +813,7 @@
+ 	    name, ia, ib);
+   vu_begin ();
+   vu_flush_pending ();
++  vu_note_branch (vu_bundle_count + 1, vu_target_name (label));
+   vu_raw (vu_line);
+   return vu_text;
+ }
+@@ -726,8 +822,6 @@
+ vu_emit_cond_branch_tz (unsigned int op7, const char *name, rtx a, rtx label)
+ {
+   int ia = vu_vino (a);
+-
+-  (void) label;
+   snprintf (vu_line, sizeof vu_line,
+ 	    "\t.quad\t0x000002FF8000033C\t# nop | nop (branch guard)\n"
+ 	    "\t.quad\t0x%016llX | (((%%l1 - . - 8) / 8) & 0x7FF)\t"
+@@ -738,6 +832,7 @@
+ 	    name, ia);
+   vu_begin ();
+   vu_flush_pending ();
++  vu_note_branch (vu_bundle_count + 1, vu_target_name (label));
+   vu_raw (vu_line);
+   return vu_text;
+ }
+@@ -824,6 +919,13 @@
+ }
+ 
+ const char *
++vu_emit_entry_alias (void)
++{
++  vu_record_label (".Lvu_entry");
++  return ".Lvu_entry:";
++}
++
++const char *
+ vu_emit_jr_ra (void)
+ {
+   snprintf (vu_line, sizeof vu_line,
+@@ -844,12 +946,14 @@
+ vu_emit_call (rtx target, int opno)
+ {
+   if (SYMBOL_REF_P (target) || LABEL_REF_P (target))
+-    snprintf (vu_line, sizeof vu_line,
+-	      "\t.quad\t0x%016llX | (((%%a%d - . - 8) / 8) & 0x7FF)\t"
+-	      "# nop | bal $vi15, %%a%d\n"
+-	      "\t.quad\t0x000002FF8000033C\t# nop | nop (delay slot)",
+-	      0x000002FF00000000ull | (0x21ull << 25) | (15ull << 16),
+-	      opno, opno);
++    {
++      snprintf (vu_line, sizeof vu_line,
++		"\t.quad\t0x%016llX | (((%%a%d - . - 8) / 8) & 0x7FF)\t"
++		"# nop | bal $vi15, %%a%d\n"
++		"\t.quad\t0x000002FF8000033C\t# nop | nop (delay slot)",
++		0x000002FF00000000ull | (0x21ull << 25) | (15ull << 16),
++		opno, opno);
++    }
+   else
+     {
+       int is = vu_vino (target);
+@@ -861,6 +965,7 @@
+     }
+   vu_begin ();
+   vu_flush_pending ();
++  vu_note_branch (vu_bundle_count, vu_target_name (target));
+   vu_raw (vu_line);
+   return vu_text;
+ }
+@@ -1289,6 +1394,7 @@
+ #undef TARGET_HAVE_SPECULATION_SAFE_VALUE
+ #define TARGET_HAVE_SPECULATION_SAFE_VALUE speculation_safe_value_not_needed
+ 
++
+ #include "target-def.h"
+ 
+ struct gcc_target targetm = TARGET_INITIALIZER;
+diff -ruN a/gcc/config/vu/vu.md b/gcc/config/vu/vu.md
+--- a/gcc/config/vu/vu.md	2026-12-10 15:08:45.617678470 -0300
++++ b/gcc/config/vu/vu.md	2026-12-10 15:08:45.631287365 -0300
+@@ -76,7 +76,7 @@
+ (define_insn "vu_entry_alias"
+   [(unspec_volatile [(const_int 3)] UNSPECV_NOP)]
+   ""
+-  ".Lvu_entry:")
++  "* return vu_emit_entry_alias ();")
+ 
+ (define_insn "jump"
+   [(set (pc) (label_ref (match_operand 0 "" "")))]
+diff -ruN a/gcc/config/vu/vu-merge.h b/gcc/config/vu/vu-merge.h
+--- a/gcc/config/vu/vu-merge.h	2026-12-10 15:08:45.618678483 -0300
++++ b/gcc/config/vu/vu-merge.h	2026-12-10 15:08:45.631344697 -0300
+@@ -98,6 +98,7 @@
+ vu_append (unsigned int upper, unsigned int lower, const char *uasm,
+ 	   const char *lasm)
+ {
++  vu_bundle_count++;
+   vu_text_len += snprintf (vu_text + vu_text_len,
+ 			   sizeof vu_text - vu_text_len,
+ 			   "%s\t.quad\t0x%08x%08x\t# %s | %s",
+@@ -145,12 +146,16 @@
+   if (!stub_emitted)
+     {
+       stub_emitted = true;
++      vu_record_label (".Lvu_start");
+       fprintf (f, ".Lvu_start:\n");
+       fprintf (f, "\t.quad\t0x000002FF40000000 | (((.Lvu_entry - . - 8) / 8) & 0x7FF)\t# nop | b .Lvu_entry\n");
+       fprintf (f, "\t.quad\t0x000002FF8000033C\t# nop | nop (delay slot)\n");
+       fprintf (f, "\t.quad\t0x400002FF8000033C\t# nop[E] | nop\n");
+       fprintf (f, "\t.quad\t0x000002FF8000033C\t# nop | nop\n");
++      vu_note_branch (vu_bundle_count, ".Lvu_entry");
++      vu_bundle_count += 4;
+     }
++  vu_record_label (name);
+   fprintf (f, "%s:\n", name);
+ }
+ 
+diff -ruN a/gcc/config/vu/vu-protos.h b/gcc/config/vu/vu-protos.h
+--- a/gcc/config/vu/vu-protos.h	2026-12-10 15:08:45.621072566 -0300
++++ b/gcc/config/vu/vu-protos.h	2026-12-10 15:08:45.638787946 -0300
+@@ -59,6 +59,7 @@
+ extern const char *vu_emit_nop (void);
+ extern const char *vu_emit_splat (rtx, rtx);
+ extern const char *vu_emit_jr_ra (void);
++extern const char *vu_emit_entry_alias (void);
+ extern const char *vu_emit_call (rtx, int);
+ extern void vu_expand_call (rtx, rtx, rtx);
+ extern void vu_expand_comparison (rtx, rtx, rtx, enum rtx_code);
