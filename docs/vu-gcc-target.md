@@ -131,6 +131,28 @@ Note: `vu1_exec` detects completion by polling the first result qword,
 which a kernel may write before its last store; read results back only
 after the last written qword has changed (or add a settle delay).
 
+## Vectorization
+
+`V4SF` is the native vector type, and `-O3` autovectorizes simple
+loops: `vadd` and a scaled copy compile to `add.xyzw`/`mul.xyzw` on
+whole vectors.  The pieces that make this work:
+
+- `TARGET_VECTORIZE_PREFERRED_SIMD_MODE` maps `SF` to `V4SF`
+  (`MAX_FIXED_MODE_SIZE` is the 128-bit register).
+- Misaligned accesses are only supported at 16-byte alignment, so the
+  vectorizer peels instead of using unaligned `LQ`.
+- Unsigned loop comparisons are expanded with a signed borrow sequence
+  (VU branches compare against zero and are signed).
+- Word-level `SF` load/store (`ILW`+`MFIR`, `MTIR`+`ISW`) so scalar
+  epilogues can access elements at any word offset; `QI`/`HI` live in
+  whole VI registers.
+- `V4SF` constants come from the constant pool, and scalar broadcasts
+  use `ADD` with an `FT` broadcast.
+
+Known limitation: more complex vectorized loops (e.g. saxpy with a
+broadcast scalar over three arrays) can still hit LRA reload cycles and
+ICE; the register-file asymmetry between VI and VF needs more work.
+
 ## Tests
 
 `tests/vu/` holds the kernel sources of the VU1 GCC tests; run

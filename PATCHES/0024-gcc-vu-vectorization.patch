@@ -1,0 +1,519 @@
+diff -ruN a/gcc/config/vu/vu.cc b/gcc/config/vu/vu.cc
+--- a/gcc/config/vu/vu.cc	2026-12-09 22:05:30.223519710 -0300
++++ b/gcc/config/vu/vu.cc	2026-12-09 22:05:30.228399926 -0300
+@@ -52,6 +52,23 @@
+ #include "cgraph.h"
+ #include "config/vu/vu-protos.h"
+ 
++/* If MEM's address is not a base register plus static offset, compute
++   it into a register first: the VU has no indexed addressing and
++   reload must not have to synthesize address arithmetic.  */
++
++rtx
++vu_force_mem_address (rtx mem)
++{
++  rtx addr = XEXP (mem, 0);
++
++  if (REG_P (addr)
++      || (GET_CODE (addr) == PLUS && REG_P (XEXP (addr, 0))
++	  && CONST_INT_P (XEXP (addr, 1))))
++    return mem;
++  addr = force_operand (addr, NULL_RTX);
++  return replace_equiv_address (mem, addr);
++}
++
+ /* Assembly operand printing.  */
+ 
+ void
+@@ -145,7 +162,7 @@
+      qword aligned; word accesses select a lane within the qword.  */
+   if (off < -1024 * 16 || off > 1023 * 16 + 15)
+     return false;
+-  if (mode == V4SFmode || mode == SFmode)
++  if (mode == V4SFmode)
+     return (off % 16) == 0;
+   return (off % 4) == 0;
+ }
+@@ -403,9 +420,66 @@
+   *field = (int) (((off - q * 16) / 4) & 3);
+ }
+ 
++/* Return true if MEM's static offset is qword aligned (LQ/SQ).  */
++
++bool
++vu_qword_aligned_mem_p (rtx mem)
++{
++  rtx addr = XEXP (mem, 0);
++  HOST_WIDE_INT off = 0;
++
++  if (GET_CODE (addr) == PLUS)
++    off = INTVAL (XEXP (addr, 1));
++  return (off % 16) == 0;
++}
++
+ static const unsigned int vu_field_bits[] = { 8, 4, 2, 1 };
+ 
+ const char *
++vu_emit_sf_load_word (rtx d, rtx mem, rtx scratch)
++{
++  int base, qoff, field;
++  vu_mem_off (mem, &base, &qoff, &field);
++  int fs = vu_vino (scratch), fd = vu_vfno (d);
++
++  vu_begin ();
++  unsigned int ilw = (4u << 25) | ((unsigned int) vu_field_bits[field] << 21)
++		     | ((unsigned int) fs << 16)
++		     | ((unsigned int) base << 11) | ((unsigned int) qoff & 0x7ff);
++  vu_put_lower (ilw, "ilw");
++  for (int k = 0; k < 8; k++)
++    vu_put_lower (0x8000033c, "nop");
++  unsigned int mfir = 0x80000000u | ((unsigned int) vu_lane_bit (field) << 21)
++		      | ((unsigned int) fd << 16) | ((unsigned int) fs << 11)
++		      | (0xfu << 6) | 0x3d;
++  vu_put_lower (mfir, "mfir");
++  for (int k = 0; k < 8; k++)
++    vu_put_lower (0x8000033c, "nop");
++  return vu_text;
++}
++
++const char *
++vu_emit_sf_store_word (rtx s, rtx mem, rtx scratch)
++{
++  int base, qoff, field;
++  vu_mem_off (mem, &base, &qoff, &field);
++  int fs = vu_vfno (s), it = vu_vino (scratch);
++
++  vu_begin ();
++  unsigned int mtir = 0x80000000u | ((unsigned int) field << 21)
++		      | ((unsigned int) it << 16) | ((unsigned int) fs << 11)
++		      | (0xfu << 6) | 0x3c;
++  vu_put_lower (mtir, "mtir");
++  for (int k = 0; k < 8; k++)
++    vu_put_lower (0x8000033c, "nop");
++  unsigned int isw = (5u << 25) | ((unsigned int) vu_field_bits[field] << 21)
++		     | ((unsigned int) it << 16)
++		     | ((unsigned int) base << 11) | ((unsigned int) qoff & 0x7ff);
++  vu_put_lower (isw, "isw");
++  return vu_text;
++}
++
++const char *
+ vu_emit_lq (rtx d, rtx mem)
+ {
+   int base, qoff, field;
+@@ -482,6 +556,17 @@
+   return vu_with_nops (vu_bundle (0x2ff, lower), 8);
+ }
+ 
++/* Byte and halfword values live in whole VI registers; the VU has no
++   byte memory access.  */
++
++const char *
++vu_emit_movqi (rtx d, rtx s)
++{
++  if (REG_P (s))
++    return vu_emit_iadd (d, s, const0_rtx);
++  return vu_emit_iaddiu (d, const0_rtx, s);
++}
++
+ const char *
+ vu_emit_movsi (rtx d, rtx s, int alt)
+ {
+@@ -642,7 +727,12 @@
+ {
+   int id = vu_vino (d), is = vu_vino (s);
+ 
+-  gcc_assert (n > 0 && n <= 15);
++  /* A left shift is a chain of IADD doublings; counts outside 0..31
++     saturate (32-bit result).  */
++  if (n <= 0)
++    return vu_emit_iadd (d, s, const0_rtx);
++  if (n > 31)
++    n = 31;
+   vu_begin ();
+   for (int k = 0; k < n; k++)
+     {
+@@ -665,6 +755,23 @@
+   return vu_with_nops (vu_bundle (0x400002ff, 0x8000033c), 2);
+ }
+ 
++/* Splat one VF lane to all four lanes: ADD.xyzw fd, vf0, fs.bc where bc
++   broadcasts the wanted component of fs.  */
++
++const char *
++vu_emit_splat (rtx d, rtx s)
++{
++  int fd = vu_vfno (d), fs = vu_vfno (s);
++  int lane = REGNO (s) & 3;
++  unsigned int upper = 0x01e00000u | ((unsigned int) fs << 16)
++		       | ((unsigned int) fd << 6) | (unsigned int) lane;
++
++  snprintf (vu_ubuf, sizeof vu_ubuf, "add.xyzw $vf%d, $vf0, $vf%d.%s",
++	    fd, fs, vu_lane_names[lane]);
++  snprintf (vu_lbuf, sizeof vu_lbuf, "nop");
++  return vu_with_nops (vu_bundle (upper, 0x8000033c), 3);
++}
++
+ const char *
+ vu_emit_nop (void)
+ {
+@@ -734,6 +841,78 @@
+     emit_call_insn (gen_call_internal (target, nargs));
+ }
+ 
++/* Expand a conditional branch: jump to LABEL when the comparison of A
++   and B holds.  VU branches compare against zero and are signed, so
++   unsigned comparisons use a signed borrow sequence.  */
++
++void
++vu_expand_comparison (rtx a, rtx b, rtx label, enum rtx_code code)
++{
++  a = force_reg (SImode, a);
++  b = force_reg (SImode, b);
++
++  switch (code)
++    {
++    case NE:
++      emit_jump_insn (gen_branch_ne (a, b, label));
++      return;
++    case EQ:
++      emit_jump_insn (gen_branch_eq (a, b, label));
++      return;
++    case LT: case GE: case GT: case LE:
++      {
++	rtx t = gen_reg_rtx (SImode);
++	emit_insn (gen_subsi3 (t, a, b));
++	if (code == LT)
++	  emit_jump_insn (gen_branch_ltz (t, label));
++	else if (code == GE)
++	  emit_jump_insn (gen_branch_gez (t, label));
++	else if (code == GT)
++	  emit_jump_insn (gen_branch_gtz (t, label));
++	else
++	  emit_jump_insn (gen_branch_lez (t, label));
++	return;
++      }
++    case GTU: case LEU:
++      {
++	/* a >u b  ==  b <u a;  a <=u b  ==  b >=u a.  */
++	rtx tmp = a;
++	a = b;
++	b = tmp;
++	code = code == GTU ? LTU : GEU;
++      }
++      /* Fall through.  */
++    case LTU: case GEU:
++      {
++	/* With t = a - b: if a and b have different signs the result is
++	   decided by a's sign; otherwise the signed difference t decides
++	   (no overflow within one sign).  */
++	rtx t = gen_reg_rtx (SImode);
++	rtx l_a = gen_label_rtx ();
++	rtx l_same = gen_label_rtx ();
++	rtx l_done = gen_label_rtx ();
++	/* a < 0, b >= 0 and a >= 0, b < 0 respectively.  */
++	rtx l_diff = code == LTU ? label : l_done;
++	rtx l_diff2 = code == LTU ? l_done : label;
++	emit_insn (gen_subsi3 (t, a, b));
++	emit_jump_insn (gen_branch_gez (a, l_a));
++	emit_jump_insn (gen_branch_ltz (b, l_same));
++	emit_jump_insn (gen_jump (l_diff));
++	emit_label (l_a);
++	emit_jump_insn (gen_branch_ltz (b, l_diff2));
++	emit_label (l_same);
++	if (code == LTU)
++	  emit_jump_insn (gen_branch_ltz (t, label));
++	else
++	  emit_jump_insn (gen_branch_gez (t, label));
++	emit_label (l_done);
++	return;
++      }
++    default:
++      gcc_unreachable ();
++    }
++}
++
+ /* Stack frames.
+ 
+    The stack pointer is a qword index into VU data memory, while RTL
+@@ -746,8 +925,9 @@
+ 
+    The frame layout (from the stack pointer up) is: outgoing arguments,
+    local variables, saved callee-saved registers, saved return address.
+-   Callee-saved registers are saved unconditionally - the frame layout
+-   must not depend on register allocation decisions.  */
++   Every callee-saved register owns a slot in the saved area - the frame
++   layout must not depend on register allocation decisions - but only
++   live registers are actually saved.  */
+ 
+ /* Every callee-saved register owns one stack slot.  */
+ 
+@@ -990,6 +1170,35 @@
+   return mode == V4SFmode;
+ }
+ 
++/* Prefer V4SF for single-precision vectorization: one VF register.  */
++static machine_mode
++vu_preferred_simd_mode (scalar_mode mode)
++{
++  if (mode == SFmode)
++    return V4SFmode;
++  return default_preferred_simd_mode (mode);
++}
++
++/* LQ/SQ address qwords: a V4SF access must be 16-byte aligned.  The
++   vectorizer peels or refuses otherwise.  */
++static bool
++vu_support_vector_misalignment (machine_mode mode, const_tree type,
++			       int misalignment, bool is_packed)
++{
++  (void) type;
++  (void) is_packed;
++  if (mode == V4SFmode)
++    return (misalignment % 16) == 0;
++  return default_builtin_support_vector_misalignment (mode, type, misalignment,
++						     is_packed);
++}
++
++#undef TARGET_VECTORIZE_PREFERRED_SIMD_MODE
++#define TARGET_VECTORIZE_PREFERRED_SIMD_MODE vu_preferred_simd_mode
++
++#undef TARGET_VECTORIZE_SUPPORT_VECTOR_MISALIGNMENT
++#define TARGET_VECTORIZE_SUPPORT_VECTOR_MISALIGNMENT vu_support_vector_misalignment
++
+ #undef TARGET_OPTION_OVERRIDE
+ #define TARGET_OPTION_OVERRIDE vu_option_override
+ 
+diff -ruN a/gcc/config/vu/vu.h b/gcc/config/vu/vu.h
+--- a/gcc/config/vu/vu.h	2026-12-09 22:05:30.223587380 -0300
++++ b/gcc/config/vu/vu.h	2026-12-09 22:05:30.228536338 -0300
+@@ -71,7 +71,7 @@
+ #define POINTER_SIZE 32
+ #define BIGGEST_ALIGNMENT 128
+ #define STRICT_ALIGNMENT 0
+-#define MAX_FIXED_MODE_SIZE 32
++#define MAX_FIXED_MODE_SIZE 128
+ 
+ #define INT_TYPE_SIZE 32
+ #define SHORT_TYPE_SIZE 16
+diff -ruN a/gcc/config/vu/vu.md b/gcc/config/vu/vu.md
+--- a/gcc/config/vu/vu.md	2026-12-09 22:05:30.223638446 -0300
++++ b/gcc/config/vu/vu.md	2026-12-09 22:05:30.228621183 -0300
+@@ -113,44 +113,14 @@
+ (define_expand "cbranchsi4"
+   [(set (pc)
+ 	(if_then_else (match_operator 0 "ordered_comparison_operator"
+-		       [(match_operand:SI 1 "register_operand")
+-			(match_operand:SI 2 "register_operand")])
++		       [(match_operand:SI 1 "general_operand")
++			(match_operand:SI 2 "general_operand")])
+ 		      (label_ref (match_operand 3 ""))
+ 		      (pc)))]
+   ""
+   "{
+-     switch (GET_CODE (operands[0]))
+-       {
+-       case NE:
+-	 emit_jump_insn (gen_branch_ne (operands[1], operands[2],
+-				       operands[3]));
+-	 DONE;
+-       case EQ:
+-	 emit_jump_insn (gen_branch_eq (operands[1], operands[2],
+-				       operands[3]));
+-	 DONE;
+-       default:
+-	 break;
+-       }
+-     rtx t = gen_reg_rtx (SImode);
+-     emit_insn (gen_subsi3 (t, operands[1], operands[2]));
+-     switch (GET_CODE (operands[0]))
+-       {
+-       case LT:
+-	 emit_jump_insn (gen_branch_ltz (t, operands[3]));
+-	 break;
+-       case GE:
+-	 emit_jump_insn (gen_branch_gez (t, operands[3]));
+-	 break;
+-       case GT:
+-	 emit_jump_insn (gen_branch_gtz (t, operands[3]));
+-	 break;
+-       case LE:
+-	 emit_jump_insn (gen_branch_lez (t, operands[3]));
+-	 break;
+-       default:
+-	 gcc_unreachable ();
+-       }
++     vu_expand_comparison (operands[1], operands[2], operands[3],
++			   GET_CODE (operands[0]));
+      DONE;
+    }")
+ 
+@@ -229,6 +199,32 @@
+   ""
+   "* return vu_emit_nop ();")
+ 
++;; Byte and halfword moves: registers only (the VU has no byte memory
++;; access).  A QI/HI value occupies a whole VI register.
++(define_expand "movqi"
++  [(set (match_operand:QI 0 "register_operand")
++	(match_operand:QI 1 "nonmemory_operand"))]
++  ""
++  "")
++
++(define_insn "movqi_internal"
++  [(set (match_operand:QI 0 "register_operand" "=q")
++	(match_operand:QI 1 "nonmemory_operand" "qJ"))]
++  ""
++  "* return vu_emit_movqi (operands[0], operands[1]);")
++
++(define_expand "movhi"
++  [(set (match_operand:HI 0 "register_operand")
++	(match_operand:HI 1 "nonmemory_operand"))]
++  ""
++  "")
++
++(define_insn "movhi_internal"
++  [(set (match_operand:HI 0 "register_operand" "=q")
++	(match_operand:HI 1 "nonmemory_operand" "qJ"))]
++  ""
++  "* return vu_emit_movqi (operands[0], operands[1]);")
++
+ ;; Moves: normalize operands so the insn patterns below always see
+ ;; register or simple memory forms.
+ (define_expand "movsi"
+@@ -236,6 +232,10 @@
+ 	(match_operand:SI 1 "general_operand"))]
+   ""
+   "{
++     if (MEM_P (operands[0]))
++       operands[0] = vu_force_mem_address (operands[0]);
++     if (MEM_P (operands[1]))
++       operands[1] = vu_force_mem_address (operands[1]);
+      if (MEM_P (operands[0]) && !REG_P (operands[1]))
+        operands[1] = force_reg (SImode, operands[1]);
+      if (MEM_P (operands[0]) && MEM_P (operands[1]))
+@@ -247,10 +247,26 @@
+ 	(match_operand:SF 1 "general_operand"))]
+   ""
+   "{
++     if (CONSTANT_P (operands[1]) && !REG_P (operands[1]))
++       operands[1] = force_const_mem (SFmode, operands[1]);
++     if (MEM_P (operands[0]))
++       operands[0] = vu_force_mem_address (operands[0]);
++     if (MEM_P (operands[1]))
++       operands[1] = vu_force_mem_address (operands[1]);
+      if (MEM_P (operands[0]) && !REG_P (operands[1]))
+        operands[1] = force_reg (SFmode, operands[1]);
+      if (MEM_P (operands[0]) && MEM_P (operands[1]))
+        operands[0] = force_reg (SFmode, operands[0]);
++     if (MEM_P (operands[1]) && !vu_qword_aligned_mem_p (operands[1]))
++       {
++	 emit_insn (gen_movsf_load_word (operands[0], operands[1]));
++	 DONE;
++       }
++     if (MEM_P (operands[0]) && !vu_qword_aligned_mem_p (operands[0]))
++       {
++	 emit_insn (gen_movsf_store_word (operands[0], operands[1]));
++	 DONE;
++       }
+    }")
+ 
+ ;; Word moves.  Alt 0: VI <- VI (IADD); alt 1: VF word <- VF word
+@@ -288,20 +304,44 @@
+ (define_insn "movsf_load"
+   [(set (match_operand:SF 0 "register_operand" "=v")
+ 	(match_operand:SF 1 "memory_operand" "m"))]
+-  ""
++  "vu_qword_aligned_mem_p (operands[1])"
+   "* return vu_emit_lq (operands[0], operands[1]);")
+ 
++;; Word-aligned SF load: ILW the word into a scratch VI register, then
++;; MFIR it into the wanted VF lane.
++(define_insn "movsf_load_word"
++  [(set (match_operand:SF 0 "register_operand" "=v")
++	(match_operand:SF 1 "memory_operand" "m"))
++   (clobber (match_scratch:SI 2 "=&q"))]
++  "!vu_qword_aligned_mem_p (operands[1])"
++  "* return vu_emit_sf_load_word (operands[0], operands[1], operands[2]);")
++
+ (define_insn "movsf_store"
+   [(set (match_operand:SF 0 "memory_operand" "=m")
+ 	(match_operand:SF 1 "register_operand" "v"))]
+-  ""
++  "vu_qword_aligned_mem_p (operands[0])"
+   "* return vu_emit_sq (operands[1], operands[0]);")
+ 
++;; Word-aligned SF store: MTIR the VF lane into a scratch VI register,
++;; then ISW it.
++(define_insn "movsf_store_word"
++  [(set (match_operand:SF 0 "memory_operand" "=m")
++	(match_operand:SF 1 "register_operand" "v"))
++   (clobber (match_scratch:SI 2 "=&q"))]
++  "!vu_qword_aligned_mem_p (operands[0])"
++  "* return vu_emit_sf_store_word (operands[1], operands[0], operands[2]);")
++
+ (define_expand "movv4sf"
+   [(set (match_operand:V4SF 0 "nonimmediate_operand")
+ 	(match_operand:V4SF 1 "general_operand"))]
+   ""
+   "{
++     if (CONSTANT_P (operands[1]) && !REG_P (operands[1]))
++       operands[1] = force_const_mem (V4SFmode, operands[1]);
++     if (MEM_P (operands[0]))
++       operands[0] = vu_force_mem_address (operands[0]);
++     if (MEM_P (operands[1]))
++       operands[1] = vu_force_mem_address (operands[1]);
+      if (MEM_P (operands[0]) && !REG_P (operands[1]))
+        operands[1] = force_reg (V4SFmode, operands[1]);
+    }")
+@@ -358,6 +398,13 @@
+   "* return vu_emit_add (operands[0], operands[1], operands[2]);")
+ 
+ ;; Four-lane vector arithmetic: ADD/SUB/MUL.xyzw on whole VF registers.
++;; Broadcast a scalar to all four lanes (ADD with an FT broadcast).
++(define_insn "vec_duplicatev4sf"
++  [(set (match_operand:V4SF 0 "register_operand" "=v")
++	(vec_duplicate:V4SF (match_operand:SF 1 "register_operand" "v")))]
++  ""
++  "* return vu_emit_splat (operands[0], operands[1]);")
++
+ (define_insn "addv4sf3"
+   [(set (match_operand:V4SF 0 "register_operand" "=v")
+ 	(plus:V4SF (match_operand:V4SF 1 "register_operand" "v")
+diff -ruN a/gcc/config/vu/vu-protos.h b/gcc/config/vu/vu-protos.h
+--- a/gcc/config/vu/vu-protos.h	2026-12-09 22:05:30.224024760 -0300
++++ b/gcc/config/vu/vu-protos.h	2026-12-09 22:05:30.229134114 -0300
+@@ -26,6 +26,8 @@
+ 
+ extern bool vu_hard_regno_mode_ok (unsigned int, machine_mode);
+ extern bool vu_regno_ok_for_base_p (int);
++extern bool vu_qword_aligned_mem_p (rtx);
++extern rtx vu_force_mem_address (rtx);
+ extern bool vu_function_arg_regno_p (unsigned int);
+ 
+ #ifdef RTX_CODE
+@@ -37,6 +39,7 @@
+ extern const char *vu_emit_move (rtx, rtx);
+ extern const char *vu_emit_iadd (rtx, rtx, rtx);
+ extern const char *vu_emit_movsi (rtx, rtx, int);
++extern const char *vu_emit_movqi (rtx, rtx);
+ extern const char *vu_emit_iaddiu (rtx, rtx, rtx);
+ extern const char *vu_emit_iaddiu_sym (rtx, rtx);
+ extern const char *vu_emit_branch (rtx);
+@@ -49,12 +52,16 @@
+ extern const char *vu_emit_end (void);
+ extern const char *vu_emit_lq (rtx, rtx);
+ extern const char *vu_emit_sq (rtx, rtx);
++extern const char *vu_emit_sf_load_word (rtx, rtx, rtx);
++extern const char *vu_emit_sf_store_word (rtx, rtx, rtx);
+ extern const char *vu_emit_ilw (rtx, rtx);
+ extern const char *vu_emit_isw (rtx, rtx);
+ extern const char *vu_emit_nop (void);
++extern const char *vu_emit_splat (rtx, rtx);
+ extern const char *vu_emit_jr_ra (void);
+ extern const char *vu_emit_call (rtx, int);
+ extern void vu_expand_call (rtx, rtx, rtx);
++extern void vu_expand_comparison (rtx, rtx, rtx, enum rtx_code);
+ extern void vu_expand_prologue (void);
+ extern void vu_expand_epilogue (void);
+ #endif
