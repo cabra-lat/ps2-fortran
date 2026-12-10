@@ -198,7 +198,15 @@ except `sgemv`; `scopy` is memory-bound.  The plugin is therefore NOT
 obsolete: it is the only path that reaches ~103 MFLOPS on `sgemv`
 (the backend gets 87 - the inner loop is unit-stride but `A(I,J)` has
 unknown 16-byte alignment, so it cannot be fully vectorised without
-`movmisalignv4sf` or alignment versioning).  After adding a VU0 pipeline
+`movmisalignv4sf` or alignment versioning).  What has been tried on
+`sgemv`: `-ffast-math`, `-funroll-loops`, `-fvect-cost-model=unlimited`,
+`--param vect-max-peeling-for-alignment=64` - the inner `Y(I) += TEMP*A(I,J)`
+loop does vectorize, but the unknown 16-byte alignment of `Y` and
+`A(:,J)` makes the vectorizer emit vector compute around a spilled `Y`
+with scalar word stores, and none of the flags removes that.  A real fix
+needs either unaligned 128-bit loads/stores (the VU0 LQC2/SQC2 cannot do
+them; a two-load lane merge needs runtime masks) or a hand-written COP2
+kernel.  After adding a VU0 pipeline
 model to `5900.md` (COP2 ALU latency 4, load/store 2), the best backend
 numbers are `-O3 -ffast-math -funroll-loops`: saxpy 21.7 ns/e, sdot 25.2
 ns/e, sscal 10.1 ns/e, sgemv 86.7 MFLOPS, sger 147.8 MFLOPS, sgemm 155.7
