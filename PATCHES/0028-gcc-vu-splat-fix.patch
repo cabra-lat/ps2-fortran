@@ -1,0 +1,33 @@
+diff -ruN a/gcc/config/vu/vu.cc b/gcc/config/vu/vu.cc
+--- a/gcc/config/vu/vu.cc	2026-12-10 02:21:05.736985728 -0300
++++ b/gcc/config/vu/vu.cc	2026-12-10 02:21:05.742648153 -0300
+@@ -803,11 +803,14 @@
+   vu_up_read (s);
+   int fd = vu_vfno (d), fs = vu_vfno (s);
+   int lane = REGNO (s) & 3;
++  /* MAX.xyzw fd, fs, fs.lane: each lane is max (s, s) = s.  (ADD would
++     add vf0's w lane, which is 1.0, to the w lane.)  */
+   unsigned int upper = 0x01e00000u | ((unsigned int) fs << 16)
+-		       | ((unsigned int) fd << 6) | (unsigned int) lane;
++		       | ((unsigned int) fs << 11)
++		       | ((unsigned int) fd << 6) | 0x10u | (unsigned int) lane;
+ 
+-  snprintf (vu_ubuf, sizeof vu_ubuf, "add.xyzw $vf%d, $vf0, $vf%d.%s",
+-	    fd, fs, vu_lane_names[lane]);
++  snprintf (vu_ubuf, sizeof vu_ubuf, "max.xyzw $vf%d, $vf%d, $vf%d.%s",
++	    fd, fs, fs, vu_lane_names[lane]);
+   snprintf (vu_lbuf, sizeof vu_lbuf, "nop");
+   return vu_with_nops (vu_bundle (upper, 0x8000033c), 0);
+ }
+diff -ruN a/gcc/config/vu/vu.md b/gcc/config/vu/vu.md
+--- a/gcc/config/vu/vu.md	2026-12-10 02:21:05.737102795 -0300
++++ b/gcc/config/vu/vu.md	2026-12-10 02:21:05.742832811 -0300
+@@ -412,7 +412,7 @@
+ 
+ 
+ ;; Four-lane vector arithmetic: ADD/SUB/MUL.xyzw on whole VF registers.
+-;; Broadcast a scalar to all four lanes (ADD with an FT broadcast).
++;; Broadcast a scalar to all four lanes (MAX with an FT broadcast).
+ (define_insn "vec_duplicatev4sf"
+   [(set (match_operand:V4SF 0 "register_operand" "=v")
+ 	(vec_duplicate:V4SF (match_operand:SF 1 "register_operand" "v")))]
