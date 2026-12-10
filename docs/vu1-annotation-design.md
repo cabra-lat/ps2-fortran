@@ -104,14 +104,13 @@ new one.
 
 ## 5. P0 status: a VU1 kernel runs from pure Fortran
 
-`tests/src/test_vu1_kernel.f90` (with microcode in
-`tests/src/vu1_memcpy_ucode.f90`) is a working P0 kernel, validated on
-hardware:
+`tests/src/test_vu1_kernel.f90` (exercising the `ps2sdk_vu1_kernels`
+library) is a working P0 kernel, validated on hardware:
 
 - VIF1 DMA moves an integer parameter block plus float data into VU1
   data memory;
-- a hand-written microprogram (`vu1_memcpy`) copies qwords inside VU1
-  memory;
+- a hand-written microprogram (`vu1_memcpy_ucode`) copies qwords inside
+  VU1 memory;
 - the EE reads the result back from VU1 data memory and checks it.
 
 Findings worth carrying forward:
@@ -182,11 +181,13 @@ must have set up the GS environment.
 
 Implemented so far (P0):
 
-- `ps2sdk_vu1_kernels` (`vu1_copy_qwords`, `vu1_add_qwords`, generic for
-  `real(4)` and `integer(4)`) in `ps2sdk-fortran`, backed by the checked-in
-  microcode modules `ps2sdk_vu1_ucode` and `ps2sdk_vu1_ucode_add`;
+- `ps2sdk_vu1_kernels` (`vu1_copy_qwords`, `vu1_add_qwords`, `vu1_mul_qwords`,
+  `vu1_scale_qwords`, `vu1_dot`, generic for `real(4)` and `integer(4)`) in
+  `ps2sdk-fortran`, backed by the checked-in microcode modules
+  `ps2sdk_vu1_ucode`, `ps2sdk_vu1_ucode_add`, `ps2sdk_vu1_ucode_dot`,
+  `ps2sdk_vu1_ucode_mul`, and `ps2sdk_vu1_ucode_scale`;
 - `scripts/vu1pp.f90`, an annotation preprocessor written in Fortran
-  supporting the `copy` and `add` kernels:
+  supporting the `copy`, `add`, `mul`, `scale`, and `dot` kernels:
 
   ```fortran
   !$vu1 kernel(copy) dst(y) src(x) n(n)
@@ -204,11 +205,8 @@ Implemented so far (P0):
   vu1pp < app.f90 > app_expanded.f90
   ```
 
+Remaining phases:
 
-
-- **P0**: Fortran kernel library (Level C) for one simple kernel (copy
-  or axpy) using existing validated microcode and the `vuomp_vu1_*`
-  runtime.  Deliverable: `ps2sdk-fortran` module + on-target test.
 - **P1**: `!$vu1 kernel(...)` loop annotation in the plugin, matching
   a table of P0 kernels, with scalar fallback.
 - **P2**: region form with explicit `in`/`inout`/`scalar` clauses.

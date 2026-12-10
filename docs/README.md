@@ -5,11 +5,18 @@
 - [`docs/fpm-libraries.md`](fpm-libraries.md) — Cross-compiling ecosystem `fpm` packages for PlayStation 2 EE, tested package matrix, memory/I/O constraints, and why host cross-compilation is preferred over native GCC on EE
 - [`docs/hardware-and-examples.md`](hardware-and-examples.md) — `ps2link` setup, TV screen (`scr_printf`), DualShock 2 controller (`libpad`), Memory Card (`libmc`/`hostfs`), and GS examples
 
+## VU Compiler & Backend Docs (`docs/`)
+- [`docs/vu-backend-design.md`](vu-backend-design.md) — VU0 `-mvu0` vector backend design, cost model, and status
+- [`docs/vu0-codegen-examples.md`](vu0-codegen-examples.md) — Generated VU0 assembly next to the Fortran that produced it
+- [`docs/vu1-annotation-design.md`](vu1-annotation-design.md) — VU1 annotation layer and kernel library design
+- [`docs/vu1-compiler-design.md`](vu1-compiler-design.md) — VU1 microcode compiler for a Fortran subset
+- [`docs/vu-gcc-target.md`](vu-gcc-target.md) — The `vu-elf` GCC target: register model, ABI, calls, vectorization, and measured hazards
+
 ## Technical Architecture & Verification Reports
 - [`README.md`](../README.md) — Project overview, NixOS/Debian setup, toolchain bootstrap, and build flags
 - [`SUBSET.md`](../SUBSET.md) — Tier 1 / Tier 2 / Tier 3 Fortran feature compatibility matrix
 - [`PORTING-NOTES.md`](../PORTING-NOTES.md) — R5900 N32 ABI, non-IEEE FPU, `ps2link` `SleepThread` vs `Exit`, `_sbrk` / `-fps2-no-heap`, EE hardware timers
 - [`BENCHMARKS.md`](../BENCHMARKS.md) — Real EE hardware cycle timings (`MATMUL`, `DOT_PRODUCT`, `SIN`) vs C `-O2` and COP2 VU0
 - [`UPSTREAM.md`](../UPSTREAM.md) — Rationale and upstreaming scope for [`PATCHES/`](../PATCHES/) and [`PATCHES/ps2sdk/`](../PATCHES/ps2sdk/)
-- [`tests/MATRIX.md`](../tests/MATRIX.md) — 25-test hardware verification and ELF footprint matrix
+- [`tests/MATRIX.md`](../tests/MATRIX.md) — Per-test hardware verification and ELF footprint matrix (the current manifest has 33 tests)
 - [`tests/GFORTRAN-DG.md`](../tests/GFORTRAN-DG.md) — Filtered upstream GCC `gfortran.dg` suite results

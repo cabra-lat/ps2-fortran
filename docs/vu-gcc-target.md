@@ -14,13 +14,11 @@ Status: first working cut.
 - Encodings are cross-checked against `scripts/vu1-asm.py` (the ISA
   oracle) and assemble with the PS2 MIPS assembler.
 - Loop kernels run on PS2 hardware (`test_vu1_gcc`); calls, stack
-  arguments, recursion and function pointers pass under PCSX2
-  (`test_vu1_gcc_call`, `test_vu1_gcc_abi`) - hardware re-check
-  pending.
+  arguments, recursion and function pointers also pass on hardware
+  (`test_vu1_gcc_call`, `test_vu1_gcc_abi`).
 - Function calls: direct (`bal`) and indirect (`jalr`), returns with
   `jr`, stack frames, callee-saved registers.
-- Open: dual-issue scheduling (the bundler exists, a scheduler is
-  needed), LRA robustness for vectorized loops, VU0 memory size option.
+- Open: LRA robustness for vectorized loops, VU0 memory size option.
 
 ## Register model
 
@@ -118,15 +116,10 @@ make all-gcc
 ## Benchmark (real hardware)
 
 addk kernel (dst = a + b over qwords), 256 qwords, 100 runs, timed on the
-EE including the VIF1 DMA and handshake overhead:
-
-| Kernel | Time (100 runs) | MFLOPS |
-| ------ | --------------- | ------ |
-| GCC-generated | 19.87 ms | 5.15 |
-| Hand-written | 19.90 ms | 5.15 |
-
-The GCC output matches the hand-written kernel
-(`test_vu1_bench`).
+EE including the VIF1 DMA and handshake overhead. The GCC output matches
+the hand-written kernel (`test_vu1_bench`); current timings are generated
+from `benchmarks/results.json` in
+[BENCHMARKS.md](../BENCHMARKS.md#vu1-microcode-vu-elf-gcc-vs-hand-written).
 
 Note: `vu1_exec` detects completion by polling the first result qword,
 which a kernel may write before its last store; read results back only
@@ -186,8 +179,9 @@ embedded microcode of `test_vu1_gcc`, `test_vu1_gcc_call` and
   LQ->SQ, ILW->ALU and MTIR/MFIR->consumer all correct with the
   consumer in the bundle right after the producer.  The one exception
   measured is a VI value read by a branch compare, which needs one NOP
-  bundle.  The backend therefore pads one NOP after VI/load producers
-  and none after FMAC or memory consumers.
+  bundle.  The backend therefore keeps one NOP bundle after VI/load
+  producers and none after FMAC or memory consumers; this is
+  conservative padding, since only the branch case is hardware-required.
 - An upper-slot operation and a lower-slot operation in the *same*
   bundle cannot depend on each other: the lower slot does not see the
   upper slot's result.  The bundler never pairs them.

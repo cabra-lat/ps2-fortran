@@ -79,7 +79,7 @@ stops.
 ## Notes
 
 - All three required performance gates comfortably meet the `<= 1.5x` C baseline target: `MATMUL(64x64)` is **0.30x C** (3.33x faster), `SIN(4096)` is **1.00x C** (`0.72x` vs Newlib `libm.a`, and **0.50x vs Newlib / 0.70x vs `ps2_sinf`** via `ps2_vsinf`), and `DOT_PRODUCT(4096)` is **1.48x C** via inline FPU or **0.57x C** via `ps2_dot_r4`.
-- In `bench_ps2math.elf`, strong single-precision definitions in `libps2math.a` (such as `sinf` wrapping `ps2_sinf`) also override Newlib's generic `libm.a` for C code linked with `gfortran`, reducing `bench_c_sin_4096` from 568,579 cycles to 407,860 cycles as well.
+- In `bench_ps2math.elf`, strong single-precision definitions in `libps2math.a` (such as `sinf` wrapping `ps2_sinf`) also override Newlib's generic `libm.a` for C code linked with `gfortran`, so the C `SIN` kernel lands near the `libps2math` figure in the table above.
 - For `MATMUL(64x64)`, `_gfortran_matmul_r4` calls `ps2_matmul_r4_hook` -> `ps2_sgemm_nn` when linked with `-Wl,-u,ps2_matmul_r4_hook`. Because GCC aligned the unblocked `matmul` runtime and `ps2_sgemm_nn` checks 16-byte alignment (`(((uintptr_t)a) & 0xfu) == 0 && (((uintptr_t)c) & 0xfu) == 0`), both the 4x-unrolled scalar `ps2_sgemm_nn` path and GCC's generic blocked `matmul_r4` achieve ~1.13M cycles (~3.3x faster than the simple triple-loop C baseline).
 - Re-run command (inside `nix-shell`):
   ```bash

@@ -11,23 +11,11 @@ The separate VU1 annotation layer is designed in
 ## 1. Motivation
 
 The current approach lowers only loop shapes the plugin recognises, and only
-when the source carries `!$omp simd` / `#pragma omp simd`.  Measured on a real
-PS2 (EE, bus clock 147.456 MHz) with the single-precision BLAS in `ps2blas/`:
-
-| routine | scalar | plugin | speedup |
-|---------|--------|--------|---------|
-| saxpy   | 60.7 ns/elem | 40.2 | 1.51x |
-| sdot    | 47.1 | 26.2 | 1.80x |
-| sscal   | 37.4 | 20.7 | 1.81x |
-| scopy   | 23.2 | 32.4 | 0.72x |
-| sgemv   | 40.7 MFLOPS | 67.1 | 1.65x |
-| sger    | 40.7 MFLOPS | 66.6 | 1.63x |
-| sgemm   | 40.8 MFLOPS | 63.3 | 1.55x |
-
-This table is an early snapshot (plugin only, before the backend work).
-Current measurements for all variants are in section 8; for instance
-`scopy` is memory-bound and stays at 23.2 ns/elem everywhere, and
-`saxpy` later reached 28.8 ns/elem.
+when the source carries `!$omp simd` / `#pragma omp simd`.  Earlier plugin-only
+measurements on a real PS2 with the single-precision BLAS in `ps2blas/` were an
+early snapshot and have been superseded by the plugin-vs-backend comparison in
+section 8 below and by the generated `ps2blas` numbers in
+[BENCHMARKS.md](../BENCHMARKS.md).
 
 Two ceilings are visible: (a) plain reference-BLAS loops without directives are
 never touched, and (b) the runtime issues a `jal` per 4 elements, so even a
@@ -191,7 +179,9 @@ registers, so with `-ffast-math` the vectorised `sdot` matches the plugin.
 
 Benchmarks (real PS2, same sources).  The plugin columns are `-O2`
 (its normal build) and `-O3`; the backend columns are `-O3` and
-`-O3 -funroll-loops` (with `-ffast-math` for `sdot`):
+`-O3 -funroll-loops` (with `-ffast-math` for `sdot`).  Canonical generated
+`ps2blas` numbers are in [BENCHMARKS.md](../BENCHMARKS.md); this table adds
+the plugin/backend flag comparison:
 
 | kernel | scalar | plugin -O2 | plugin -O3 | backend -O3 | backend -O3+unroll |
 |--------|--------|-----------|-----------|-------------|--------------------|

@@ -90,7 +90,7 @@ ps2client -h 192.168.2.2 -t 10 execee host:hello.elf
 
 ## Test Suites & Benchmarks
 
-- **25-Test Hardware Matrix** (compile checks, `-mfix-r5900` hazard scan, size/`nm -u` checks, Tier 1/2/3 hardware execution):
+- **33-Test Hardware Matrix** (compile checks, `-mfix-r5900` hazard scan, size/`nm -u` checks, Tier 1/2/3 hardware execution):
   ```bash
   python3 tests/run-tests.py --mode all --ps2-ip 192.168.2.2
   ```
