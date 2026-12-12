@@ -147,6 +147,25 @@ Known limitation: more complex vectorized loops (e.g. saxpy with a
 broadcast scalar over three arrays) can still hit LRA reload cycles and
 ICE; the register-file asymmetry between VI and VF needs more work.
 
+Troubleshooting log for that LRA cycle (each was tried and reverted):
+
+- SImode restricted to VI (no VF alternative): reload cycles appear for
+  spilled address values instead.
+- SImode allowed in VF with direct VI<->VF moves: works for simple
+  kernels, still ICEs on complex loops.
+- Larger callee-saved sets (VI6-VI12, VI14, VI15, VF30-31): fixed the
+  simplest cases only.
+- class_likely_spilled on VI, preferred_reload_class steering to the
+  natural file, register_move_cost 8 for VI<->VF, a combined mov
+  pattern with memory alternatives, IRA algorithms (priority/CB),
+  hoist pressure, share slots, LRA remat, region settings, loop
+  pressure and -fno-schedule-insns(2): no effect.
+- Graphite loop passes on sgemv: more vector ops but also more scalar
+  stores, no net win.
+
+The remaining direction is a structural change (secondary reloads or a
+register-class redesign), not a tuning knob.
+
 ## Tests
 
 `tests/vu/` holds the kernel sources of the VU1 GCC tests; run
