@@ -109,6 +109,7 @@ program test_vu1_busy
     write(line, '(A,I0,A,Z8.8)') 'sample ', i, ' = ', samples(i)
     call out_line(trim(line))
   end do
+  call out_line("__PS2_DONE__ 0")
   stop 0
 contains
   integer(c_int32_t) function vu_get_mem (word) result (v)
