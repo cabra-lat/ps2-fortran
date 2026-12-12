@@ -20,9 +20,9 @@
 | `test_error_stop` | runtime | default | 105068 B / 4209728 B | PASS (0.11s) | NOT RUN (no PS2 BIOS / pcsx2) | ok |
 | `test_tier2_stubs` | runtime | default | 278524 B / 4219152 B | PASS (0.19s) | NOT RUN (no PS2 BIOS / pcsx2) | ok |
 | `test_fixed` | runtime | default | 254548 B / 4209776 B | PASS (0.17s) | NOT RUN (no PS2 BIOS / pcsx2) | ok |
-| `test_noheap` | runtime | noheap | 96176 B / 13036 B | PASS (0.12s) | NOT RUN (no PS2 BIOS / pcsx2) | ok |
-| `test_submodules` | runtime | default | 254668 B / 4209776 B | PASS (0.18s) | NOT RUN (no PS2 BIOS / pcsx2) | ok |
-| `test_hostfs_io` | runtime | hostfs | 308036 B / 4209888 B | PASS (0.25s) | NOT RUN (no PS2 BIOS / pcsx2) | ok |
+| `test_noheap` | runtime | noheap | 96176 B / 13036 B | PASS (0.11s) | NOT RUN (no PS2 BIOS / pcsx2) | ok |
+| `test_submodules` | runtime | default | 254668 B / 4209776 B | PASS (0.17s) | NOT RUN (no PS2 BIOS / pcsx2) | ok |
+| `test_hostfs_io` | runtime | hostfs | 308036 B / 4209888 B | PASS (0.21s) | NOT RUN (no PS2 BIOS / pcsx2) | ok |
 | `test_reject_ieee` | compile_fail | default | - | PASS | PASS (compile reject) | compilation terminated. |
 | `test_ieee_hybrid` | runtime | default | 261572 B / 4209776 B | PASS (0.19s) | NOT RUN (no PS2 BIOS / pcsx2) | ok |
 | `test_ps2sdk_fortran` | runtime | default | 329452 B / 4254720 B | PASS (1.4s) | NOT RUN (no PS2 BIOS / pcsx2) | ok |
@@ -37,6 +37,7 @@
 | `test_reject_noheap` | compile_fail | noheap | - | PASS | PASS (compile reject) | compilation terminated. |
 | `test_reject_real16` | compile_fail | default | - | PASS | PASS (compile reject) | Error: Invalid real kind 16 at (1) |
 | `test_vu1_conv` | runtime | default | 263116 B / 4210160 B | PASS (0.19s) | NOT RUN (no PS2 BIOS / pcsx2) | ok |
-| `test_vu1_memhaz` | runtime | default | 263668 B / 4210160 B | PASS (0.21s) | NOT RUN (no PS2 BIOS / pcsx2) | ok |
+| `test_vu1_memhaz` | runtime | default | 263668 B / 4210160 B | PASS (0.19s) | NOT RUN (no PS2 BIOS / pcsx2) | ok |
 | `test_vu1_itofsweep` | runtime | default | 264884 B / 4210160 B | PASS (0.21s) | NOT RUN (no PS2 BIOS / pcsx2) | ok |
 | `test_vu1_branch` | runtime | default | 263340 B / 4210160 B | PASS (0.21s) | NOT RUN (no PS2 BIOS / pcsx2) | ok |
+| `test_vu1_cast` | runtime | default | 263564 B / 4210160 B | PASS (0.19s) | NOT RUN (no PS2 BIOS / pcsx2) | ok |
