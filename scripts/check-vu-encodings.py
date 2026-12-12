@@ -22,24 +22,28 @@ LINE = re.compile(r"^\s*\.quad\s+0x([0-9A-Fa-f]{8})([0-9A-Fa-f]{8})\s+#\s*(.*)$"
 
 
 def normalize(asm: str) -> str | None:
-    """Compiler comment -> oracle VSM syntax (single lower op only)."""
+    """Compiler comment -> oracle VSM syntax (upper and lower slots)."""
     asm = asm.strip()
     if '|' in asm:
         upper, lower = [p.strip() for p in asm.split('|', 1)]
     else:
         upper, lower = 'nop', asm
-    if upper != 'nop':
-        return None            # only lower-slot ops for now
-    if lower == 'nop' or not lower:
+    parts = []
+    if upper and upper != 'nop':
+        parts.append(upper.replace('$', ''))
+    if lower and lower != 'nop':
+        low = lower.replace('$', '')
+        # oracle wants suffixes like vf3y instead of vf3.y for mtir
+        # sources, and the destination mask on the mnemonic for mfir.
+        m = re.match(r'mfir\s+vf(\d+)\.([xyzw]),\s*(vi\d+)$', low)
+        if m:
+            low = 'mfir.%s vf%s, %s' % (m.group(2), m.group(1), m.group(3))
+        else:
+            low = re.sub(r'(vf\d+)\.([xyzw])', r'\1\2', low)
+        parts.append(low)
+    if not parts:
         return None
-    low = lower.replace('$', '')
-    # oracle wants suffixes like vf3y instead of vf3.y for mtir sources,
-    # and the destination mask on the mnemonic for mfir.
-    m = re.match(r'mfir\s+vf(\d+)\.([xyzw]),\s*(vi\d+)$', low)
-    if m:
-        return 'mfir.%s vf%s, %s' % (m.group(2), m.group(1), m.group(3))
-    low = re.sub(r'(vf\d+)\.([xyzw])', r'\1\2', low)
-    return low
+    return ' | '.join(parts)
 
 
 def oracle_encode(vsm_line: str) -> int | None:

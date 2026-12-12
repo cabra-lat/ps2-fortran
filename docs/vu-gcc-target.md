@@ -170,7 +170,7 @@ register-class redesign), not a tuning knob.
 
 `scripts/check-vu-encodings.py` re-assembles every instruction the
 compiler emits for the kernels in `tests/vu/` with the ISA oracle and
-compares the encodings (172 instructions, 0 mismatches).
+compares the encodings (187 instructions, 0 mismatches).
 
 `tests/vu/` holds the kernel sources of the VU1 GCC tests; run
 `scripts/gen-vu-tests.sh` after a backend change to regenerate the
