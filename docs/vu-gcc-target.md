@@ -206,8 +206,11 @@ embedded microcode of `test_vu1_gcc`, `test_vu1_gcc_call` and
   upper slot's result.  The bundler never pairs them.
 - Branch offsets are relative to the instruction in the delay slot
   (`target = cur + 1 + off`), verified on hardware.
-- A store followed by a load of the same qword needs no NOP separation:
-  the memory pipeline orders them internally (verified on hardware).
+- A word load right after a store of the same qword is safe, but a
+  QWORD load (LQ) issued immediately after a store reads stale data and
+  needs about two NOPs (measured on hardware).  Storing an FMAC result
+  also needs one bundle of separation.  The processor description models
+  both with a memory unit and a 2-cycle upper latency.
 - ITOF0/FTOI0 convert only the first enabled destination lane per
   instruction (the VU manual describes an elseif chain over x..w, so a
   full mask still converts just .x).
