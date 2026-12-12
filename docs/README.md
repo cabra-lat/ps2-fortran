@@ -11,6 +11,7 @@
 - [`docs/vu1-annotation-design.md`](vu1-annotation-design.md) — VU1 annotation layer and kernel library design
 - [`docs/vu1-compiler-design.md`](vu1-compiler-design.md) — VU1 microcode compiler for a Fortran subset
 - [`docs/vu-gcc-target.md`](vu-gcc-target.md) — The `vu-elf` GCC target: register model, ABI, calls, vectorization, and measured hazards
+- [`docs/vu-lra-cycles.md`](vu-lra-cycles.md) — Open LRA reload-cycle issue on the VU target: mechanism and redesign options
 
 ## Technical Architecture & Verification Reports
 - [`README.md`](../README.md) — Project overview, NixOS/Debian setup, toolchain bootstrap, and build flags
