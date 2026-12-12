@@ -189,6 +189,9 @@ embedded microcode of `test_vu1_gcc`, `test_vu1_gcc_call` and
   (`target = cur + 1 + off`), verified on hardware.
 - A store followed by a load of the same qword needs no NOP separation:
   the memory pipeline orders them internally (verified on hardware).
+- ITOF0/FTOI0 convert only the first enabled destination lane per
+  instruction (the VU manual describes an elseif chain over x..w, so a
+  full mask still converts just .x).
 - ITOF0/FTOI0 work as encoded (hand-written kernel: `itof0(7) = 7.0`,
   `ftoi0(2.75) = 2` on hardware; `tests/src/test_vu1_conv.f90`), but a
   straight-line sweep of the NOP distance between a VF producer (LQ or
