@@ -1,0 +1,204 @@
+diff -ruN a/gcc/config/vu/vu.cc b/gcc/config/vu/vu.cc
+--- a/gcc/config/vu/vu.cc	2026-12-12 15:50:01.177518406 -0300
++++ b/gcc/config/vu/vu.cc	2026-12-12 15:50:01.182661637 -0300
+@@ -757,6 +757,79 @@
+   return vu_text;
+ }
+ 
++static HOST_WIDE_INT vu_scratch_offset (void);
++
++void
++vu_put_upper_op (unsigned int upper, const char *uasm, int nops)
++{
++  vu_put_upper (upper, uasm);
++  for (int i = 0; i < nops; i++)
++    vu_put_lower (0x8000033c, "nop");
++}
++
++void
++vu_put_lower_op (unsigned int lower, const char *lasm, int nops)
++{
++  vu_put_lower (lower, lasm);
++  for (int i = 0; i < nops; i++)
++    vu_put_lower (0x8000033c, "nop");
++}
++
++/* ITOF0/FTOI0 upper instruction: the low 25 bits match the macro-mode
++   encoding (dest mask 24..21, ft 20..16, fs 15..11, funct 00100/00101,
++   SPECIAL 1111, bc 00); bits 31..25 are clear for a plain upper op.  */
++static unsigned int
++vu_itof_upper (int ft, int fs, int mask, bool to_int)
++{
++  return ((unsigned int) mask << 21) | ((unsigned int) ft << 16)
++	 | ((unsigned int) fs << 11) | (to_int ? 0x17c : 0x13c);
++}
++
++const char *
++vu_emit_floatsisf (rtx d, rtx s, rtx scratch)
++{
++  int fd = vu_vfno (d), fs = vu_vino (s), ft = vu_vfno (scratch);
++  int lane = REGNO (d) & 3;
++  int sp = vu_vino (stack_pointer_rtx);
++  int qoff = (int) (vu_scratch_offset () / 16);
++
++  vu_begin ();
++  vu_lo_read (s);
++  vu_lo_write (scratch);
++  vu_put_lower_op ((5u << 25) | (vu_lane_bit (lane) << 21)
++		   | ((unsigned int) fs << 16) | ((unsigned int) sp << 11)
++		   | (unsigned int) qoff, "isw", 4);
++  vu_lo_read (scratch);
++  vu_put_lower_op ((0u << 25) | (0xfu << 21) | ((unsigned int) ft << 16)
++		   | ((unsigned int) sp << 11) | (unsigned int) qoff, "lq", 4);
++  vu_up_read (scratch);
++  vu_up_write (d);
++  vu_put_upper_op (vu_itof_upper (fd, ft, 0xf, false), "itof0", 4);
++  return vu_text;
++}
++
++const char *
++vu_emit_fix_truncsfsi (rtx d, rtx s, rtx scratch)
++{
++  int vi = vu_vino (d), fs = vu_vfno (s), ft = vu_vfno (scratch);
++  int lane = REGNO (s) & 3;
++  int sp = vu_vino (stack_pointer_rtx);
++  int qoff = (int) (vu_scratch_offset () / 16);
++
++  vu_begin ();
++  vu_up_read (s);
++  vu_up_write (scratch);
++  vu_put_upper_op (vu_itof_upper (ft, fs, 0xf, true), "ftoi0", 4);
++  vu_lo_read (scratch);
++  vu_put_lower_op ((1u << 25) | (0xfu << 21) | ((unsigned int) sp << 16)
++		   | ((unsigned int) ft << 11) | (unsigned int) qoff, "sq", 4);
++  vu_lo_write (d);
++  vu_put_lower_op ((4u << 25) | (vu_lane_bit (lane) << 21)
++		   | ((unsigned int) vi << 16) | ((unsigned int) sp << 11)
++		   | (unsigned int) qoff, "ilw", 4);
++  return vu_text;
++}
++
+ const char *
+ vu_emit_iaddiu (rtx d, rtx s, rtx imm)
+ {
+@@ -1152,10 +1225,19 @@
+   return vu_frame_base () + vu_saved_area_size ();
+ }
+ 
++/* Scratch qword used by the conversion patterns (after the saved area
++   and the return address slot).  */
++static HOST_WIDE_INT
++vu_scratch_offset (void)
++{
++  return vu_frame_base () + vu_saved_area_size ()
++	 + (crtl->is_leaf ? 0 : 16);
++}
++
+ static HOST_WIDE_INT
+ vu_frame_size (void)
+ {
+-  HOST_WIDE_INT size = vu_frame_base () + vu_saved_area_size ();
++  HOST_WIDE_INT size = vu_scratch_offset () + 16;
+   if (!crtl->is_leaf)
+     size += 16;			/* saved return address */
+   return (size + 15) & ~(HOST_WIDE_INT) 15;
+diff -ruN a/gcc/config/vu/vu.md b/gcc/config/vu/vu.md
+--- a/gcc/config/vu/vu.md	2026-12-12 15:50:01.178585640 -0300
++++ b/gcc/config/vu/vu.md	2026-12-12 15:50:01.182803964 -0300
+@@ -319,6 +319,26 @@
+   "* return vu_emit_move (operands[0], operands[1]);"
+   [(set_attr "vu_op" "upper")])
+ 
++;; Conversions between VI (integer) and VF (float).  The VU converts in the
++;; upper pipeline only (ITOF0/FTOI0); the value is moved through a stack
++;; scratch qword instead of MFIR/MTIR, whose cross-pipeline hazards are not
++;; interlocked.
++(define_insn "floatsisf2"
++  [(set (match_operand:SF 0 "register_operand" "=v")
++	(float:SF (match_operand:SI 1 "register_operand" "q")))
++   (clobber (match_scratch:V4SF 2 "=&v"))]
++  ""
++  "* return vu_emit_floatsisf (operands[0], operands[1], operands[2]);"
++  [(set_attr "vu_op" "upper")])
++
++(define_insn "fix_truncsfsi2"
++  [(set (match_operand:SI 0 "register_operand" "=q")
++	(fix:SI (match_operand:SF 1 "register_operand" "v")))
++   (clobber (match_scratch:V4SF 2 "=&v"))]
++  ""
++  "* return vu_emit_fix_truncsfsi (operands[0], operands[1], operands[2]);"
++  [(set_attr "vu_op" "upper")])
++
+ 
+ ;; Data memory access.  Addresses are qword-based; the x lane of the
+ ;; target register maps to the first word of the addressed qword.
+diff -ruN a/gcc/config/vu/vu-merge.h b/gcc/config/vu/vu-merge.h
+--- a/gcc/config/vu/vu-merge.h	2026-12-12 15:50:01.178797904 -0300
++++ b/gcc/config/vu/vu-merge.h	2026-12-12 15:50:01.182865703 -0300
+@@ -22,6 +22,9 @@
+ 
+ static struct vu_deps vu_pending_deps;
+ static struct vu_deps vu_cur_deps;
++/* Writes of the upper operation in the bundle just emitted.  */
++static struct vu_deps vu_prev_upper;
++static bool vu_prev_upper_valid;
+ 
+ static void
+ vu_dep_mark (rtx x, bool write, bool upper)
+@@ -114,6 +117,8 @@
+     return;
+   vu_pending = 0;
+   vu_append (vu_pending_up, 0x8000033c, vu_pending_uasm, "nop");
++  vu_prev_upper = vu_pending_deps;
++  vu_prev_upper_valid = true;
+ }
+ 
+ /* Write a pending upper operation to STREAM (a FILE *); called from
+@@ -162,7 +167,15 @@
+ static void
+ vu_put_upper (unsigned int up, const char *uasm)
+ {
++  bool guard;
++
+   vu_flush_pending ();
++  guard = (vu_prev_upper_valid
++	   && ((vu_prev_upper.vf_w & vu_cur_deps.vf_r)
++	       || (vu_prev_upper.vi_w & vu_cur_deps.vi_r)));
++  vu_prev_upper_valid = false;
++  if (guard)
++    vu_append (0x2ff, 0x8000033c, "nop", "nop");
+   vu_pending = 1;
+   vu_pending_up = up;
+   vu_pending_deps = vu_cur_deps;
+@@ -177,10 +190,19 @@
+     {
+       vu_append (vu_pending_up, lo, vu_pending_uasm, lasm);
+       vu_pending = 0;
++      /* The upper op is in this bundle: the next bundle still has to
++	 respect its result latency.  */
++      vu_prev_upper = vu_pending_deps;
++      vu_prev_upper_valid = true;
+     }
+   else
+     {
+       vu_flush_pending ();
++      if (vu_prev_upper_valid
++	  && ((vu_prev_upper.vf_w & vu_cur_deps.vf_r)
++	      || (vu_prev_upper.vi_w & vu_cur_deps.vi_r)))
++	vu_append (0x2ff, 0x8000033c, "nop", "nop");
++      vu_prev_upper_valid = false;
+       vu_append (0x2ff, lo, "nop", lasm);
+     }
+   memset (&vu_cur_deps, 0, sizeof vu_cur_deps);
+diff -ruN a/gcc/config/vu/vu-protos.h b/gcc/config/vu/vu-protos.h
+--- a/gcc/config/vu/vu-protos.h	2026-12-12 15:50:01.179583616 -0300
++++ b/gcc/config/vu/vu-protos.h	2026-12-12 15:50:01.183762941 -0300
+@@ -41,6 +41,8 @@
+ extern const char *vu_emit_movsi (rtx, rtx, int);
+ extern const char *vu_emit_movqi (rtx, rtx);
+ extern const char *vu_emit_iaddiu (rtx, rtx, rtx);
++extern const char *vu_emit_floatsisf (rtx, rtx, rtx);
++extern const char *vu_emit_fix_truncsfsi (rtx, rtx, rtx);
+ extern const char *vu_emit_iaddiu_sym (rtx, rtx);
+ extern const char *vu_emit_branch (rtx);
+ extern const char *vu_emit_cond_branch (unsigned int, const char *, rtx, rtx,
