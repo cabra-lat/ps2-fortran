@@ -212,14 +212,11 @@ embedded microcode of `test_vu1_gcc`, `test_vu1_gcc_call` and
   instruction (the VU manual describes an elseif chain over x..w, so a
   full mask still converts just .x).
 - ITOF0/FTOI0 work as encoded (hand-written kernel: `itof0(7) = 7.0`,
-  `ftoi0(2.75) = 2` on hardware; `tests/src/test_vu1_conv.f90`), but a
-  straight-line sweep of the NOP distance between a VF producer (LQ or
-  MFIR) and ITOF0 produced garbage at exactly 9 and 11 NOPs (identical
-  values on hardware and PCSX2) while 0-8 and 10, 12-15 were correct.
-  Shifting the whole sweep by one bundle keeps the failures at 9 and 11,
-  so they depend on the distance, not on the code position.  The cause
-  is unknown, so compiler-generated int<->float conversion chains are
-  not enabled yet.
+  `ftoi0(2.75) = 2` on hardware; `tests/src/test_vu1_conv.f90`), and a
+  generated distance sweep (`tests/src/test_vu1_itofsweep.f90`) shows
+  LQ -> ITOF0 correct at every distance 0..11.  An earlier sweep that
+  suggested failures at 9 and 11 NOPs was a test-driver artifact
+  (out-of-bounds readback indices) and is retracted.
 - The E bit ends the microprogram when executed; two NOPs are emitted
   after it, like the hand-written kernels.
 - A runaway microprogram wedges VU1 (VIF1 then never completes and later
