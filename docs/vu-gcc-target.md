@@ -196,6 +196,14 @@ embedded microcode of `test_vu1_gcc`, `test_vu1_gcc_call` and
 
 ## Hardware notes (measured on a real PS2)
 
+- The VI integer registers are 32 bits wide but only the lower halfword
+  is used (VU instruction manual): integer values are effectively
+  16-bit.  Loads zero-extend, ALU results sign-extend the low halfword,
+  and a value like -3 reads back as 0xFFFD.  Keep integer values
+  (counts, addresses, indices) within 16 bits - qword addresses of the
+  1024-qword data memory always fit.  This also explains why a 32-bit
+  shift-add multiply cannot work on the VU.
+
 - Dependent operations are mostly interlocked: probe kernels
   (producer, k NOPs, consumer, exact result check) show VI ALU->ALU,
   VI->ISW address, FMAC->FMAC, LQ->FMAC, LQ->SQ, ILW->ALU and
