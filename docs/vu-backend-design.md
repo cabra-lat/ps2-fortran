@@ -200,7 +200,10 @@ obsolete: it is the only path that reaches ~103 MFLOPS on `sgemv`
 unknown 16-byte alignment, so it cannot be fully vectorised without
 `movmisalignv4sf` or alignment versioning).  What has been tried on
 `sgemv`: `-ffast-math`, `-funroll-loops`, `-fvect-cost-model=unlimited`,
-`--param vect-max-peeling-for-alignment=64` - the inner `Y(I) += TEMP*A(I,J)`
+`--param vect-max-peeling-for-alignment=64`, and the Graphite passes
+(`-floop-interchange`, `-floop-nest-optimize`, `-fgraphite-identity`:
+more vector ops but also more scalar stores, no net win) - the inner
+`Y(I) += TEMP*A(I,J)`
 loop does vectorize, but the unknown 16-byte alignment of `Y` and
 `A(:,J)` makes the vectorizer emit vector compute around a spilled `Y`
 with scalar word stores, and none of the flags removes that.  A real fix
