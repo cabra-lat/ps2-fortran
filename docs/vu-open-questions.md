@@ -15,10 +15,21 @@ hardware) and a generated distance sweep is correct at every distance
 0, even though each adjacency involved was measured safe in isolation,
 and the emitters were fixed to use the right LQ/SQ opcodes.
 
-Next step: attach PCSX2's VU debugger (GUI) to a minimal kernel
-(`(float) a` with a from memory) and watch vf/vi per instruction.  The
-conversion patterns (`floatsisf2`, `fix_truncsfsi2` in vu.md plus the
-emitters in vu.cc) are reverted; re-apply and debug.
+Facts established while bisecting (all verified):
+- ITOF0/FTOI0 encode and execute correctly (hand kernels on hardware).
+- LQ/MFIR -> ITOF0 is safe at every probed distance 0..11.
+- store -> word load is safe at any distance; store -> qword load needs
+  about two NOPs (now modelled in the scheduler).
+- Earlier failing kernels turned out to be assembled from stale
+  builds: decoding one showed the scratch store at `10(vi1)` but the
+  load at `10(vi2)` (wrong base register), and another showed the LQ
+  opcode field of an SQ.
+
+Next step: re-apply the patterns (emitters in vu.cc use `sp << 16 |
+ft << 11` for LQ and `fs << 16 | sp << 11` for ISW, opcodes 0<<25 and
+1<<25), then verify the produced binary is fresh by decoding it (the
+scratch pair must share one qword address) before running it - and use
+PCSX2's VU debugger rather than more black-box probes.
 
 ## 2. VI integer registers are 16-bit effective
 
