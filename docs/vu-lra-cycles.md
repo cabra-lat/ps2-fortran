@@ -31,6 +31,12 @@ So LRA refuses the alternative that would work instead of relying on the
 register assignment to avoid the cycle - a known weakness with
 asymmetric register files.
 
+Trigger: a variable scalar broadcast.  `c[i] = a[i] + b[i]`,
+`c[i] = a[i] * b[i]` and `c[i] = a[i] + 1.0f` vectorize fine, while
+`c[i] = s * a[i]` and `c[i] = s * a[i] + b[i]` (with a scalar variable
+`s`) ICE - the vec_duplicate (MAX.xyzw fd, fs, fs.bc) forces the scalar
+into a VF register alongside the vector temporaries.
+
 ## Attempted levers (all reverted; see vu-gcc-target.md for the log)
 
 - `SImode` restricted to VI with memory-only moves (the layout a
