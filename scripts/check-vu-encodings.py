@@ -19,6 +19,8 @@ B = str(CC.parent)
 ORACLE = ROOT / 'scripts/vu1-asm.py'
 
 LINE = re.compile(r"^\s*\.quad\s+0x([0-9A-Fa-f]{8})([0-9A-Fa-f]{8})\s+#\s*(.*)$")
+BRANCH = re.compile(r"^\s*\.quad\s+0x([0-9A-Fa-f]+) \| \(\(\((\S+) - \. - 8\) / 8\) & 0x7FF\)\s+#\s*(.*)$")
+LABEL = re.compile(r"^([A-Za-z_.$][A-Za-z0-9_.$]*):")
 
 
 def normalize(asm: str) -> str | None:
@@ -66,8 +68,66 @@ def check_kernel(src: Path) -> tuple[int, int]:
     if r.returncode != 0:
         print('%s: compile failed' % src)
         return 0, 1
+
+    text = asm.read_text().splitlines()
+    # Bundle index per asm line (each .quad is one bundle) and label positions.
+    pos_of_line = {}
+    labels = {}
+    bundle = 0
+    for line in text:
+        m = LABEL.match(line.strip())
+        if m:
+            labels[m.group(1)] = bundle
+        if line.strip().startswith('.quad'):
+            pos_of_line[id(line)] = bundle
+            bundle += 1
+    bundle = 0
+
     ok = bad = skipped = 0
-    for line in asm.read_text().splitlines():
+    for line in text:
+        if line.strip().startswith('.quad'):
+            here = bundle
+            bundle += 1
+        else:
+            here = bundle
+        mb = BRANCH.match(line)
+        if mb:
+            base = int(mb.group(1), 16)
+            target = mb.group(2)
+            comment = mb.group(3).strip()
+            if target in labels and '|' in comment:
+                off = (labels[target] - here - 1) & 0x7ff
+                want = base | off
+                mnem = comment.split('|', 1)[1].strip()
+                parts = [x.strip() for x in mnem.split(',')]
+                if len(parts) >= 2:
+                    parts[-1] = str(off)
+                    vsm = ', '.join(parts)
+                    vsm = vsm.replace('$', '')
+                    got = oracle_encode(vsm)
+                    if got is None:
+                        skipped += 1
+                    elif got == want:
+                        ok += 1
+                    else:
+                        bad += 1
+                        print('MISMATCH %s: %s (off %d)' % (src.name, comment, off))
+                        print('  compiler %016X  oracle %016X' % (want, got))
+                elif parts[0].split()[0] == 'b':
+                    got = oracle_encode('b %d' % off)
+                    if got is None:
+                        skipped += 1
+                    elif got == want:
+                        ok += 1
+                    else:
+                        bad += 1
+                        print('MISMATCH %s: %s (off %d)' % (src.name, comment, off))
+                        print('  compiler %016X  oracle %016X' % (want, got))
+                else:
+                    skipped += 1
+            else:
+                skipped += 1
+            continue
         m = LINE.match(line)
         if not m:
             continue
