@@ -12,7 +12,8 @@ COMMON_FLAGS := -O2 -mfix-r5900 -ffunction-sections -fdata-sections -Wall -Wextr
 CFLAGS       := -D_EE -G0 $(COMMON_FLAGS) -I$(PREFIX)/include -I$(PS2SDK)/ee/include -I$(PS2SDK)/common/include
 FCFLAGS      := $(COMMON_FLAGS) -Jbuild/mods -Ibuild/mods
 
-CSRCS := src/ps2sdk_debug_c.c \
+CSRCS := src/ps2sdk_vu_c.c \
+         src/ps2sdk_debug_c.c \
          src/ps2sdk_pad_c.c \
          src/ps2sdk_mc_c.c \
          src/ps2sdk_gs_c.c \

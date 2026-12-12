@@ -65,7 +65,7 @@ module ps2sdk_vu
   public :: vif1_flushe, vif1_flush, vif1_flusha, vif1_mscal, vif1_mscalf, vif1_mscnt
   public :: vif1_mpg, vif1_direct, vif1_unpack
   public :: ps2_vu1_init, ps2_vu1_wait, ps2_vu1_flush, ps2_vu1_upload_microcode, ps2_vu1_init_double_buffer
-  public :: ps2_vu1_kick_batch
+  public :: ps2_vu1_kick_batch, ps2_vu1_stat
   public :: ps2_vu1_pkt_init, ps2_vu1_pkt_reset, ps2_vu1_pkt_free, ps2_vu1_pkt_qwords
   public :: ps2_vu1_pkt_add_tag, ps2_vu1_pkt_open_cnt, ps2_vu1_pkt_close_cnt
   public :: ps2_vu1_pkt_push_i32, ps2_vu1_pkt_push_f32, ps2_vu1_pkt_push_i64, ps2_vu1_pkt_pad128
@@ -73,6 +73,10 @@ module ps2sdk_vu
   public :: ps2_vu1_pkt_send
 
 contains
+
+  integer(c_int32_t) function ps2_vu1_stat () result(v) bind(C, name="ps2_vu1_stat")
+    v = 0_c_int32_t
+  end function ps2_vu1_stat
 
   pure integer(c_int32_t) function vif1_code(imm, num, cmd, irq) result(w)
     integer, intent(in) :: imm, num, cmd

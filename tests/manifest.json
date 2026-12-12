@@ -688,6 +688,20 @@
       "forbid_substrings": [
         "FAIL "
       ]
+    },
+    {
+      "name": "test_vu1_busy",
+      "kind": "runtime",
+      "sources": [
+        "tests/common/ps2_test_io.f90",
+        "tests/src/test_vu1_busy.f90"
+      ],
+      "mode": "default",
+      "ps2sdk_fortran": true,
+      "math": "cop2",
+      "expect_marker": "__PS2_DONE__ 0",
+      "expect_substrings": [],
+      "forbid_substrings": []
     }
   ]
 }
