@@ -1,0 +1,55 @@
+diff -ruN a/gcc/config/vu/vu-merge.h b/gcc/config/vu/vu-merge.h
+--- a/gcc/config/vu/vu-merge.h	2026-12-12 09:35:08.855500559 -0300
++++ b/gcc/config/vu/vu-merge.h	2026-12-12 09:35:08.859747509 -0300
+@@ -22,6 +22,9 @@
+ 
+ static struct vu_deps vu_pending_deps;
+ static struct vu_deps vu_cur_deps;
++/* Writes of the upper operation in the bundle just emitted.  */
++static struct vu_deps vu_prev_upper;
++static bool vu_prev_upper_valid;
+ 
+ static void
+ vu_dep_mark (rtx x, bool write, bool upper)
+@@ -114,6 +117,8 @@
+     return;
+   vu_pending = 0;
+   vu_append (vu_pending_up, 0x8000033c, vu_pending_uasm, "nop");
++  vu_prev_upper = vu_pending_deps;
++  vu_prev_upper_valid = true;
+ }
+ 
+ /* Write a pending upper operation to STREAM (a FILE *); called from
+@@ -162,7 +167,15 @@
+ static void
+ vu_put_upper (unsigned int up, const char *uasm)
+ {
++  bool guard;
++
+   vu_flush_pending ();
++  guard = (vu_prev_upper_valid
++	   && ((vu_prev_upper.vf_w & vu_cur_deps.vf_r)
++	       || (vu_prev_upper.vi_w & vu_cur_deps.vi_r)));
++  vu_prev_upper_valid = false;
++  if (guard)
++    vu_append (0x2ff, 0x8000033c, "nop", "nop");
+   vu_pending = 1;
+   vu_pending_up = up;
+   vu_pending_deps = vu_cur_deps;
+@@ -177,10 +190,16 @@
+     {
+       vu_append (vu_pending_up, lo, vu_pending_uasm, lasm);
+       vu_pending = 0;
++      vu_prev_upper_valid = false;
+     }
+   else
+     {
+       vu_flush_pending ();
++      if (vu_prev_upper_valid
++	  && ((vu_prev_upper.vf_w & vu_cur_deps.vf_r)
++	      || (vu_prev_upper.vi_w & vu_cur_deps.vi_r)))
++	vu_append (0x2ff, 0x8000033c, "nop", "nop");
++      vu_prev_upper_valid = false;
+       vu_append (0x2ff, lo, "nop", lasm);
+     }
+   memset (&vu_cur_deps, 0, sizeof vu_cur_deps);
