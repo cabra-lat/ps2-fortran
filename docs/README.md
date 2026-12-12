@@ -12,6 +12,7 @@
 - [`docs/vu1-compiler-design.md`](vu1-compiler-design.md) — VU1 microcode compiler for a Fortran subset
 - [`docs/vu-gcc-target.md`](vu-gcc-target.md) — The `vu-elf` GCC target: register model, ABI, calls, vectorization, and measured hazards
 - [`docs/vu-lra-cycles.md`](vu-lra-cycles.md) — Open LRA reload-cycle issue on the VU target: mechanism and redesign options
+- [`docs/vu-open-questions.md`](vu-open-questions.md) — Handoff for the open VU questions: conversions, 16-bit VI integers, mulsi3, LRA, sgemv, overlap, console recovery
 
 ## Technical Architecture & Verification Reports
 - [`README.md`](../README.md) — Project overview, NixOS/Debian setup, toolchain bootstrap, and build flags
