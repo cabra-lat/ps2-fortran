@@ -14,6 +14,7 @@ program test_lapack_r4
   integer :: failures
   character(len=128) :: line
   real(c_float) :: work(n)
+  real(c_float) :: qr(n, n), qr2(n, n), tau(n)
 
   failures = 0
 
@@ -209,6 +210,43 @@ program test_lapack_r4
   write(line, '(A,ES12.4)') "potri residual=", res
   call out_line(trim(line))
   call check_bool ("potri_inverse", res < 1.0e-3_c_float, failures)
+
+  ! QR factorization: A = Q * R with Q orthogonal.
+  qr = a
+  call sgeqrf (n, n, qr, n, tau, work, n, info)
+  call check_bool ("geqrf_info", info == 0, failures)
+  qr2 = 0.0_c_float
+  do j = 1, n
+    do i = 1, j
+      qr2(i, j) = qr(i, j)
+    end do
+  end do
+  call sorgqr (n, n, n, qr, n, tau, work, n, info)
+  call check_bool ("orgqr_info", info == 0, failures)
+  res = 0.0_c_float
+  do j = 1, n
+    do i = 1, n
+      s = 0.0_c_float
+      do k = 1, n
+        s = s + qr(k, i) * qr(k, j)
+      end do
+      if (i == j) s = s - 1.0_c_float
+      res = max (res, abs (s))
+    end do
+  end do
+  call check_bool ("qr_orthogonal", res < 1.0e-4_c_float, failures)
+  ! R is the upper triangle of the factorized matrix; rebuild A from Q*R.
+  res = 0.0_c_float
+  do j = 1, n
+    do i = 1, n
+      s = 0.0_c_float
+      do k = 1, n
+        if (k <= j) s = s + qr(i, k) * qr2(k, j)
+      end do
+      res = max (res, abs (s - a(i, j)))
+    end do
+  end do
+  call check_bool ("qr_reconstruct", res < 1.0e-4_c_float, failures)
 
   call out_line ("SUMMARY failures=0")
   call out_line ("__PS2_DONE__ 0")

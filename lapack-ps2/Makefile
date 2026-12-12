@@ -10,7 +10,7 @@ FFLAGS := -O2 -mfix-r5900 -ffunction-sections -fdata-sections
 
 BUILD := build
 LIB   := $(BUILD)/liblapack-ps2.a
-SRCS  := $(wildcard src/*.f)
+SRCS  := $(wildcard src/*.f) $(wildcard src/*.f90)
 OBJS  := $(addprefix $(BUILD)/,$(addsuffix .o,$(basename $(notdir $(SRCS)))))
 
 all: $(LIB)
@@ -19,6 +19,9 @@ $(BUILD):
 	mkdir -p $@
 
 $(BUILD)/%.o: src/%.f | $(BUILD)
+	$(FC) $(FFLAGS) -c $< -o $@
+
+$(BUILD)/%.o: src/%.f90 | $(BUILD)
 	$(FC) $(FFLAGS) -c $< -o $@
 
 $(LIB): $(OBJS)
