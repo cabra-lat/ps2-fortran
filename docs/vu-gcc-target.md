@@ -192,13 +192,14 @@ embedded microcode of `test_vu1_gcc`, `test_vu1_gcc_call` and
 
 ## Hardware notes (measured on a real PS2)
 
-- Dependent operations are interlocked for everything the backend
-  emits: probe kernels (producer, k NOPs, consumer, exact result check)
-  show VI ALU->ALU, VI->ISW address, FMAC->FMAC, FMAC->SQ, LQ->FMAC,
-  LQ->SQ, ILW->ALU and MTIR/MFIR->consumer all correct with the
-  consumer in the bundle right after the producer.  The one exception
-  measured is a VI value read by a branch compare, which needs one NOP
-  bundle.  The backend therefore keeps one NOP bundle after VI/load
+- Dependent operations are mostly interlocked: probe kernels
+  (producer, k NOPs, consumer, exact result check) show VI ALU->ALU,
+  VI->ISW address, FMAC->FMAC, LQ->FMAC, LQ->SQ, ILW->ALU and
+  MTIR/MFIR->consumer correct with the consumer in the bundle right
+  after the producer.  Exceptions measured: a VI value read by a branch
+  compare needs one NOP bundle, and an SQ storing an FMAC result needs
+  one bundle of separation.  The processor description models the
+  latter with a 2-cycle upper latency.  The backend therefore keeps one NOP bundle after VI/load
   producers and none after FMAC or memory consumers; this is
   conservative padding, since only the branch case is hardware-required.
 - An upper-slot operation and a lower-slot operation in the *same*
