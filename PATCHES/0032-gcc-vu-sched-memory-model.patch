@@ -1,0 +1,115 @@
+diff -ruN a/gcc/config/vu/vu.md b/gcc/config/vu/vu.md
+--- a/gcc/config/vu/vu.md	2026-12-12 05:35:32.813290665 -0300
++++ b/gcc/config/vu/vu.md	2026-12-12 05:35:32.816776780 -0300
+@@ -13,10 +13,20 @@
+ ;; branch) operation per cycle.
+ (define_attr "vu_op" "upper,lower" (const_string "lower"))
+ 
++;; Memory accesses: a qword load issued right after a store to the same
++;; address reads stale data (measured on hardware), so stores hold the
++;; memory unit for a few cycles and loads need it too.
++(define_attr "vu_mem" "none,load,store" (const_string "none"))
++
+ (define_automaton "vu")
+ (define_cpu_unit "vu_upper" "vu")
+ (define_cpu_unit "vu_lower" "vu")
+-(define_insn_reservation "vu_upper_op" 1 (eq_attr "vu_op" "upper") "vu_upper")
++(define_cpu_unit "vu_mem" "vu")
++;; Upper results are not spelled out here: a consumer right after an
++;; FMAC operation reads a stale value (measured), so give it 2 cycles.
++(define_insn_reservation "vu_upper_op" 2 (eq_attr "vu_op" "upper") "vu_upper")
++(define_insn_reservation "vu_mem_store" 4 (eq_attr "vu_mem" "store") "vu_lower, vu_mem")
++(define_insn_reservation "vu_mem_load" 1 (eq_attr "vu_mem" "load") "vu_lower, vu_mem")
+ (define_insn_reservation "vu_lower_op" 1 (eq_attr "vu_op" "lower") "vu_lower")
+ 
+ (define_predicate "vu_call_operand"
+@@ -317,7 +327,8 @@
+   [(set (match_operand:SF 0 "register_operand" "=v")
+ 	(match_operand:SF 1 "memory_operand" "m"))]
+   "vu_qword_aligned_mem_p (operands[1])"
+-  "* return vu_emit_lq (operands[0], operands[1]);")
++  "* return vu_emit_lq (operands[0], operands[1]);"
++  [(set_attr "vu_mem" "load")])
+ 
+ ;; Word-aligned SF load: ILW the word into a scratch VI register, then
+ ;; MFIR it into the wanted VF lane.
+@@ -326,13 +337,15 @@
+ 	(match_operand:SF 1 "memory_operand" "m"))
+    (clobber (match_scratch:SI 2 "=&q"))]
+   "!vu_qword_aligned_mem_p (operands[1])"
+-  "* return vu_emit_sf_load_word (operands[0], operands[1], operands[2]);")
++  "* return vu_emit_sf_load_word (operands[0], operands[1], operands[2]);"
++  [(set_attr "vu_mem" "load")])
+ 
+ (define_insn "movsf_store"
+   [(set (match_operand:SF 0 "memory_operand" "=m")
+ 	(match_operand:SF 1 "register_operand" "v"))]
+   "vu_qword_aligned_mem_p (operands[0])"
+-  "* return vu_emit_sq (operands[1], operands[0]);")
++  "* return vu_emit_sq (operands[1], operands[0]);"
++  [(set_attr "vu_mem" "store")])
+ 
+ ;; Word-aligned SF store: MTIR the VF lane into a scratch VI register,
+ ;; then ISW it.
+@@ -341,7 +354,8 @@
+ 	(match_operand:SF 1 "register_operand" "v"))
+    (clobber (match_scratch:SI 2 "=&q"))]
+   "!vu_qword_aligned_mem_p (operands[0])"
+-  "* return vu_emit_sf_store_word (operands[1], operands[0], operands[2]);")
++  "* return vu_emit_sf_store_word (operands[1], operands[0], operands[2]);"
++  [(set_attr "vu_mem" "store")])
+ 
+ (define_expand "movv4sf"
+   [(set (match_operand:V4SF 0 "nonimmediate_operand")
+@@ -362,13 +376,15 @@
+   [(set (match_operand:V4SF 0 "register_operand" "=v")
+ 	(match_operand:V4SF 1 "memory_operand" "m"))]
+   ""
+-  "* return vu_emit_lq (operands[0], operands[1]);")
++  "* return vu_emit_lq (operands[0], operands[1]);"
++  [(set_attr "vu_mem" "load")])
+ 
+ (define_insn "*vu_movv4sf_store"
+   [(set (match_operand:V4SF 0 "memory_operand" "=m")
+ 	(match_operand:V4SF 1 "register_operand" "v"))]
+   ""
+-  "* return vu_emit_sq (operands[1], operands[0]);")
++  "* return vu_emit_sq (operands[1], operands[0]);"
++  [(set_attr "vu_mem" "store")])
+ 
+ (define_insn "*vu_movv4sf_reg"
+   [(set (match_operand:V4SF 0 "register_operand" "=v")
+@@ -381,25 +397,29 @@
+   [(set (match_operand:V4SF 0 "memory_operand" "=m")
+ 	(match_operand:V4SF 1 "register_operand" "v"))]
+   ""
+-  "* return vu_emit_sq (operands[1], operands[0]);")
++  "* return vu_emit_sq (operands[1], operands[0]);"
++  [(set_attr "vu_mem" "store")])
+ 
+ (define_insn "vu_stack_restore_vf"
+   [(set (match_operand:V4SF 0 "register_operand" "=v")
+ 	(match_operand:V4SF 1 "memory_operand" "m"))]
+   ""
+-  "* return vu_emit_lq (operands[0], operands[1]);")
++  "* return vu_emit_lq (operands[0], operands[1]);"
++  [(set_attr "vu_mem" "load")])
+ 
+ (define_insn "movsi_load"
+   [(set (match_operand:SI 0 "register_operand" "=q")
+ 	(match_operand:SI 1 "memory_operand" "m"))]
+   ""
+-  "* return vu_emit_ilw (operands[0], operands[1]);")
++  "* return vu_emit_ilw (operands[0], operands[1]);"
++  [(set_attr "vu_mem" "load")])
+ 
+ (define_insn "movsi_store"
+   [(set (match_operand:SI 0 "memory_operand" "=m")
+ 	(match_operand:SI 1 "register_operand" "q"))]
+   ""
+-  "* return vu_emit_isw (operands[1], operands[0]);")
++  "* return vu_emit_isw (operands[1], operands[0]);"
++  [(set_attr "vu_mem" "store")])
+ 
+ ;; ADD.x fd, fs, ft
+ (define_insn "addsf3"
