@@ -1,0 +1,60 @@
+# LRA reload cycles on the VU target
+
+Status: open.  Complex vectorized loops (e.g. saxpy with a broadcast
+scalar over three arrays) ICE with
+
+    maximum number of generated reload insns per insn achieved (90)
+
+while simple loops (`c[i] = a[i] + b[i]`) compile and run correctly.
+This note records the mechanism and the redesign options.
+
+## Mechanism (from LRA dumps)
+
+The VU has two register files: VF (32 vector registers, 128 words) and
+VI (16 scalar registers).  `SImode` values can live in either file
+(`HARD_REGNO_MODE_OK`), and `movsi_internal` offers VI<-VI, VF<-VF and
+cross-file alternatives.
+
+When a pseudo that is used as a memory address is spilled (or assigned a
+VF register), LRA has to materialize it in VI.  It creates a new reload
+register `rN` of class VI for the producer, then has to write the value
+back to the original pseudo with `rX = rN`.  For that copy every
+alternative is rejected:
+
+- `q <- q` is rejected as a "cycle danger" (the source was created from
+  the destination, so LRA fears a self-copy cycle) even though assigning
+  a *different* VI register would be fine;
+- `v <- v` and the cross-file alternatives need more reloads, so the
+  chain `rX = rN`, `rX = rN'`, ... grows until LRA gives up.
+
+So LRA refuses the alternative that would work instead of relying on the
+register assignment to avoid the cycle - a known weakness with
+asymmetric register files.
+
+## Attempted levers (all reverted; see vu-gcc-target.md for the log)
+
+- `SImode` restricted to VI with memory-only moves (the layout a
+  single-file port like MIPS uses): every vectorized kernel fails,
+  including ones that otherwise work.
+- `SImode` allowed in both files with 4 mov alternatives (current):
+  simple kernels work; complex loops ICE.
+- Larger callee-saved sets, `class_likely_spilled`, `preferred_reload_class`
+  steering, `register_move_cost` penalties, a combined mov pattern with
+  memory alternatives, IRA algorithms and settings, scheduler toggles:
+  no effect.
+
+## Redesign options
+
+1. **Secondary reload route**: give LRA an explicit
+   `TARGET_SECONDARY_RELOAD` story for VI<->VF SI moves (e.g. a scratch
+   register plus a memory round-trip), so a reload between the files is
+   a first-class, bounded operation instead of a chain of copies.
+2. **Class redesign**: make the address operand require a dedicated
+   class (all VI registers) and keep `GENERAL_REGS` as the union, so
+   allocator decisions and reload classes do not disagree.
+3. **Avoid the situation**: keep SI values out of VF entirely and rely
+   on memory for VF-word extracts, accepting slower scalar code - only
+   viable if (1) or (2) cannot be made to work.
+
+All three need work in LRA-facing hooks (`TARGET_SECONDARY_RELOAD`,
+class definitions) and a way to test on real hardware.
