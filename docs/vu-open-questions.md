@@ -25,11 +25,21 @@ Facts established while bisecting (all verified):
   load at `10(vi2)` (wrong base register), and another showed the LQ
   opcode field of an SQ.
 
-Next step: re-apply the patterns (emitters in vu.cc use `sp << 16 |
-ft << 11` for LQ and `fs << 16 | sp << 11` for ISW, opcodes 0<<25 and
-1<<25), then verify the produced binary is fresh by decoding it (the
-scratch pair must share one qword address) before running it - and use
-PCSX2's VU debugger rather than more black-box probes.
+A later build showed the LQ emitter had the operand fields swapped
+(`sp << 16 | ft << 11` instead of the manual's `ft << 16 | base << 11`),
+so the scratch load read from `vf-register + offset`.  With that fixed,
+a single `(float) a` conversion passes in PCSX2; a conversion inside a
+loop still yields 0, apparently because the scheduler packs a dependent
+upper operation (e.g. MUL -> FTOI0) into the next bundle even though the
+processor description reserves the upper unit for two cycles - the DFA
+reservation does not seem to constrain list scheduling here.
+
+Next step: find out why the upper-unit reservation does not separate
+dependent upper ops (check sched2's DFA usage), then re-apply the
+patterns (LQ: `ft << 16 | sp << 11`, opcode 0<<25; ISW: `fs << 16 |
+sp << 11`; SQ: `sp << 16 | fs << 11`, opcode 1<<25) and verify a freshly
+decoded binary before running it - with PCSX2's VU debugger rather than
+more black-box probes.
 
 ## 2. VI integer registers are 16-bit effective
 
