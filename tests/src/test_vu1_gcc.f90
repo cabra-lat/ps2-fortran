@@ -16,7 +16,7 @@ program test_vu1_gcc
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff09041000', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff1201080a', c_int64_t), &
+    int(z'000002ff1201080b', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff5c002023', c_int64_t), &
@@ -49,9 +49,9 @@ program test_vu1_gcc
     int(z'000002ff8000033c', c_int64_t), &
     int(z'01e20868800230f0', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
-    int(z'000002ff03e30800', c_int64_t), &
     int(z'000002ff800238b0', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
+    int(z'000002ff03e30800', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &
     int(z'000002ff520227f3', c_int64_t), &
     int(z'000002ff8000033c', c_int64_t), &

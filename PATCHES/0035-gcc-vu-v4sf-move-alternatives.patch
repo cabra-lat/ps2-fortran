@@ -1,0 +1,68 @@
+diff -ruN a/gcc/config/vu/vu.cc b/gcc/config/vu/vu.cc
+--- a/gcc/config/vu/vu.cc	2026-12-12 20:57:50.062345640 -0300
++++ b/gcc/config/vu/vu.cc	2026-12-12 20:57:50.065861354 -0300
+@@ -592,6 +592,18 @@
+   return vu_text;
+ }
+ 
++/* V4SF moves: register copy, qword load, qword store (one pattern so
++   that LRA can spill a reloaded value instead of cycling).  */
++const char *
++vu_emit_movv4sf_alt (rtx d, rtx s, int alt)
++{
++  if (alt == 0)
++    return vu_emit_move (d, s);
++  if (alt == 1)
++    return vu_emit_lq (d, s);
++  return vu_emit_sq (s, d);
++}
++
+ const char *
+ vu_emit_lq (rtx d, rtx mem)
+ {
+diff -ruN a/gcc/config/vu/vu.md b/gcc/config/vu/vu.md
+--- a/gcc/config/vu/vu.md	2026-12-12 20:57:50.062456849 -0300
++++ b/gcc/config/vu/vu.md	2026-12-12 20:57:50.066592585 -0300
+@@ -392,25 +392,13 @@
+        operands[1] = force_reg (V4SFmode, operands[1]);
+    }")
+ 
+-(define_insn "*vu_movv4sf_load"
+-  [(set (match_operand:V4SF 0 "register_operand" "=v")
+-	(match_operand:V4SF 1 "memory_operand" "m"))]
++(define_insn "movv4sf_internal"
++  [(set (match_operand:V4SF 0 "nonimmediate_operand" "=v,v,m")
++	(match_operand:V4SF 1 "general_operand" "v,m,v"))]
+   ""
+-  "* return vu_emit_lq (operands[0], operands[1]);"
+-  [(set_attr "vu_mem" "load")])
+-
+-(define_insn "*vu_movv4sf_store"
+-  [(set (match_operand:V4SF 0 "memory_operand" "=m")
+-	(match_operand:V4SF 1 "register_operand" "v"))]
+-  ""
+-  "* return vu_emit_sq (operands[1], operands[0]);"
+-  [(set_attr "vu_mem" "store")])
+-
+-(define_insn "*vu_movv4sf_reg"
+-  [(set (match_operand:V4SF 0 "register_operand" "=v")
+-	(match_operand:V4SF 1 "register_operand" "v"))]
+-  ""
+-  "* return vu_emit_move (operands[0], operands[1]);")
++  "* return vu_emit_movv4sf_alt (operands[0], operands[1], which_alternative);"
++  [(set_attr "vu_op" "upper,lower,lower")
++   (set_attr "vu_mem" "none,load,store")])
+ 
+ ;; Callee-saved register stack slots (used by the prologue/epilogue).
+ (define_insn "vu_stack_save_vf"
+diff -ruN a/gcc/config/vu/vu-protos.h b/gcc/config/vu/vu-protos.h
+--- a/gcc/config/vu/vu-protos.h	2026-12-12 20:57:50.062681444 -0300
++++ b/gcc/config/vu/vu-protos.h	2026-12-12 20:57:50.068079550 -0300
+@@ -53,6 +53,7 @@
+ extern const char *vu_emit_ashl_const (rtx, rtx, int);
+ extern const char *vu_emit_end (void);
+ extern const char *vu_emit_lq (rtx, rtx);
++extern const char *vu_emit_movv4sf_alt (rtx, rtx, int);
+ extern const char *vu_emit_sq (rtx, rtx);
+ extern const char *vu_emit_sf_load_word (rtx, rtx, rtx);
+ extern const char *vu_emit_sf_store_word (rtx, rtx, rtx);
