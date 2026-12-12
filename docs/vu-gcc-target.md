@@ -194,8 +194,10 @@ embedded microcode of `test_vu1_gcc`, `test_vu1_gcc_call` and
   straight-line sweep of the NOP distance between a VF producer (LQ or
   MFIR) and ITOF0 produced garbage at exactly 9 and 11 NOPs (identical
   values on hardware and PCSX2) while 0-8 and 10, 12-15 were correct.
-  The cause is unknown, so compiler-generated int<->float conversion
-  chains are not enabled yet.
+  Shifting the whole sweep by one bundle keeps the failures at 9 and 11,
+  so they depend on the distance, not on the code position.  The cause
+  is unknown, so compiler-generated int<->float conversion chains are
+  not enabled yet.
 - The E bit ends the microprogram when executed; two NOPs are emitted
   after it, like the hand-written kernels.
 - A runaway microprogram wedges VU1 (VIF1 then never completes and later
