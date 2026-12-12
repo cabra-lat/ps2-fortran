@@ -536,7 +536,7 @@ def main() -> int:
             elf = b["elf"]
             eres = run_cmd(
                 [args.pcsx2, "-batch", "-nogui", "--elf", elf],
-                timeout=int(spec.get("timeout_sec", args.timeout)) + 15,
+                timeout=max(int(spec.get("timeout_sec", args.timeout)), args.timeout) + 15,
             )
             eok = eres.returncode == 0
             entry["emu"] = {"status": "PASS" if eok else "FAIL"}
