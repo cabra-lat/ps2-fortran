@@ -12,7 +12,7 @@ FCFLAGS := -O2 -mfix-r5900 -ffunction-sections -fdata-sections -Wall \
 
 LDFLAGS := -B$(PS2SDK)/ee/startup/ -T$(PS2SDK)/ee/startup/linkfile -Wl,--gc-sections \
            -L$(PS2SDK)/ee/lib -L$(PS2SDK_FORT_DIR) \
-           -lps2sdk-fortran -Wl,--start-group -ldebug -ldraw -lgraph -lpacket -ldma -lpad -lmc -lpatches -lmath3d -Wl,--end-group
+           -lps2sdk-fortran -Wl,--start-group -ldebug -ldraw -lgraph -lpacket -ldma -lpad -lmc -lpatches -lmath3d -lps2ip -lnetman -Wl,--end-group
 
 OUT := pure_fortran_ps2.elf
 
