@@ -16,3 +16,4 @@ build-ee/
 *.ompexp
 *.tga
 examples/*/captures/
+.opencode/
