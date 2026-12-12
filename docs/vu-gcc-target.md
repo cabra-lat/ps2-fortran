@@ -187,6 +187,15 @@ embedded microcode of `test_vu1_gcc`, `test_vu1_gcc_call` and
   upper slot's result.  The bundler never pairs them.
 - Branch offsets are relative to the instruction in the delay slot
   (`target = cur + 1 + off`), verified on hardware.
+- A store followed by a load of the same qword needs no NOP separation:
+  the memory pipeline orders them internally (verified on hardware).
+- ITOF0/FTOI0 work as encoded (hand-written kernel: `itof0(7) = 7.0`,
+  `ftoi0(2.75) = 2` on hardware; `tests/src/test_vu1_conv.f90`), but a
+  straight-line sweep of the NOP distance between a VF producer (LQ or
+  MFIR) and ITOF0 produced garbage at exactly 9 and 11 NOPs (identical
+  values on hardware and PCSX2) while 0-8 and 10, 12-15 were correct.
+  The cause is unknown, so compiler-generated int<->float conversion
+  chains are not enabled yet.
 - The E bit ends the microprogram when executed; two NOPs are emitted
   after it, like the hand-written kernels.
 - A runaway microprogram wedges VU1 (VIF1 then never completes and later
