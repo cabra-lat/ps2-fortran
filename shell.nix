@@ -50,7 +50,7 @@
   ];
 
   shellHook = ''
-    export PS2DEV="''${PS2DEV:-$PWD/.ps2dev}"
+    export PS2DEV="''${PS2DEV:-${toString ./.}/.ps2dev}"
     export PS2SDK="$PS2DEV/ps2sdk"
     export PATH="$PS2DEV/bin:$PS2DEV/ee/bin:$PS2DEV/iop/bin:$PS2DEV/dvp/bin:$PS2SDK/bin:$PATH"
     # GCC's configure checks GMP/MPFR/MPC/ISL headers & libs; Nix exposes them via NIX_CFLAGS_COMPILE / LDFLAGS
