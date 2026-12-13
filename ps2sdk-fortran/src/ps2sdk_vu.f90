@@ -65,18 +65,39 @@ module ps2sdk_vu
   public :: vif1_flushe, vif1_flush, vif1_flusha, vif1_mscal, vif1_mscalf, vif1_mscnt
   public :: vif1_mpg, vif1_direct, vif1_unpack
   public :: ps2_vu1_init, ps2_vu1_wait, ps2_vu1_flush, ps2_vu1_upload_microcode, ps2_vu1_init_double_buffer
-  public :: ps2_vu1_kick_batch, ps2_vu1_stat
+  public :: ps2_vu1_kick_batch, ps2_vu1_stat, ps2_vu1_force_break, ps2_vu1_reset
   public :: ps2_vu1_pkt_init, ps2_vu1_pkt_reset, ps2_vu1_pkt_free, ps2_vu1_pkt_qwords
   public :: ps2_vu1_pkt_add_tag, ps2_vu1_pkt_open_cnt, ps2_vu1_pkt_close_cnt
   public :: ps2_vu1_pkt_push_i32, ps2_vu1_pkt_push_f32, ps2_vu1_pkt_push_i64, ps2_vu1_pkt_pad128
   public :: ps2_vu1_pkt_add_unpack_ref, ps2_vu1_pkt_add_mscal, ps2_vu1_pkt_add_mscnt, ps2_vu1_pkt_add_flush
   public :: ps2_vu1_pkt_send
 
-contains
+  interface
+    integer(c_int32_t) function ps2_vu1_stat () bind(C, name="ps2_vu1_stat")
+      import :: c_int32_t
+    end function ps2_vu1_stat
 
-  integer(c_int32_t) function ps2_vu1_stat () result(v) bind(C, name="ps2_vu1_stat")
-    v = 0_c_int32_t
-  end function ps2_vu1_stat
+    integer(c_int32_t) function ps2_vu1_force_break () bind(C, name="ps2_vu1_force_break")
+      import :: c_int32_t
+    end function ps2_vu1_force_break
+
+    integer(c_int32_t) function ps2_vu1_reset () bind(C, name="ps2_vu1_reset")
+      import :: c_int32_t
+    end function ps2_vu1_reset
+
+    integer(c_int32_t) function ps2_vu1_irq_init () bind(C, name="ps2_vu1_irq_init")
+      import :: c_int32_t
+    end function ps2_vu1_irq_init
+
+    subroutine ps2_vu1_irq_clear () bind(C, name="ps2_vu1_irq_clear")
+    end subroutine ps2_vu1_irq_clear
+
+    integer(c_int32_t) function ps2_vu1_irq_pending () bind(C, name="ps2_vu1_irq_pending")
+      import :: c_int32_t
+    end function ps2_vu1_irq_pending
+  end interface
+
+contains
 
   pure integer(c_int32_t) function vif1_code(imm, num, cmd, irq) result(w)
     integer, intent(in) :: imm, num, cmd
@@ -406,7 +427,7 @@ contains
     call ps2_vu1_pkt_add_tag(s_scratch_pkt, DMA_TAG_END, 0, c_null_ptr, vif1_flusha(), vif1_nop())
     call FlushCache(WRITEBACK_DCACHE)
     rc = dma_channel_send_chain(DMA_CHANNEL_VIF1, s_scratch_pkt%base_ptr, 0_c_int, DMA_FLAG_TRANSFERTAG, 0_c_int)
-    rc = dma_channel_wait(DMA_CHANNEL_VIF1, 0_c_int)
+    rc = dma_channel_wait(DMA_CHANNEL_VIF1, 10000000_c_int)
   end subroutine ps2_vu1_flush
 
   subroutine ps2_vu1_upload_microcode(ucode64, vu_addr)
@@ -442,6 +463,12 @@ contains
     integer, intent(in) :: base_qw, offset_qw
     type(vu1_packet_t), target :: pkt
 
+    ! VU1 state (TOPS) is sticky across runs: clear it before setting up.
+    block
+      integer(c_int32_t) :: st
+      st = ps2_vu1_reset ()
+    end block
+
     call ps2_vu1_pkt_init(pkt, 4)
     call ps2_vu1_pkt_add_tag(pkt, DMA_TAG_CNT, 0, c_null_ptr, vif1_stcycl(1, 1), vif1_stmod(0))
     call ps2_vu1_pkt_add_tag(pkt, DMA_TAG_END, 0, c_null_ptr, vif1_base(base_qw), vif1_offset(offset_qw))
@@ -449,7 +476,8 @@ contains
     block
       integer(c_int) :: rc
       rc = dma_channel_send_chain(DMA_CHANNEL_VIF1, pkt%base_ptr, 0_c_int, DMA_FLAG_TRANSFERTAG, 0_c_int)
-      rc = dma_channel_wait(DMA_CHANNEL_VIF1, 0_c_int)
+      ! Bounded: never block forever if VIF1 is stuck.
+      rc = dma_channel_wait(DMA_CHANNEL_VIF1, 10000000_c_int)
     end block
     call ps2_vu1_pkt_free(pkt)
   end subroutine ps2_vu1_init_double_buffer

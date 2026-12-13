@@ -464,6 +464,34 @@ def run_on_hw(spec: dict[str, Any], build_res: dict[str, Any], ip: str, timeout:
     }
 
 
+def merge_results(results: list[dict[str, Any]], old_path: Path) -> list[dict[str, Any]]:
+    """Merge this run's entries into a previous results file so that a
+    filtered (or compile-only) run updates its tests instead of clobbering
+    the whole matrix.  A test whose hardware/emulator section was not run
+    this time keeps its last recorded outcome."""
+    if not old_path.exists():
+        return results
+    try:
+        old = json.loads(old_path.read_text())
+    except (OSError, json.JSONDecodeError):
+        return results
+    if not isinstance(old, list):
+        return results
+    new_by_name = {r["name"]: r for r in results}
+    merged: list[dict[str, Any]] = []
+    for o in old:
+        n = new_by_name.pop(o.get("name"), None)
+        if n is None:
+            merged.append(o)
+            continue
+        for key in ("hw", "emu"):
+            if str(n.get(key, {}).get("status", "")).startswith("NOT RUN") and key in o:
+                n[key] = o[key]
+        merged.append(n)
+    merged.extend(new_by_name.values())
+    return merged
+
+
 def write_matrix(results: list[dict[str, Any]], out_path: Path, emu_note: str) -> None:
     lines = [
         "# Test Pass/Fail Matrix",
@@ -556,8 +584,10 @@ def main() -> int:
                     print(f"        {ln}")
 
     BUILD_ROOT.mkdir(parents=True, exist_ok=True)
-    Path(args.json_out).parent.mkdir(parents=True, exist_ok=True)
-    Path(args.json_out).write_text(json.dumps(results, indent=2))
+    json_path = Path(args.json_out)
+    json_path.parent.mkdir(parents=True, exist_ok=True)
+    results = merge_results(results, json_path)
+    json_path.write_text(json.dumps(results, indent=2))
     write_matrix(results, Path(args.matrix_out), emu_note)
     return 1 if any_fail else 0
 

@@ -30,7 +30,9 @@ module ps2sdk_vu1_kernels
   logical, save :: s_vu1_ready = .false.
   logical, save :: s_pkt_ready = .false.
   integer, save :: s_dst_qw = 0, s_noq = 0
-  integer, parameter :: GUARD_MAX = 200000000
+  ! Bounded sentinel poll (~0.3 s at ~100 cycles per guard): a stuck kernel
+  ! must never leave the EE spinning forever.
+  integer, parameter :: GUARD_MAX = 1000000
 
   interface vu1_copy_qwords
     module procedure vu1_copy_qwords_i4, vu1_copy_qwords_r4
@@ -255,23 +257,25 @@ contains
   !! packet must be consumed before returning; on real hardware the VIF
   !! only completes when the VU stops, so overlap needs WAIT_DONE=.false.
   subroutine vu1_submit (ucode, params, n_in_qw, dst_qw, in0, in1, &
-                         nq, wait_done, status)
+                         nq, wait_done, status, dbl_buf)
     integer(c_int64_t), intent(in) :: ucode(:)
     integer(c_int32_t), intent(in) :: params(4)
     integer, intent(in) :: n_in_qw, dst_qw
     integer(c_int32_t), intent(in) :: in0(*)
     integer(c_int32_t), intent(in), optional :: in1(*)
     integer, intent(in) :: nq
-    logical, intent(in), optional :: wait_done
+    logical, intent(in), optional :: wait_done, dbl_buf
     integer, intent(out), optional :: status
 
     integer(c_intptr_t) :: addr
-    logical :: changed, do_wait
+    logical :: changed, do_wait, do_dbl
     integer :: st, i, int_qw
 
     st = 0
     do_wait = .true.
     if (present(wait_done)) do_wait = wait_done
+    do_dbl = .false.
+    if (present(dbl_buf)) do_dbl = dbl_buf
     s_dst_qw = dst_qw
     s_noq = nq
     if (nq < 0) then
@@ -329,7 +333,7 @@ contains
       call ps2_vu1_pkt_add_tag (s_pkt, DMA_TAG_CNT, 0, c_null_ptr, &
                                vif1_flushe(), vif1_nop())
       call ps2_vu1_pkt_add_unpack_ref (s_pkt, 0, c_loc(s_buf(1)), n_in_qw, &
-                                      dbl_buf=.false.)
+                                      dbl_buf=do_dbl)
       call ps2_vu1_pkt_add_mscal (s_pkt, addr=0, do_flush=.true.)
       call ps2_vu1_pkt_send (s_pkt, wait_done=do_wait, timeout=10000000, &
                             status=st)
@@ -373,7 +377,7 @@ contains
 
   !! Run a VU1 kernel to completion: vu1_submit followed by vu1_sync.
   subroutine vu1_exec (ucode, params, n_in_qw, dst_qw, in0, in1, &
-                       nq, dst, status, out_qw)
+                       nq, dst, status, out_qw, dbl_buf)
     integer(c_int64_t), intent(in) :: ucode(:)
     integer(c_int32_t), intent(in) :: params(4)
     integer, intent(in) :: n_in_qw, dst_qw
@@ -383,11 +387,12 @@ contains
     integer(c_int32_t), intent(out) :: dst(*)
     integer, intent(out), optional :: status
     integer, intent(in), optional :: out_qw
+    logical, intent(in), optional :: dbl_buf
 
     integer :: st
 
     call vu1_submit (ucode, params, n_in_qw, dst_qw, in0, in1, nq, &
-                     status=st)
+                     status=st, dbl_buf=dbl_buf)
     if (st == 0) call vu1_sync (dst, st, out_qw)
     if (present(status)) status = st
   end subroutine vu1_exec

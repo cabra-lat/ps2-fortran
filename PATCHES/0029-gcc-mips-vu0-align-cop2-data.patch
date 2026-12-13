@@ -1,7 +1,7 @@
-diff -ruN a/gcc/config/mips/mips.cc b/gcc/config/mips/mips.cc
---- a/gcc/config/mips/mips.cc	2026-12-10 05:09:16.526443765 -0300
-+++ b/gcc/config/mips/mips.cc	2026-12-10 05:09:16.554755620 -0300
-@@ -23297,6 +23297,9 @@
+diff --git a/gcc/config/mips/mips.cc b/gcc/config/mips/mips.cc
+--- a/gcc/config/mips/mips.cc
++++ b/gcc/config/mips/mips.cc
+@@ -23311,11 +23311,27 @@ mips_truly_noop_truncation (poly_uint64 outprec, poly_uint64 inprec)
  static HOST_WIDE_INT
  mips_constant_alignment (const_tree exp, HOST_WIDE_INT align)
  {
@@ -11,10 +11,37 @@ diff -ruN a/gcc/config/mips/mips.cc b/gcc/config/mips/mips.cc
    if (TREE_CODE (exp) == STRING_CST || TREE_CODE (exp) == CONSTRUCTOR)
      return MAX (align, BITS_PER_WORD);
    return align;
-diff -ruN a/gcc/config/mips/mips.h b/gcc/config/mips/mips.h
---- a/gcc/config/mips/mips.h	2026-12-10 05:09:16.521443693 -0300
-+++ b/gcc/config/mips/mips.h	2026-12-10 05:09:16.554415750 -0300
-@@ -1748,10 +1748,18 @@
+ }
+ 
++/* Implement TARGET_STATIC_RTX_ALIGNMENT.  Constant-pool entries that the
++   vectorizer loads with LQC2/SQC2 need 16-byte alignment, but the default
++   caps a V4SF entry at BIGGEST_ALIGNMENT (a word), leaving e.g. a splat
++   constant 8-byte aligned and making LQC2 raise an address error.  */
++
++static HOST_WIDE_INT
++mips_static_rtx_alignment (machine_mode mode)
++{
++  if (TARGET_VU0 && mode == V4SFmode)
++    return 128;
++  return GET_MODE_ALIGNMENT (mode);
++}
++
+ /* Implement the TARGET_ASAN_SHADOW_OFFSET hook.  */
+ 
+ static unsigned HOST_WIDE_INT
+@@ -23715,6 +23731,8 @@ mips_bit_clear_p (enum machine_mode mode, unsigned HOST_WIDE_INT m)
+ #undef TARGET_TRULY_NOOP_TRUNCATION
+ #define TARGET_TRULY_NOOP_TRUNCATION mips_truly_noop_truncation
+ 
++#undef TARGET_STATIC_RTX_ALIGNMENT
++#define TARGET_STATIC_RTX_ALIGNMENT mips_static_rtx_alignment
+ #undef TARGET_CONSTANT_ALIGNMENT
+ #define TARGET_CONSTANT_ALIGNMENT mips_constant_alignment
+ 
+diff --git a/gcc/config/mips/mips.h b/gcc/config/mips/mips.h
+--- a/gcc/config/mips/mips.h
++++ b/gcc/config/mips/mips.h
+@@ -1748,10 +1748,18 @@ FP_ASM_SPEC "\
  
  #undef DATA_ALIGNMENT
  #define DATA_ALIGNMENT(TYPE, ALIGN)					\

@@ -16,8 +16,18 @@ Status: first working cut.
 - Loop kernels run on PS2 hardware (`test_vu1_gcc`); calls, stack
   arguments, recursion and function pointers also pass on hardware
   (`test_vu1_gcc_call`, `test_vu1_gcc_abi`).
+  BLAS kernels also pass numerically on hardware: saxpy (V4SF splat +
+  `lq`/`sq`, `test_vu1_blas`) and dot product (vector accumulator,
+  `test_vu1_blas_dot`), generated from `tests/vu/*.c`.  Constants in
+  `.rodata` cannot be addressed from microcode (the section-relative
+  immediate expression does not assemble), so kernels avoid constant
+  vectors.
 - Function calls: direct (`bal`) and indirect (`jalr`), returns with
   `jr`, stack frames, callee-saved registers.
+- `__builtin_vu_xtop()` (C) reads the double-buffer top pointer `TOPS`
+  into an integer register, so a kernel fed by a VIF1 double-buffered
+  unpack can follow the buffer swap (`PATCHES/0036`).  The emitted
+  `xtop $viN` is cross-checked against the ISA oracle.
 - Open: LRA robustness for vectorized loops, VU0 memory size option.
 
 ## Register model
@@ -54,6 +64,15 @@ aligned.
 
 Arguments: integers in `$vi2-$vi5`, floats/vectors in `$vf1-$vf4`;
 return values in `$vi2` / `$vf1`.
+
+Known hazard: the same constant can be read as a qword index or as a byte
+displacement depending on whether the backend materializes it in a
+register.  `*(int *) 8` compiles to `iaddiu $vi2, $vi0, 8` + `ilw.x
+0($vi2)` (qword 8, x lane) in one kernel but to `ilw.z 0($vi0)` (qword 0,
+z lane - 8 *bytes*) in another, because a folded static displacement is
+converted to (qword, lane) while a register-held pointer value is taken
+as a qword index.  Prefer passing addresses as variables (not literals)
+when the qword interpretation matters.
 
 ## Calls and stack frames
 

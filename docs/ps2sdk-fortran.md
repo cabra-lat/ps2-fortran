@@ -30,6 +30,53 @@ Fortran `iso_c_binding` calls directly into PS2SDK `.a` symbols wherever standar
 3. `__attribute__((packed, aligned(8)))` 2D GS draw unions (`point_t`, `line_t`, `triangle_t`, `rect_t`, `texrect_t`), paired with compile-time `_Static_assert` checks in `ps2sdk_gs_c.c` for all exposed `bind(C)` structs.
 4. `static inline` accessors such as `packet_get_qword()` -> `ps2_packet_data()` / `ps2_packet_qwords()`.
 
+## VU1 submission and double buffering (`ps2sdk_vu`, `ps2sdk_vu1_kernels`)
+
+A VU1 packet is a VIF1 DMA chain: `FLUSHE`, an `UNPACK REF` of the kernel
+data, and `MSCAL` (start the microprogram).  `vu1_submit` sends it;
+`vu1_sync` waits for the kernel's result sentinel in VU1 data memory.
+
+- The DMA chain completes before the VU stops, so the chain busy bit is
+  not a completion signal - the sentinel (written last by the kernel) is.
+- The EE must not re-kick while the previous kernel runs: that corrupts
+  the microprogram.  `vu1_submit` therefore only overlaps safely with
+  `wait_done=.false.` when the kernel is known to be finished (sentinel
+  plus a retirement margin).
+- Double buffering (`ps2_vu1_init_double_buffer(base_qw, offset_qw)` and
+  `dbl_buf=.true.` on the unpack) is the hardware mechanism for streaming:
+  VIF1 writes the back buffer while the VU consumes the front one, and
+  `VIF1_BASE`/`VIF1_OFST` define the two windows.  A kernel must locate its
+  input through the `XTOP` instruction (the current buffer address) to
+  follow the swap - the vu-elf backend exposes it as
+  `__builtin_vu_xtop()` in C.  Kernels with fixed absolute addresses only
+  work with a single buffer.
+- Every wait in the runtime is bounded; a stuck VIF1/VU reports a status
+  instead of hanging the console.
+
+Measured on hardware (2026-12-13): with
+`ps2_vu1_init_double_buffer (16, 496)` and repeated `dbl_buf=.true.`
+kicks, `XTOP` alternates exactly between 16 and 512 (`BASE` and
+`BASE+OFST`), and the kernel that runs for kick k sees kick k's data at
+TOPS.  A kernel must consume the window through `XTOP` at entry and must
+not read the window while the stream is active (that stalled the VIF
+handshake in one probe).  A VU microprogram does stop at its E-bit end
+(a counter kernel ran exactly once), and the VIF DMA chain completion is
+not a VU-completion signal.  Open anomaly: a single chain queuing two
+(unpack dbl_buf, MSCAL) pairs executed the kernel hundreds of times
+instead of twice - the VIF/VU restart handshake needs more work.
+Re-testing with runtime-only kernel addresses (literal addresses can be
+folded as byte displacements, see vu-gcc-target.md) showed that TOPS is
+sticky: VU1 state survives ps2link resets, so a probe can start with
+TOPS pointing at a previously used buffer.  `ps2_vu1_init_double_buffer` now
+resets VU1 first (`ps2_vu1_reset`), which makes the probes deterministic:
+TOPS alternates 16/512 and the data of kick k is always at TOPS.  With that,
+queued (unpack dbl_buf, MSCAL) pairs execute the kernel exactly once each
+(1 pair -> 1 run, 2 pairs -> 2 runs), so the double-buffer pipeline is
+viable; what is still unproven is a real EE/VU overlap win.
+A 32-kernel queued chain overlapping 8 EE chunks still measures overlap
+1.00 (VU1 531 us, EE 1167 us, pipelined 1703 us ~= the sum): the two
+units do not overlap in wall-clock terms in this setup.
+
 ## Using `ps2sdk-fortran` in Your Own Pure-Fortran Project
 
 ### Option A: With `fortran-fpm`

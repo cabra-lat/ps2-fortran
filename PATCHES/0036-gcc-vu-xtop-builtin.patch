@@ -1,0 +1,111 @@
+--- a/gcc/config/vu/vu.cc
++++ b/gcc/config/vu/vu.cc
+@@ -47,6 +47,7 @@
+ #include "expr.h"
+ #include "toplev.h"
+ #include "builtins.h"
++#include "langhooks.h"
+ #include "function.h"
+ #include "targhooks.h"
+ #include "cgraph.h"
+@@ -1003,6 +1004,19 @@
+   return vu_bundle (0x2ff, 0x8000033c);
+ }
+ 
++/* XTOP $viN: move the double-buffer top pointer (TOPS) into a VI register.  */
++
++const char *
++vu_emit_xtop (rtx d)
++{
++  int it = vu_vino (d);
++
++  snprintf (vu_ubuf, sizeof vu_ubuf, "nop");
++  snprintf (vu_lbuf, sizeof vu_lbuf, "xtop $vi%d", it);
++  return vu_with_nops (vu_bundle (0x2ff, 0x800006bcu
++				       | ((unsigned int) it << 16)), 0);
++}
++
+ const char *
+ vu_emit_entry_alias (void)
+ {
+@@ -1488,6 +1502,42 @@
+ #undef TARGET_HAVE_SPECULATION_SAFE_VALUE
+ #define TARGET_HAVE_SPECULATION_SAFE_VALUE speculation_safe_value_not_needed
+ 
++/* Target builtins.  */
++enum vu_builtin_code
++{
++  VU_BUILTIN_XTOP,
++  VU_BUILTIN_MAX
++};
++
++static void
++vu_init_builtins (void)
++{
++  add_builtin_function ("__builtin_vu_xtop",
++			build_function_type_list (integer_type_node,
++						  NULL_TREE),
++			VU_BUILTIN_XTOP, BUILT_IN_MD, NULL, NULL_TREE);
++}
++
++static rtx
++vu_expand_builtin (tree exp, rtx target, rtx subtarget ATTRIBUTE_UNUSED,
++		   machine_mode mode ATTRIBUTE_UNUSED,
++		   int ignore ATTRIBUTE_UNUSED)
++{
++  tree fndecl = TREE_OPERAND (CALL_EXPR_FN (exp), 0);
++  int code = DECL_MD_FUNCTION_CODE (fndecl);
++
++  gcc_assert (code == VU_BUILTIN_XTOP);
++  if (target == NULL_RTX || !REG_P (target))
++    target = gen_reg_rtx (SImode);
++  emit_insn (gen_vu_xtop (target));
++  return target;
++}
++
++#undef TARGET_INIT_BUILTINS
++#define TARGET_INIT_BUILTINS vu_init_builtins
++#undef TARGET_EXPAND_BUILTIN
++#define TARGET_EXPAND_BUILTIN vu_expand_builtin
++
+ 
+ #include "target-def.h"
+ 
+--- a/gcc/config/vu/vu.md
++++ b/gcc/config/vu/vu.md
+@@ -7,7 +7,8 @@
+ ;; pattern emits one bundle with the other slot filled by a NOP.
+ 
+ (define_constants
+-  [(UNSPECV_NOP 0)])
++  [(UNSPECV_NOP 0)
++   (UNSPECV_XTOP 1)])
+ 
+ ;; Issue slots: one upper (FMAC/ADD/MUL) and one lower (integer, memory,
+ ;; branch) operation per cycle.
+@@ -219,6 +220,15 @@
+   ""
+   "* return vu_emit_nop ();")
+ 
++;; Read the current double-buffer top pointer (TOPS) into a VI register:
++;; kernels fed by a VIF1 double-buffered unpack follow the buffer swap
++;; with it.
++(define_insn "vu_xtop"
++  [(set (match_operand:SI 0 "register_operand" "=q")
++	(unspec_volatile:SI [(const_int 0)] UNSPECV_XTOP))]
++  ""
++  "* return vu_emit_xtop (operands[0]);")
++
+ ;; Byte and halfword moves: registers only (the VU has no byte memory
+ ;; access).  A QI/HI value occupies a whole VI register.
+ (define_expand "movqi"
+--- a/gcc/config/vu/vu-protos.h
++++ b/gcc/config/vu/vu-protos.h
+@@ -34,6 +34,7 @@
+ extern void vu_print_operand (FILE *, rtx, int);
+ extern void vu_print_operand_address (FILE *, rtx);
+ extern const char *vu_emit_add (rtx, rtx, rtx);
++extern const char *vu_emit_xtop (rtx);
+ extern const char *vu_emit_alu (unsigned int, const char *, const char *,
+ 			       rtx, rtx, rtx);
+ extern const char *vu_emit_move (rtx, rtx);

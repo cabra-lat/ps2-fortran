@@ -31,6 +31,10 @@ iterations and works on 16-bit operands.  A 32-bit multiply is not
 possible with plain integer ops - options: a 16-bit multiply, or use
 the VF float multiply for operands that are exactly representable.
 
+SImode bitwise AND used to lower to a `__andsi3` libcall that libgcc
+does not provide for `vu-elf`; `PATCHES/0037` adds the `iand` pattern
+(encoding verified against the ISA oracle).
+
 ## 4. LRA reload cycles on complex vectorized loops
 
 See `docs/vu-lra-cycles.md`: the cycle mechanism, every attempted lever,
@@ -58,9 +62,29 @@ the earlier alignment attempts are in `docs/vu-backend-design.md`.
 
 ## 6. VU0/VU1 overlap
 
-The synchronous runtime API serializes (the VIF chain completes when
-the VU stops; overlap factor 1.00 measured).  True overlap needs the VIF
-interrupt path; an async kick with EE-side polling wedges VU1.
+Measured overlap is 1.05 (no real overlap): four VU0 COP2 chunks next to
+a VU1 kernel cost the same as alone.  Findings from the async attempt:
+
+- The VIF1 DMA chain completes before the VU stops, so the DMA busy bit
+  is not a completion signal; the kernel's result sentinel (written
+  last) is.
+- `VIF1_STAT` bit 7 is not a reliable "VU halted" indication, and
+  `VIF1_FBRST` force-break (even a VIF1 reset) did not clear a stuck VU
+  state; only a physical power cycle did.
+- Re-kicking before the previous kernel really finished corrupts the
+  running microprogram; it can then spin for seconds and ps2link stops
+  answering until it ends.  That is the observed "wedge" - not the exit
+  path: calling the SDK exit does not stop VU1 either way.
+- The attempt exposed a real backend bug: a V4SF constant-pool entry was
+  only 8-byte aligned, so the vectorizer's `LQC2` of a splat constant
+  raised an EE address error.  Fixed by `TARGET_STATIC_RTX_ALIGNMENT` in
+  `PATCHES/0029`; the pipeline test now runs to completion.
+- Benchmark caution: `y = x*y + y` overflows to Inf/NaN after a few
+  repetitions and the non-IEEE R5900 FPU is then much slower, which
+  inflated later phases; the bench now uses a stable recurrence.
+
+True overlap needs the VIF interrupt path and/or VIF1 double buffering so
+the hardware queues the next packet while the VU runs the current one.
 
 ## Console recovery
 

@@ -75,7 +75,7 @@ program test_vu1_busy
     int(z'000002FF8000033C', c_int64_t), &
     int(z'000002FF8000033C', c_int64_t) &
   ]
-  integer(c_int32_t), target :: inbuf(4 * 9)
+  integer(c_int32_t), target :: inbuf(4 * 140)
   integer(c_int32_t), pointer :: stat(:)
   integer(c_int32_t) :: samples(8)
   integer :: i, status, guard
@@ -102,7 +102,19 @@ program test_vu1_busy
   do while (vu_get_mem (20 * 4) /= 1445 .and. guard < 1000000)
     guard = guard + 1
   end do
-  call ps2_vu1_wait ()
+  ! Bounded halt wait: never leave the VU running past the program's exit.
+  guard = 0
+  do while (iand(stat(1), z'00000080') == 0 .and. guard < 1000000)
+    guard = guard + 1
+  end do
+  if (iand(stat(1), z'00000080') == 0) then
+    status = ps2_vu1_force_break ()
+  else
+    status = 0
+  end if
+  call ps2_vu1_wait (10000000)
+  write(line, '(A,I0)') 'halt status =', status
+  call out_line(trim(line))
   write(line, '(A,Z8.8)') 'after =', stat(1)
   call out_line(trim(line))
   do i = 1, 8

@@ -1,0 +1,50 @@
+--- a/gcc/config/vu/vu.cc
++++ b/gcc/config/vu/vu.cc
+@@ -693,6 +693,21 @@
+   return vu_with_nops (vu_bundle (0x2ff, lower), 1);
+ }
+ 
++const char *
++vu_emit_iand (rtx d, rtx s, rtx t)
++{
++  vu_lo_write (d);
++  vu_lo_read (s);
++  vu_lo_read (t);
++  int id = vu_vino (d), is = vu_vino (s), it = vu_vino (t);
++  unsigned int lower = 0x80000000u | ((unsigned int) it << 16)
++		       | ((unsigned int) is << 11) | ((unsigned int) id << 6)
++		       | 0x34;
++
++  snprintf (vu_ubuf, sizeof vu_ubuf, "nop");
++  snprintf (vu_lbuf, sizeof vu_lbuf, "iand $vi%d, $vi%d, $vi%d", id, is, it);
++  return vu_with_nops (vu_bundle (0x2ff, lower), 1);
++}
+ 
+ /* Byte and halfword values live in whole VI registers; the VU has no
+    byte memory access.  */
+--- a/gcc/config/vu/vu.md
++++ b/gcc/config/vu/vu.md
+@@ -215,6 +215,13 @@
+   ""
+   "* return vu_emit_isub (operands[0], operands[1], operands[2]);")
+ 
++(define_insn "andsi3"
++  [(set (match_operand:SI 0 "register_operand" "=q")
++	(and:SI (match_operand:SI 1 "register_operand" "q")
++		(match_operand:SI 2 "register_operand" "q")))]
++  ""
++  "* return vu_emit_iand (operands[0], operands[1], operands[2]);")
++
+ (define_insn "nop"
+   [(unspec_volatile [(const_int 0)] UNSPECV_NOP)]
+   ""
+--- a/gcc/config/vu/vu-protos.h
++++ b/gcc/config/vu/vu-protos.h
+@@ -39,6 +39,7 @@
+ 			       rtx, rtx, rtx);
+ extern const char *vu_emit_move (rtx, rtx);
+ extern const char *vu_emit_iadd (rtx, rtx, rtx);
++extern const char *vu_emit_iand (rtx, rtx, rtx);
+ extern const char *vu_emit_movsi (rtx, rtx, int);
+ extern const char *vu_emit_movqi (rtx, rtx);
+ extern const char *vu_emit_iaddiu (rtx, rtx, rtx);

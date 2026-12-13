@@ -82,3 +82,24 @@ class definitions) and a way to test on real hardware.
 Upstream references for the cycle heuristic: PR112918 (m68k),
 PR106279 (ARM iwmmxt), and the gcc-patches thread "Tighten LRA cycling
 check" (2018).
+
+## Observations from the 2026-12-13 session
+
+- The currently failing real code is `ps2blas/src/extra.f90` (strided
+  saxpy): the reload dump shows a spilled SImode pseudo (r258) being
+  written back through an endless chain `r258 = r345`, `r258 = r346`,
+  ... where each new register alternates VI/VF.  The `q <- q` alternative
+  is refused by LRA's "cycle danger" heuristic even though the source is
+  a fresh reload register, not the destination itself.
+- `GENERAL_REGS` and `VI_REGS` currently have identical contents (both
+  only the 16 VI registers), so IRA has two names for one register set;
+  the documented option 2 ("keep GENERAL_REGS as the union") is not what
+  the port does today.
+- `TARGET_SPILL_CLASS` for SImode -> VI_REGS was tried and does not help:
+  the same ICE remains.  Reverted.
+- Making `GENERAL_REGS` the VF+VI union (option 2, as documented) was
+  tried and does not help: the same ICE remains.  Reverted.
+- A targeted `TARGET_IRA_CHANGE_PSEUDO_ALLOCNO_CLASS` (pin SImode to VI
+  only when `best_class` is VI) does not help either: the cycling pseudo
+  is an LRA-created reload register, created after IRA, so allocno-class
+  steering cannot reach it.  Reverted.
