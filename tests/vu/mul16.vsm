@@ -1,0 +1,27 @@
+iaddiu vi6, vi0, 16
+iaddiu vi7, vi0, 1
+ilw.x vi2, 0(vi0)
+ilw.x vi3, 0(vi7)
+iadd vi5, vi0, vi0
+iadd vi4, vi0, vi0
+.Lloop:
+iadd vi5, vi5, vi5
+ibltz vi3, .Ldo
+nop
+b .Lskip
+nop
+.Ldo:
+iadd vi5, vi5, vi2
+.Lskip:
+iadd vi3, vi3, vi3
+iaddiu vi4, vi4, 1
+nop
+ibne vi4, vi6, .Lloop
+nop
+iaddiu vi7, vi0, 2
+isw.x vi5, 0(vi7)
+iaddiu vi7, vi0, 5
+isw.x vi6, 0(vi7)
+iaddiu vi7, vi0, 6
+isw.x vi4, 0(vi7)
+NOP[E]
