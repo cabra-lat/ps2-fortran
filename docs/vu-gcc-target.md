@@ -198,8 +198,11 @@ embedded microcode of `test_vu1_gcc`, `test_vu1_gcc_call` and
 
 - The VI integer registers are 32 bits wide but only the lower halfword
   is used (VU instruction manual): integer values are effectively
-  16-bit.  Loads zero-extend, ALU results sign-extend the low halfword,
-  and a value like -3 reads back as 0xFFFD.  Keep integer values
+  16-bit.  Loads and ALU results zero-extend the low halfword (measured:
+  0x4000 + 0x4000 reads back as 0x00008000), and a value like -3 reads
+  back as 0xFFFD.  Only full 32-bit accumulation (repeated shifts) can
+  reach bit 31, so signed branches on 16-bit values are unreliable.
+  Keep integer values
   (counts, addresses, indices) within 16 bits - qword addresses of the
   1024-qword data memory always fit.  This also explains why a 32-bit
   shift-add multiply cannot work on the VU.
