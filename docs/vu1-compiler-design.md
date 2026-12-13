@@ -114,5 +114,5 @@ cross-check because the Python assembler already encodes the ISA.
 The `-mvu0` backend (GCC COP2 macro mode) already vectorizes ordinary
 loops automatically and is the right default for BLAS.  The VU1 compiler
 is for workloads that want the second VU and can keep data resident.
-The `ps2_vu_omp` plugin is now largely redundant for VU0 and can be
-retired once `sgemv` is not a concern.
+The `ps2_vu_omp` plugin has been retired: the backend now beats it on
+every BLAS kernel (sgemv 150.6 vs 102.8 MFLOPS on hardware).

@@ -46,258 +46,6 @@
       "date": "2026-12-10"
     },
     {
-      "suite": "ps2blas",
-      "kernel": "saxpy",
-      "variant": "EE scalar",
-      "samples": {
-        "ns_per_elem": [
-          60.719
-        ]
-      },
-      "date": "2026-12-10",
-      "ns_per_elem": 60.719
-    },
-    {
-      "suite": "ps2blas",
-      "kernel": "sdot",
-      "variant": "EE scalar",
-      "samples": {
-        "ns_per_elem": [
-          47.072
-        ]
-      },
-      "date": "2026-12-10",
-      "ns_per_elem": 47.072
-    },
-    {
-      "suite": "ps2blas",
-      "kernel": "sscal",
-      "variant": "EE scalar",
-      "samples": {
-        "ns_per_elem": [
-          37.371
-        ]
-      },
-      "date": "2026-12-10",
-      "ns_per_elem": 37.371
-    },
-    {
-      "suite": "ps2blas",
-      "kernel": "scopy",
-      "variant": "EE scalar",
-      "samples": {
-        "ns_per_elem": [
-          23.235
-        ]
-      },
-      "date": "2026-12-10",
-      "ns_per_elem": 23.235
-    },
-    {
-      "suite": "ps2blas",
-      "kernel": "sgemv",
-      "variant": "EE scalar",
-      "samples": {
-        "mflops": [
-          40.78
-        ]
-      },
-      "date": "2026-12-10",
-      "mflops": 40.78
-    },
-    {
-      "suite": "ps2blas",
-      "kernel": "sger",
-      "variant": "EE scalar",
-      "samples": {
-        "mflops": [
-          40.71
-        ]
-      },
-      "date": "2026-12-10",
-      "mflops": 40.71
-    },
-    {
-      "suite": "ps2blas",
-      "kernel": "sgemm",
-      "variant": "EE scalar",
-      "samples": {
-        "mflops": [
-          40.8
-        ]
-      },
-      "date": "2026-12-10",
-      "mflops": 40.8
-    },
-    {
-      "suite": "ps2blas",
-      "kernel": "saxpy",
-      "variant": "VU (plugin)",
-      "samples": {
-        "ns_per_elem": [
-          28.83
-        ]
-      },
-      "date": "2026-12-10",
-      "ns_per_elem": 28.83
-    },
-    {
-      "suite": "ps2blas",
-      "kernel": "sdot",
-      "variant": "VU (plugin)",
-      "samples": {
-        "ns_per_elem": [
-          26.166
-        ]
-      },
-      "date": "2026-12-10",
-      "ns_per_elem": 26.166
-    },
-    {
-      "suite": "ps2blas",
-      "kernel": "sscal",
-      "variant": "VU (plugin)",
-      "samples": {
-        "ns_per_elem": [
-          13.586
-        ]
-      },
-      "date": "2026-12-10",
-      "ns_per_elem": 13.586
-    },
-    {
-      "suite": "ps2blas",
-      "kernel": "scopy",
-      "variant": "VU (plugin)",
-      "samples": {
-        "ns_per_elem": [
-          23.235
-        ]
-      },
-      "date": "2026-12-10",
-      "ns_per_elem": 23.235
-    },
-    {
-      "suite": "ps2blas",
-      "kernel": "sgemv",
-      "variant": "VU (plugin)",
-      "samples": {
-        "mflops": [
-          102.81
-        ]
-      },
-      "date": "2026-12-10",
-      "mflops": 102.81
-    },
-    {
-      "suite": "ps2blas",
-      "kernel": "sger",
-      "variant": "VU (plugin)",
-      "samples": {
-        "mflops": [
-          101.22
-        ]
-      },
-      "date": "2026-12-10",
-      "mflops": 101.22
-    },
-    {
-      "suite": "ps2blas",
-      "kernel": "sgemm",
-      "variant": "VU (plugin)",
-      "samples": {
-        "mflops": [
-          92.87
-        ]
-      },
-      "date": "2026-12-10",
-      "mflops": 92.87
-    },
-    {
-      "suite": "ps2blas",
-      "kernel": "saxpy",
-      "variant": "VU0 (`-mvu0`)",
-      "samples": {
-        "ns_per_elem": [
-          22.543
-        ]
-      },
-      "date": "2026-12-10",
-      "ns_per_elem": 22.543
-    },
-    {
-      "suite": "ps2blas",
-      "kernel": "sdot",
-      "variant": "VU0 (`-mvu0`)",
-      "samples": {
-        "ns_per_elem": [
-          25.229
-        ]
-      },
-      "date": "2026-12-10",
-      "ns_per_elem": 25.229
-    },
-    {
-      "suite": "ps2blas",
-      "kernel": "sscal",
-      "variant": "VU0 (`-mvu0`)",
-      "samples": {
-        "ns_per_elem": [
-          10.474
-        ]
-      },
-      "date": "2026-12-10",
-      "ns_per_elem": 10.474
-    },
-    {
-      "suite": "ps2blas",
-      "kernel": "scopy",
-      "variant": "VU0 (`-mvu0`)",
-      "samples": {
-        "ns_per_elem": [
-          23.235
-        ]
-      },
-      "date": "2026-12-10",
-      "ns_per_elem": 23.235
-    },
-    {
-      "suite": "ps2blas",
-      "kernel": "sgemv",
-      "variant": "VU0 (`-mvu0`)",
-      "samples": {
-        "mflops": [
-          86.98
-        ]
-      },
-      "date": "2026-12-10",
-      "mflops": 86.98
-    },
-    {
-      "suite": "ps2blas",
-      "kernel": "sger",
-      "variant": "VU0 (`-mvu0`)",
-      "samples": {
-        "mflops": [
-          143.15
-        ]
-      },
-      "date": "2026-12-10",
-      "mflops": 143.15
-    },
-    {
-      "suite": "ps2blas",
-      "kernel": "sgemm",
-      "variant": "VU0 (`-mvu0`)",
-      "samples": {
-        "mflops": [
-          143.09
-        ]
-      },
-      "date": "2026-12-10",
-      "mflops": 143.09
-    },
-    {
       "suite": "ee-bench",
       "kernel": "MATMUL(64x64, REAL(4))",
       "variant": "C `-O2` baseline",
@@ -400,6 +148,174 @@
       "c_naive": 568654,
       "cycles": 284374,
       "error": "3.576E-06"
+    },
+    {
+      "suite": "ps2blas",
+      "kernel": "saxpy",
+      "variant": "EE scalar",
+      "samples": {
+        "ns_per_elem": [
+          60.721
+        ]
+      },
+      "date": "2026-12-13",
+      "ns_per_elem": 60.721
+    },
+    {
+      "suite": "ps2blas",
+      "kernel": "sdot",
+      "variant": "EE scalar",
+      "samples": {
+        "ns_per_elem": [
+          47.071
+        ]
+      },
+      "date": "2026-12-13",
+      "ns_per_elem": 47.071
+    },
+    {
+      "suite": "ps2blas",
+      "kernel": "sscal",
+      "variant": "EE scalar",
+      "samples": {
+        "ns_per_elem": [
+          37.373
+        ]
+      },
+      "date": "2026-12-13",
+      "ns_per_elem": 37.373
+    },
+    {
+      "suite": "ps2blas",
+      "kernel": "scopy",
+      "variant": "EE scalar",
+      "samples": {
+        "ns_per_elem": [
+          23.234
+        ]
+      },
+      "date": "2026-12-13",
+      "ns_per_elem": 23.234
+    },
+    {
+      "suite": "ps2blas",
+      "kernel": "sgemv",
+      "variant": "EE scalar",
+      "samples": {
+        "mflops": [
+          40.75
+        ]
+      },
+      "date": "2026-12-13",
+      "mflops": 40.75
+    },
+    {
+      "suite": "ps2blas",
+      "kernel": "sger",
+      "variant": "EE scalar",
+      "samples": {
+        "mflops": [
+          40.72
+        ]
+      },
+      "date": "2026-12-13",
+      "mflops": 40.72
+    },
+    {
+      "suite": "ps2blas",
+      "kernel": "sgemm",
+      "variant": "EE scalar",
+      "samples": {
+        "mflops": [
+          40.8
+        ]
+      },
+      "date": "2026-12-13",
+      "mflops": 40.8
+    },
+    {
+      "suite": "ps2blas",
+      "kernel": "saxpy",
+      "variant": "VU0 (`-mvu0`)",
+      "samples": {
+        "ns_per_elem": [
+          22.542
+        ]
+      },
+      "date": "2026-12-13",
+      "ns_per_elem": 22.542
+    },
+    {
+      "suite": "ps2blas",
+      "kernel": "sdot",
+      "variant": "VU0 (`-mvu0`)",
+      "samples": {
+        "ns_per_elem": [
+          25.231
+        ]
+      },
+      "date": "2026-12-13",
+      "ns_per_elem": 25.231
+    },
+    {
+      "suite": "ps2blas",
+      "kernel": "sscal",
+      "variant": "VU0 (`-mvu0`)",
+      "samples": {
+        "ns_per_elem": [
+          10.473
+        ]
+      },
+      "date": "2026-12-13",
+      "ns_per_elem": 10.473
+    },
+    {
+      "suite": "ps2blas",
+      "kernel": "scopy",
+      "variant": "VU0 (`-mvu0`)",
+      "samples": {
+        "ns_per_elem": [
+          23.234
+        ]
+      },
+      "date": "2026-12-13",
+      "ns_per_elem": 23.234
+    },
+    {
+      "suite": "ps2blas",
+      "kernel": "sgemv",
+      "variant": "VU0 (`-mvu0`)",
+      "samples": {
+        "mflops": [
+          151.64
+        ]
+      },
+      "date": "2026-12-13",
+      "mflops": 151.64
+    },
+    {
+      "suite": "ps2blas",
+      "kernel": "sger",
+      "variant": "VU0 (`-mvu0`)",
+      "samples": {
+        "mflops": [
+          145.37
+        ]
+      },
+      "date": "2026-12-13",
+      "mflops": 145.37
+    },
+    {
+      "suite": "ps2blas",
+      "kernel": "sgemm",
+      "variant": "VU0 (`-mvu0`)",
+      "samples": {
+        "mflops": [
+          144.38
+        ]
+      },
+      "date": "2026-12-13",
+      "mflops": 144.38
     }
   ]
 }

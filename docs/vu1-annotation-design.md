@@ -27,9 +27,9 @@ always programmed with microcode and runs asynchronously.
 
 Data paths:
 
-- **In**: EE and VU1 are connected by VIF1 DMA (`vuomp_vu1_upload`,
-  `vuomp_vu1_kick` in `libvuomp`).  This direction is cheap and
-  double-bufferable.
+- **In**: EE and VU1 are connected by VIF1 DMA
+  (`ps2_vu1_upload_microcode`, `ps2_vu1_kick_batch` in `ps2sdk-fortran`).
+  This direction is cheap and double-bufferable.
 - **Out**: there is no VU1-to-EE DMA.  Results either go to the GS
   through GIF (`XGKICK`), or the EE reads VU1 data memory through the
   uncached memory window.  This is the fundamental limit for compute
@@ -84,8 +84,8 @@ use vu1_kernels
 call vu1_axpy(n, a, x, y)
 ```
 
-A thin Fortran wrapper over `libvuomp`'s VIF1 runtime plus a microcode
-table.  No compiler changes at all; this is the first thing to ship and
+A thin Fortran wrapper over the `ps2sdk-fortran` VIF1 runtime plus a
+microcode table.  No compiler changes at all; this is the first thing to ship and
 is what the annotation levels would lower to.
 
 ## 4. Existing reference implementation
@@ -156,7 +156,7 @@ end module
 | directive parsing  | GCC plugin pragma (`register_pragma`, C++) or a Fortran preprocessor |
 | loop -> kernel     | plugin pattern match on GIMPLE, kernel table in C++/Fortran |
 | microcode          | Fortran `parameter` arrays; optional Fortran assembler   |
-| runtime            | `libvuomp` VIF1 API (C) + Fortran wrappers (`ps2sdk_vu`) |
+| runtime            | `ps2sdk-fortran` VIF1 API (`ps2sdk_vu`, Fortran over C) |
 | test harness       | `tests/run-tests.py` (existing, Python is only the runner) |
 
 Note that the existing test runner is Python; the constraint here is on

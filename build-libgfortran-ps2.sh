@@ -422,11 +422,8 @@ stage_ps2sdk_fortran() {
 }
 
 stage_ps2blas() {
-  # libvuomp (VU0 COP2 runtime) + the single-precision BLAS.  The VU0 plugin is
-  # picked up automatically by ps2blas/Makefile when its .so has been built.
+  # The single-precision BLAS, vectorized by the -mvu0 VU0 backend.
   local ee_prefix="$TARGET_PREFIX/bin/$TARGET-"
-  make -C "$ROOT_DIR/libvuomp" EE_PREFIX="$ee_prefix" PS2DEV="$PS2DEV" \
-    PS2SDK="$PS2SDK" PREFIX="$SYSROOT" -j"$JOBS" install
   make -C "$ROOT_DIR/ps2blas" EE_PREFIX="$ee_prefix" PS2DEV="$PS2DEV" \
     PS2SDK="$PS2SDK" PREFIX="$SYSROOT" -j"$JOBS" install
 }

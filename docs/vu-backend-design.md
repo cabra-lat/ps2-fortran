@@ -1,7 +1,7 @@
 # VU0 Vector Backend for GCC/MIPS (R5900) -- Design
 
-Status: design draft.  Companion to `gcc-plugin/ps2_vu_omp/` (the current
-OpenMP-SIMD + GIMPLE-plugin path).
+Status: implemented.  Superseded the former `gcc-plugin/ps2_vu_omp`
+OpenMP-SIMD + GIMPLE-plugin path, which has been retired.
 
 Worked examples of the generated code (Fortran snippets next to the
 assembly) are in [vu0-codegen-examples.md](vu0-codegen-examples.md).
@@ -10,12 +10,10 @@ The separate VU1 annotation layer is designed in
 
 ## 1. Motivation
 
-The current approach lowers only loop shapes the plugin recognises, and only
-when the source carries `!$omp simd` / `#pragma omp simd`.  Earlier plugin-only
-measurements on a real PS2 with the single-precision BLAS in `ps2blas/` were an
-early snapshot and have been superseded by the plugin-vs-backend comparison in
-section 8 below and by the generated `ps2blas` numbers in
-[BENCHMARKS.md](../BENCHMARKS.md).
+The retired plugin lowered only loop shapes it recognised, and only when the
+source carried `!$omp simd` / `#pragma omp simd`.  Its measurements on a real
+PS2 with the single-precision BLAS in `ps2blas/` have been superseded by the
+backend numbers in section 8 below and in [BENCHMARKS.md](../BENCHMARKS.md).
 
 Two ceilings are visible: (a) plain reference-BLAS loops without directives are
 never touched, and (b) the runtime issues a `jal` per 4 elements, so even a
@@ -121,8 +119,8 @@ cheap horizontal add.  Options:
 
 ## 5. Alternatives
 
-- Extend the GIMPLE plugin (current): cheap, safe, but pattern-limited and
-  directive-driven.
+- Extend the GIMPLE plugin (retired): it was cheap and safe, but
+  pattern-limited and directive-driven.
 - MMI vector mode on GPR pairs: R5900's 128-bit integer SIMD is unmodelled by
   GCC too, and works on integers; it would complement (not replace) VU0 for
   integer/branchless code.
@@ -135,7 +133,7 @@ cheap horizontal add.  Options:
 - GCC testsuite `vect` tests under `-mvu0` on the EE toolchain.
 - Official BLAS testers (`sblat1/2/3`) on target via hostfs -- these already
   pass on the host against the assembled `ps2blas` library.
-- `ps2blas/bench` (plugin on/off) extended with a backend-on/off variant.
+- `ps2blas/bench` (EE scalar vs the `-mvu0` backend).
 - PCSX2 for fast iteration, real PS2 for sign-off (PCSX2 is not cycle
   accurate).
 
@@ -143,10 +141,12 @@ cheap horizontal add.  Options:
 
 - M0 [DONE]: `-mvu0`, V4SF mode, VU0 register class, `lqc2`/`sqc2` move
   patterns, add/sub/mul.  Hardware-validated.
-- M1 [PARTIAL]: the vectorizer versions loops for alignment and emits a
+- M1 [DONE]: the vectorizer versions loops for alignment and emits a
   scalar fallback, which is the right strategy for VU0.  `movmisalign` is
   deliberately not implemented: VU0 has no unaligned quad load/store, so a
-  fallback would be a long scalar sequence.  Cost-model tuning is open.
+  fallback would be a long scalar sequence.  With `PATCHES/0036`
+  (unroll-and-jam) the versioned loops reach 150.6 MFLOPS on `sgemv`, so
+  no cost-model tuning is needed for the BLAS kernels.
 - M2 [PARTIAL]: `+` reduction works with `-ffast-math` (vector accumulator
   kept in COP2, `vec_extract` through memory).  FMA is not worthwhile on
   VU0 (VMADD needs a prefilled ACC, so it never saves an instruction).
@@ -157,11 +157,10 @@ cheap horizontal add.  Options:
 - M3 [PARTIAL]: `sblat1` passes on target with the backend.  `sblat2/3`
   are blocked by the testers' own non-IEEE FP assumptions on the R5900,
   not by the backend.  Benchmarks against the plugin are done.
-- M4 [DECIDED]: keep the plugin for `sgemv` only.  Its edge there comes
-  from calling the hand-written `vuomp_vu0_axpy` kernel, not from
-  codegen; the backend matches or beats it on every other kernel.  The
-  plugin can be dropped from a build entirely when that kernel is not
-  needed.
+- M4 [DONE]: with alignment versioning in place and `PATCHES/0036`
+  (Graphite identity + unroll-and-jam at `-mvu0 -O3`), the backend now
+  beats the plugin on `sgemv` too (150.6 vs 102.8 MFLOPS on hardware),
+  so the plugin is no longer needed for any kernel.
 
 ## 8. Status snapshot
 
@@ -193,34 +192,35 @@ the plugin/backend flag comparison:
 | sger   | 40.7 MFLOPS | 101.2 | 108.6 | 103.3 | 129.0 |
 | sgemm  | 40.8 MFLOPS | 92.9 | 98.1 | 119.3 | 125.0 |
 
-With unrolling the backend is at or above the plugin for every kernel
-except `sgemv`; `scopy` is memory-bound.  The plugin is therefore NOT
-obsolete: it is the only path that reaches ~103 MFLOPS on `sgemv`
-(the backend gets 87 - the inner loop is unit-stride but `A(I,J)` has
-unknown 16-byte alignment, so it cannot be fully vectorised without
-`movmisalignv4sf` or alignment versioning).  What has been tried on
-`sgemv`: `-ffast-math`, `-funroll-loops`, `-fvect-cost-model=unlimited`,
+This table is a historical snapshot from before `PATCHES/0036`: at that
+point the plugin was still ahead on `sgemv`, because the unknown 16-byte
+alignment of `Y` and `A(:,J)` forced mixed scalar/vector codegen in the
+backend (`scopy` is memory-bound).  Tried on `sgemv` before the fix:
+`-ffast-math`, `-funroll-loops`, `-fvect-cost-model=unlimited`,
 `--param vect-max-peeling-for-alignment=64`, and the Graphite passes
-(`-floop-interchange`, `-floop-nest-optimize`, `-fgraphite-identity`:
-more vector ops but also more scalar stores, no net win) - the inner
-`Y(I) += TEMP*A(I,J)`
-loop does vectorize, but the unknown 16-byte alignment of `Y` and
-`A(:,J)` makes the vectorizer emit vector compute around a spilled `Y`
-with scalar word stores, and none of the flags removes that.  A real fix
-needs either unaligned 128-bit loads/stores (the VU0 LQC2/SQC2 cannot do
-them; a two-load lane merge needs runtime masks) or a hand-written COP2
-kernel.  After adding a VU0 pipeline
-model to `5900.md` (COP2 ALU latency 4, load/store 2), the best backend
-numbers are `-O3 -ffast-math -funroll-loops`: saxpy 21.7 ns/e, sdot 25.2
-ns/e, sscal 10.1 ns/e, sgemv 86.7 MFLOPS, sger 147.8 MFLOPS, sgemm 155.7
-MFLOPS.  Remaining work: `movmisalign` and cost-model tuning (M1), FMA
-and better `sgemv` scheduling (M2).
+(`-floop-interchange`, `-floop-nest-optimize`, `-fgraphite-identity`).
+After adding a VU0 pipeline model to `5900.md` (COP2 ALU latency 4,
+load/store 2), the best pre-0036 backend numbers were
+`-O3 -ffast-math -funroll-loops`: saxpy 21.7 ns/e, sdot 25.2 ns/e,
+sscal 10.1 ns/e, sgemv 86.7 MFLOPS, sger 147.8 MFLOPS, sgemm 155.7 MFLOPS.
 
-The remaining `sgemv` gap is not a codegen gap: the plugin does not emit
-VU instructions there, it lowers the inner loop to a call to the
-hand-written `vuomp_vu0_axpy` kernel.  The backend's own axpy loop runs at
-the same per-element speed as the `saxpy` benchmark, i.e. it is already
-VU-throughput limited (VU0 runs at half the EE clock).
+The remaining `sgemv` gap was not a codegen gap: the (now retired)
+plugin did not emit VU instructions there, it lowered the inner loop to a
+call to the hand-written `vuomp_vu0_axpy` kernel.  The backend's own axpy
+loop runs at the same per-element speed as the `saxpy` benchmark, i.e. it
+is already VU-throughput limited (VU0 runs at half the EE clock).
+
+That gap is now closed.  A micro-benchmark showed the backend's column
+code is within 4% of the hand kernel (106 vs 111 MFLOPS) and that the
+loss was in the outer loop: one `y` load/store per matrix column and a
+serialized stream of A misses.  `PATCHES/0036` enables Graphite identity
+plus unroll-and-jam at `-mvu0 -O3`, which jams the column loop by two:
+one Y load/store serves two A columns and the scheduler gets two
+independent A streams.  On hardware the N-form `sgemv` now measures
+150.6 MFLOPS (`-O3 -mvu0 -ffast-math -funroll-loops`; 123.6 without
+`-funroll-loops`) versus 102.8 for the plugin and 40.4 for the scalar
+reference, and `sger`/`sgemm` stay at 144.8/143.9.  The ps2blas test
+suite passes on hardware with the new defaults.
 
 A compile sweep of the GCC `vect` testsuite shows no VU0-specific ICEs:
 with and without `-mvu0` exactly one test ICEs (`bb-slp-56.c`, a

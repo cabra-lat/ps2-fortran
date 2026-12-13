@@ -1,9 +1,9 @@
 # Open VU questions and how to continue
 
-Status snapshot: the vu-elf GCC target builds and passes all VU tests
-under PCSX2 (37/37), the ISA cross-checker verifies every emitted
-instruction, and the remaining work below needs either the PS2 console
-(currently wedged - power-cycle it) or a design-level rework.
+Status snapshot: the vu-elf GCC target builds and passes the VU tests on
+hardware (see `tests/MATRIX.md`), the ISA cross-checker verifies every
+emitted instruction, and the remaining work below is either design-level
+or needs VU1 interrupt work.
 
 ## 1. int<->float conversions - RESOLVED
 
@@ -37,11 +37,24 @@ See `docs/vu-lra-cycles.md`: the cycle mechanism, every attempted lever,
 and three redesign options (secondary reloads, class redesign, keeping
 SImode out of VF).
 
-## 5. sgemv (the last kernel where the plugin wins)
+## 5. sgemv (the last kernel where the plugin wins) - RESOLVED
 
-The inner loop vectorizes but Y/A alignment is unknown, so codegen is
-mixed.  Needs unaligned V4SF support or alignment versioning; every
-flag/graphite attempt is recorded in `docs/vu-backend-design.md`.
+Auto-vectorization now beats the plugin on hardware (ps2blas bench,
+sgemv N-form 128x128): scalar reference 40.4, `-mvu0 -O3` backend 150.6,
+plugin 102.8 MFLOPS.  Two pieces make it work:
+
+- The N-form inner loop vectorizes with a runtime alignment check
+  `(y|a) & 15 == 0` (loop versioning, `PATCHES` already had this), so
+  both `lqc2` A and `lqc2`/`sqc2` Y are aligned instead of only one side.
+- `PATCHES/0036` enables Graphite identity + unroll-and-jam at
+  `-mvu0 -O3`, which jams the column loop by 2: one Y load/store serves
+  two A columns, doubling Y reuse and giving the scheduler two
+  independent A streams while streaming A (87 -> 124 MFLOPS; 150 with
+  `-funroll-loops`).
+
+The ps2blas test suite passes on hardware with the new defaults, and
+the plugin now loses on every benchmarked kernel.  Historical notes on
+the earlier alignment attempts are in `docs/vu-backend-design.md`.
 
 ## 6. VU0/VU1 overlap
 

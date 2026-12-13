@@ -1,6 +1,6 @@
-! Overrides for the reference BLAS: the plugin-friendly Level-1 kernels.
-! The reference saxpy/scopy/sscal are manually unrolled and cannot be matched
-! by ps2_vu_omp, so these simple loops are used instead.
+! Overrides for the reference BLAS: simple Level-1 kernels.
+! The reference saxpy/scopy/sscal are manually unrolled and hard for the
+! VU0 backend to vectorize, so these simple loops are used instead.
 
 subroutine saxpy(n, sa, sx, incx, sy, incy)
   implicit none

@@ -9,9 +9,6 @@ the installed `mips64r5900el-ps2-elf-gfortran`:
 gfortran -O3 -mvu0 -mfix-r5900 -S example.f90
 gfortran -O3 -mvu0 -mfix-r5900 -ffast-math -S example.f90   # reductions
 gfortran -O3 -mvu0 -mfix-r5900 -funroll-loops -S example.f90
-
-# plugin (macro-mode OMP tags, VU0 kernels from libvuomp)
-gfortran -O2 -mfix-r5900 -fopenmp-simd -fplugin=ps2_vu_omp.so -S example.f90
 ```
 
 Directives (`.frame`, `.loc`, `.cfi_*`, ...) and repeated blocks are
@@ -140,7 +137,7 @@ end subroutine
 `vmini`, `vsub` (for `neg`) and `vmul` are wired the same way; all were
 verified against the R5900 hardware semantics.
 
-## 4. The plugin: an OMP tag becomes one call to a hand-written kernel
+## 4. Axpy: runtime alignment check, then an unrolled vector loop
 
 ```fortran
 subroutine vaxpy(a, x, y, n)
@@ -148,7 +145,6 @@ subroutine vaxpy(a, x, y, n)
   real, intent(in) :: a, x(n)
   real, intent(inout) :: y(n)
   integer :: i
-  !$omp simd
   do i = 1, n
     y(i) = y(i) + a * x(i)
   end do
@@ -157,33 +153,48 @@ end subroutine
 
 ```asm
 vaxpy_:
-        lw      $7,0($7)         # n = *(int *)n
-        move    $2,$4            # &a
-        move    $4,$6            # y
-        blez    $7,.L4
-        j       vuomp_vu0_axpy   # tail call: the whole loop is the VU0 kernel
-        lwc1    $f14,0($2)       # delay slot: a
+        lw      $10,0($7)        # n
+        blez    $10,.L74
+        lwc1    $f0,0($4)        # a
+        sltu    $3,$2,4
+        bne     $3,$0,.L3        # fewer than 4 elements -> scalar
+        or      $4,$5,$6
+        andi    $7,$4,0xf        # (x | y) & 15
+        bne     $7,$0,.L3        # not both aligned -> scalar
+        ...
+        lqc2    $vf1,0($sp)      # splat a (built on the stack)
+        beq     $9,$0,.L4        # jump into the 8x-unrolled body
+        ...
 .L4:
-        jr      $31
+        lqc2    $vf3,0($5)       # x
+        lqc2    $vf2,0($6)       # y
+        vmul.xyzw  $vf4,$vf1,$vf3   # a * x
+        vadd.xyzw  $vf5,$vf2,$vf4   # + y
+        sqc2    $vf5,0($6)          # -> y
+        ...                        # 7 more quads, same shape
 ```
 
-The plugin does not vectorize this loop itself: it recognizes the
-`!$omp simd` axpy and replaces the loop with a call into `libvuomp`, whose
-assembly kernel does the COP2 work plus its own alignment handling.  This
-is why the plugin still wins `sgemv`: its kernel is hand-scheduled.
+One runtime check covers both arrays: when `(x|y) & 15 == 0` the loop runs
+with aligned `lqc2`/`sqc2` on both streams, otherwise the scalar loop
+handles everything.  The vector loop is then unrolled 8x by the RTL
+unroller.  For column-major kernels like `sgemv`, `-mvu0 -O3` also enables
+Graphite unroll-and-jam (`PATCHES/0036`), so one `y` load/store serves two
+matrix columns and the loop vectorizes around two independent A streams.
 
-## 5. VU1: not emitted by the VU0 backend or plugin
+## 5. VU1: not emitted by the VU0 backend
 
-The `-mvu0` backend and the `ps2_vu_omp` plugin target VU0 macro mode only;
-neither emits VU1 microcode.  (VU1 microcode generation is the separate
-`vu-elf` GCC target, documented in [vu-gcc-target.md](vu-gcc-target.md).)
-VU1 is otherwise reachable through the streaming runtime, e.g.:
+The `-mvu0` backend targets VU0 macro mode only; it does not emit VU1
+microcode.  (VU1 microcode generation is the separate `vu-elf` GCC target,
+documented in [vu-gcc-target.md](vu-gcc-target.md).)
+VU1 is otherwise reachable through the streaming runtime in
+`ps2sdk-fortran`, e.g.:
 
-```c
-vuomp_vu1_init ();
-vuomp_vu1_upload (ucode, n_insns, 0);      /* hand-written microprogram */
-vuomp_vu1_double_buffer (base_qw, offset_qw);
-vuomp_vu1_kick (data, qwc, vu_addr, start_pc, 1); /* stream in + MSCAL */
+```fortran
+use ps2sdk_vu
+call ps2_vu1_init ()
+call ps2_vu1_upload_microcode (ucode64)       ! hand-written microprogram
+call ps2_vu1_init_double_buffer (base_qw, offset_qw)
+call ps2_vu1_kick_batch (vu_addr, c_loc(data), qwc, start_pc, .true., .true.)
 ```
 
 Results cannot be DMA'd back to EE memory (VIF1 is one-way in); they go

@@ -9,18 +9,16 @@ SIZE   := $(EE_BIN)/$(TARGET)-size
 AR     := $(EE_BIN)/$(TARGET)-ar
 
 REPO   := $(abspath ../..)
-SO     := $(REPO)/gcc-plugin/ps2_vu_omp/ps2_vu_omp.so
-VULIB  := $(REPO)/libvuomp/build
 
-CFLAGS := -D_EE -G0 -O2 -mfix-r5900 -ffunction-sections -fdata-sections \
-          -Wall -Wextra -fopenmp-simd -fplugin=$(SO) \
-          -I$(REPO)/libvuomp/include -I$(PS2SDK)/ee/include -I$(PS2SDK)/common/include
+CFLAGS := -D_EE -G0 -O2 -mfix-r5900 -mvu0 -ffunction-sections -fdata-sections \
+          -Wall -Wextra \
+          -I$(PS2SDK)/ee/include -I$(PS2SDK)/common/include
 
-FFLAGS := -O2 -mfix-r5900 -ffunction-sections -fdata-sections \
-          -fopenmp-simd -fplugin=$(SO)
+FFLAGS := -O3 -mfix-r5900 -mvu0 -ffast-math -funroll-loops \
+          -ffunction-sections -fdata-sections
 
 LDFLAGS := -T$(PS2SDK)/ee/startup/linkfile -Wl,--gc-sections \
-           -L$(PS2SDK)/ee/lib -L$(VULIB) -lvuomp \
+           -L$(PS2SDK)/ee/lib \
            -Wl,--start-group -lkernel -lc -lcglue -ldebug -Wl,--end-group
 
 OUT := blas_test.elf
@@ -38,7 +36,7 @@ build/%.o: ../src/%.f | build
 build/%.o: ../src/%.f90 | build
 	$(FC) $(FFLAGS) -c $< -o $@
 
-test_blas.o: test_blas.c $(SO)
+test_blas.o: test_blas.c
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(OUT): test_blas.o $(FOBJS)

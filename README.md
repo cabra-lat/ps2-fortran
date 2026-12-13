@@ -20,7 +20,7 @@ Optional for FPM builds: install `fpm` (`fortran-fpm`).
 
 ## Build Toolchain & Runtime Libraries
 
-The entire toolchain (`binutils-gdb` `ee-v2.45.1`, `gcc` `ee-v15.2.0`, `newlib` `ee-v4.6.0`, `ps2sdk`, `ps2client`, `libgfortran-ps2`, `libps2math`, `libgfortran-hostfs`, opt-in `ieee-hybrid`, `dlfcn-stub`, `libvuomp`, the single-precision `ps2blas`, and companion `ps2sdk-fortran`) builds reproducibly and idempotently from pinned commits in [`versions.env`](versions.env) via a single script:
+The entire toolchain (`binutils-gdb` `ee-v2.45.1`, `gcc` `ee-v15.2.0`, `newlib` `ee-v4.6.0`, `ps2sdk`, `ps2client`, `libgfortran-ps2`, `libps2math`, `libgfortran-hostfs`, opt-in `ieee-hybrid`, `dlfcn-stub`, the single-precision `ps2blas`, and companion `ps2sdk-fortran`) builds reproducibly and idempotently from pinned commits in [`versions.env`](versions.env) via a single script:
 
 ```bash
 ./build-libgfortran-ps2.sh
@@ -102,7 +102,7 @@ ps2client -h 192.168.2.2 -t 10 execee host:hello.elf
   ```bash
   python3 benchmarks/run-bench.py --ps2-ip 192.168.2.2
   ```
-- **VU0 BLAS Benchmarks** (same BLAS built with/without the `ps2_vu_omp` GCC plugin, measured on hardware):
+- **VU0 BLAS Benchmarks** (same BLAS built with and without `-mvu0`, measured on hardware):
   ```bash
   cd ps2blas/bench && make hw
   ```
