@@ -64,3 +64,21 @@ into a VF register alongside the vector temporaries.
 
 All three need work in LRA-facing hooks (`TARGET_SECONDARY_RELOAD`,
 class definitions) and a way to test on real hardware.
+
+## Later results
+
+- Option 1 was implemented (minimal `movsi_internal` plus dedicated
+  `vu_mtir`/`vu_mfir` insns and a `TARGET_SECONDARY_RELOAD` hook in the
+  idiom of the SH port): LRA still cycles.
+- The MIPS port's `TARGET_IRA_CHANGE_PSEUDO_ALLOCNO_CLASS` fix (force
+  integer-mode allocnos out of the FP file) makes things *worse* here:
+  VI has 16 registers against MIPS's 32 GPRs, so pressure increases.
+- Freeing `vi13` (the virtual arg pointer) changes nothing.
+- A useful related fix did land: unifying the V4SF moves into one
+  pattern with memory alternatives (PATCHES/0035) removed the cycles for
+  V4SF and made most broadcast loops vectorize; only store-broadcast
+  shapes (`y[i]=s`) still ICE on the SImode write-back.
+
+Upstream references for the cycle heuristic: PR112918 (m68k),
+PR106279 (ARM iwmmxt), and the gcc-patches thread "Tighten LRA cycling
+check" (2018).
