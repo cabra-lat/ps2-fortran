@@ -1,7 +1,7 @@
 diff --git a/gcc/config/mips/mips.cc b/gcc/config/mips/mips.cc
 --- a/gcc/config/mips/mips.cc
 +++ b/gcc/config/mips/mips.cc
-@@ -13355,7 +13355,11 @@
+@@ -13355,7 +13355,11 @@ mips_hard_regno_mode_ok_uncached (unsigned int regno, machine_mode mode)
      }
  
    if (ALL_COP_REG_P (regno))
@@ -14,7 +14,7 @@ diff --git a/gcc/config/mips/mips.cc b/gcc/config/mips/mips.cc
  
    if (regno == GOT_VERSION_REGNUM)
      return mode == SImode;
-@@ -13876,6 +13880,9 @@
+@@ -13876,6 +13880,9 @@ mips_vector_mode_supported_p (machine_mode mode)
      case E_V8QImode:
        return TARGET_LOONGSON_MMI;
  
@@ -24,7 +24,7 @@ diff --git a/gcc/config/mips/mips.cc b/gcc/config/mips/mips.cc
      default:
        return MSA_SUPPORTED_MODE_P (mode);
      }
-@@ -13898,6 +13905,9 @@
+@@ -13898,6 +13905,9 @@ mips_scalar_mode_supported_p (scalar_mode mode)
  static machine_mode
  mips_preferred_simd_mode (scalar_mode mode)
  {
@@ -34,7 +34,28 @@ diff --git a/gcc/config/mips/mips.cc b/gcc/config/mips/mips.cc
    if (TARGET_PAIRED_SINGLE_FLOAT
        && mode == SFmode)
      return V2SFmode;
-@@ -21028,6 +21038,16 @@
+@@ -20726,6 +20736,20 @@ mips_option_override (void)
+   if (optimize > 2 && (target_flags_explicit & MASK_VR4130_ALIGN) == 0)
+     target_flags |= MASK_VR4130_ALIGN;
+ 
++  /* On VU0, -O3 also enables Graphite identity with unroll-and-jam.
++     Jamming the loop over matrix columns keeps the y vector live across
++     two columns, so the loop vectorizer emits two aligned A streams
++     around a single aligned y load/store instead of one aligned and one
++     scalarized stream.  Measured on ps2blas: sgemv 87 -> 124 MFLOPS
++     (150 with -funroll-loops), other kernels unchanged.  */
++  if (TARGET_VU0 && optimize > 2)
++    {
++      if (!global_options_set.x_flag_graphite_identity)
++	flag_graphite_identity = 1;
++      if (!global_options_set.x_flag_unroll_jam)
++	flag_unroll_jam = 1;
++    }
++
+   /* Prefer a call to memcpy over inline code when optimizing for size,
+      though see MOVE_RATIO in mips.h.  */
+   if (optimize_size && (target_flags_explicit & MASK_MEMCPY) == 0)
+@@ -21028,6 +21052,16 @@ static void
  mips_conditional_register_usage (void)
  {
  
