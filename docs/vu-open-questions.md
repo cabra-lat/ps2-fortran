@@ -34,8 +34,10 @@ the VF float multiply for operands that are exactly representable.
 SImode bitwise AND and OR used to lower to `__andsi3`/`__iorsi3` libcalls
 that libgcc does not provide for `vu-elf`; `PATCHES/0037` and `0038` add
 the `iand` and `ior` patterns plus a `xorsi3` expander (`(a|b)-(a&b)`),
-with encodings verified against the ISA oracle.  Variable arithmetic
-shifts still become libcalls - the VU has no variable-shift instruction.
+with encodings verified against the ISA oracle.  The VU has no
+right-shift instruction at all
+(only a constant left shift is expanded, as IADD doublings), so both
+constant and variable right shifts rely on libgcc.
 
 ## 4. LRA reload cycles on complex vectorized loops
 

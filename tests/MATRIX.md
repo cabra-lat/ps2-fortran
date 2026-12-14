@@ -36,10 +36,10 @@
 | `test_vu1_bench` | runtime | default | 276268 B / 4210176 B | PASS (0.27s) | NOT RUN (no PS2 BIOS / pcsx2) | ok |
 | `test_reject_noheap` | compile_fail | noheap | - | PASS | PASS (compile reject) | compilation terminated. |
 | `test_reject_real16` | compile_fail | default | - | PASS | PASS (compile reject) | Error: Invalid real kind 16 at (1) |
-| `test_vu1_conv` | runtime | default | 263140 B / 4210160 B | PASS (0.21s) | NOT RUN (no PS2 BIOS / pcsx2) | ok |
+| `test_vu1_conv` | runtime | default | 263140 B / 4210160 B | PASS (0.19s) | NOT RUN (no PS2 BIOS / pcsx2) | ok |
 | `test_vu1_memhaz` | runtime | default | 263700 B / 4210160 B | PASS (0.19s) | NOT RUN (no PS2 BIOS / pcsx2) | ok |
 | `test_vu1_itofsweep` | runtime | default | 264916 B / 4210160 B | PASS (0.21s) | NOT RUN (no PS2 BIOS / pcsx2) | ok |
-| `test_vu1_branch` | runtime | default | 263364 B / 4210160 B | PASS (0.21s) | NOT RUN (no PS2 BIOS / pcsx2) | ok |
+| `test_vu1_branch` | runtime | default | 263364 B / 4210160 B | PASS (0.19s) | NOT RUN (no PS2 BIOS / pcsx2) | ok |
 | `test_vu1_cast` | runtime | default | 263588 B / 4210160 B | PASS (0.19s) | NOT RUN (no PS2 BIOS / pcsx2) | ok |
 | `test_vu1_busy` | runtime | default | 258980 B / 4210000 B | PASS (0.79s) | NOT RUN (no PS2 BIOS / pcsx2) | ok |
 | `test_vu1_mul16` | runtime | default | 262500 B / 4210160 B | PASS (0.19s) | NOT RUN (no PS2 BIOS / pcsx2) | ok |
