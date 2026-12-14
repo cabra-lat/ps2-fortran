@@ -143,3 +143,11 @@ check" (2018).
 - `-fira-region=one` (a single allocation region, one allocno per
   pseudo) and `-fira-region=mixed` do not avoid the ICE either, so the
   cross-loop allocno split is not the trigger.
+- Reading `process_operand` (lra-constraints.cc): any output operand
+  that needs a reload gets an unconditional `reject++` ("Non input pseudo
+  reload"), so `r242 = rN` can never win while r242's fixed hard register
+  is outside the alternative's class.  LRA's convergence relies on that
+  hard register eventually matching an alternative; here it never does,
+  and the reload chain grows until the limit.  The fix therefore has to
+  change the hard register/class decision (IRA side) or teach LRA to
+  spill the destination instead of chaining copies - a core-LRA change.
