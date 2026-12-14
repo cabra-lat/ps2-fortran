@@ -140,3 +140,6 @@ check" (2018).
   TARGET_IRA_CHANGE_PSEUDO_ALLOCNO_CLASS hook scanning the insns) makes
   things worse: even the working BLAS kernel ICEs, whether applied to
   all such pseudos or only to ALL_REGS allocnos.  Reverted.
+- `-fira-region=one` (a single allocation region, one allocno per
+  pseudo) and `-fira-region=mixed` do not avoid the ICE either, so the
+  cross-loop allocno split is not the trigger.
