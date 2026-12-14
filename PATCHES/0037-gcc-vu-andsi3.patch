@@ -1,8 +1,8 @@
 --- a/gcc/config/vu/vu.cc
 +++ b/gcc/config/vu/vu.cc
-@@ -693,6 +693,21 @@
-   return vu_with_nops (vu_bundle (0x2ff, lower), 1);
- }
+@@ -1538,6 +1538,21 @@
+ #undef TARGET_EXPAND_BUILTIN
+ #define TARGET_EXPAND_BUILTIN vu_expand_builtin
  
 +const char *
 +vu_emit_iand (rtx d, rtx s, rtx t)
@@ -20,8 +20,8 @@
 +  return vu_with_nops (vu_bundle (0x2ff, lower), 1);
 +}
  
- /* Byte and halfword values live in whole VI registers; the VU has no
-    byte memory access.  */
+ #include "target-def.h"
+ 
 --- a/gcc/config/vu/vu.md
 +++ b/gcc/config/vu/vu.md
 @@ -215,6 +215,13 @@

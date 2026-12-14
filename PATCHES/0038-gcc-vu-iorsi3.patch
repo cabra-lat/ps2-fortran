@@ -1,6 +1,6 @@
 --- a/gcc/config/vu/vu.cc
 +++ b/gcc/config/vu/vu.cc
-@@ -709,6 +709,21 @@
+@@ -1554,6 +1554,22 @@
    return vu_with_nops (vu_bundle (0x2ff, lower), 1);
  }
  
@@ -19,9 +19,10 @@
 +  snprintf (vu_lbuf, sizeof vu_lbuf, "ior $vi%d, $vi%d, $vi%d", id, is, it);
 +  return vu_with_nops (vu_bundle (0x2ff, lower), 1);
 +}
++
+ #include "target-def.h"
  
- /* Byte and halfword values live in whole VI registers; the VU has no
-    byte memory access.  */
+ struct gcc_target targetm = TARGET_INITIALIZER;
 --- a/gcc/config/vu/vu.md
 +++ b/gcc/config/vu/vu.md
 @@ -222,6 +222,25 @@
