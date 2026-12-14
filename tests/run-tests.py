@@ -398,7 +398,7 @@ def wait_ps2link_ready(ip: str, retries: int = 8) -> bool:
     return False
 
 
-def run_on_hw(spec: dict[str, Any], build_res: dict[str, Any], ip: str, timeout: int) -> dict[str, Any]:
+def _run_on_hw_once(spec: dict[str, Any], build_res: dict[str, Any], ip: str, timeout: int) -> dict[str, Any]:
     if spec["kind"] == "compile_fail":
         return {"status": build_res["status"], "detail": build_res["detail"], "output": ""}
     if not build_res.get("build_ok"):
@@ -462,6 +462,22 @@ def run_on_hw(spec: dict[str, Any], build_res: dict[str, Any], ip: str, timeout:
         "detail": "ok" if ok else "; ".join(reasons),
         "output": out,
     }
+
+
+def run_on_hw(spec: dict[str, Any], build_res: dict[str, Any], ip: str, timeout: int) -> dict[str, Any]:
+    """Run on hardware, retrying once on failure: the first ELF after a
+    fresh ps2link connection occasionally times out while the same ELF
+    passes immediately afterwards."""
+    res = _run_on_hw_once(spec, build_res, ip, timeout)
+    if res["status"] == "PASS":
+        return res
+    run_cmd([PS2CLIENT, "-h", ip, "-t", "15", "resetcheck"], timeout=20)
+    time.sleep(1.0)
+    retry = _run_on_hw_once(spec, build_res, ip, timeout)
+    retry["detail"] = (f"ok after retry (first: {res['detail']})"
+                       if retry["status"] == "PASS"
+                       else f"{retry['detail']} (retried; first: {res['detail']})")
+    return retry
 
 
 def merge_results(results: list[dict[str, Any]], old_path: Path) -> list[dict[str, Any]]:

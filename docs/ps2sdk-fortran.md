@@ -76,6 +76,25 @@ viable; what is still unproven is a real EE/VU overlap win.
 A 32-kernel queued chain overlapping 8 EE chunks still measures overlap
 1.00 (VU1 531 us, EE 1167 us, pipelined 1703 us ~= the sum): the two
 units do not overlap in wall-clock terms in this setup.
+A kernel that READS the window at TOPS sees zeros (and the buffers keep
+stale data), while a write-only kernel sees kick k's data at TOPS: a VU
+read of the buffer being streamed stalls the VIF unpack.  A usable
+double-buffered kernel must therefore consume the PREVIOUS buffer (the
+one TOPS pointed to before the swap) - the exact protocol still needs a
+careful hardware study.
+Working protocol (from examples/vu1_demo/src/vu1_lit3d.vsm, the
+HW-validated reference): globals are unpacked once at fixed addresses
+with dbl_buf=0; per-batch data is unpacked with dbl_buf=1; the kernel
+starts with one XTOP into a VI register and does every per-batch read
+and write at base+offset; the EE queues all batches without waiting and
+the VIF/VU pipeline them.  Isolated probes of TOPS from a kernel are
+still inconsistent (reads returned 0 while the EE saw the data), likely
+because the EE window view also changes in double-buffer mode - treat
+the demo as the reference, not an isolated probe.
+A queued-chain pipeline probe (four batches, kernel reading at XTOP) runs
+the kernel once per batch but the EE-visible counter ended at an
+unexplained value (0x8000043C) and the buffer echoes read zero, so the
+pipeline test is not validated yet.
 
 ## Using `ps2sdk-fortran` in Your Own Pure-Fortran Project
 

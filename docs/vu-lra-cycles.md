@@ -103,3 +103,31 @@ check" (2018).
   only when `best_class` is VI) does not help either: the cycling pseudo
   is an LRA-created reload register, created after IRA, so allocno-class
   steering cannot reach it.  Reverted.
+- Removing the cross-file VI<->VF alternatives from `movsi_internal`
+  (leaving only `q<-q`, `v<-v` plus the memory move patterns, so LRA
+  must route cross-file moves through memory) still ICEs on the same
+  loop.  Reverted; the VU compiler was rebuilt from the restored tree.
+- Retried the class-design option with the current code (integer modes
+  banned from VF, `movsi_internal` limited to VI): the ICE remains - the
+  chain is now all-VI but still endless, because LRA keeps reloading the
+  destination pseudo of each write-back.  Simple kernels still compile,
+  so the restriction is not obviously harmful, but it fixes nothing and
+  was reverted.
+- Minimal reproducer (2026-12-13): a two-loop axpy where the strided
+  branch computes negative starting indices with a libcall:
+  `ix = 1 - (n - 1) * incx` and `iy = 1 - (n - 1) * incy`.
+  - The two loops alone compile; each loop alone compiles.
+  - Removing the negative-index lines avoids the ICE; replacing `*` with
+    `/` (another libcall) still ICEs; replacing the multiply with an
+    ordinary external call does NOT ICE.
+  - So the trigger is a libcall's hard-register expansion (mul/div) under
+    the two-loop pressure, not the arithmetic itself.
+  - `-O1` and `-O2` both ICE; `-fno-lra-remat`,
+    `-fira-algorithm=priority`, `-fira-region=all`,
+    `-fno-ira-hoist-pressure`, `-fno-schedule-insns2`,
+    `--param ira-max-loops-num=0` and `-fno-ipa-icf` do not avoid it.
+- The MIPS-style allocno-class hook, corrected for the real class names
+  (`allocno_class == ALL_REGS -> GENERAL_REGS` for integer modes; the
+  earlier attempt compared against `VI_REGS`, which never matches since
+  the constraint class is `GENERAL_REGS`), still ICEs on the minimal
+  testcase.  Reverted.
