@@ -455,6 +455,33 @@
       ]
     },
     {
+      "name": "test_vu0_cstalign",
+      "kind": "runtime",
+      "sources": [
+        "tests/common/ps2_test_io.f90",
+        "tests/src/test_vu0_cstalign.f90"
+      ],
+      "mode": "default",
+      "math": "cop2",
+      "extra_flags": [
+        "-O3",
+        "-mvu0",
+        "-funroll-loops"
+      ],
+      "expect_objdump_substrings": [
+        "lqc2",
+        "vmul.xyzw",
+        "vadd.xyzw"
+      ],
+      "expect_marker": "__PS2_DONE__ 0",
+      "expect_substrings": [
+        "SUMMARY failures=0"
+      ],
+      "forbid_substrings": [
+        "FAIL "
+      ]
+    },
+    {
       "name": "test_vu0_vu1_pipeline",
       "kind": "runtime",
       "sources": [
