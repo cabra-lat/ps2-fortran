@@ -151,3 +151,6 @@ check" (2018).
   and the reload chain grows until the limit.  The fix therefore has to
   change the hard register/class decision (IRA side) or teach LRA to
   spill the destination instead of chaining copies - a core-LRA change.
+- The GCC checkout is a shallow single-commit clone, so upstream history
+  cannot be searched for prior LRA cycle fixes; the remaining route is a
+  deliberate core-LRA change reviewed against the LRA internals docs.
