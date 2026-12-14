@@ -31,9 +31,11 @@ iterations and works on 16-bit operands.  A 32-bit multiply is not
 possible with plain integer ops - options: a 16-bit multiply, or use
 the VF float multiply for operands that are exactly representable.
 
-SImode bitwise AND used to lower to a `__andsi3` libcall that libgcc
-does not provide for `vu-elf`; `PATCHES/0037` adds the `iand` pattern
-(encoding verified against the ISA oracle).
+SImode bitwise AND and OR used to lower to `__andsi3`/`__iorsi3` libcalls
+that libgcc does not provide for `vu-elf`; `PATCHES/0037` and `0038` add
+the `iand` and `ior` patterns plus a `xorsi3` expander (`(a|b)-(a&b)`),
+with encodings verified against the ISA oracle.  Variable arithmetic
+shifts still become libcalls - the VU has no variable-shift instruction.
 
 ## 4. LRA reload cycles on complex vectorized loops
 

@@ -52,49 +52,36 @@ data, and `MSCAL` (start the microprogram).  `vu1_submit` sends it;
   work with a single buffer.
 - Every wait in the runtime is bounded; a stuck VIF1/VU reports a status
   instead of hanging the console.
+Measured on hardware (2026-12-13) with `ps2_vu1_init_double_buffer (16, 496)`
+and `dbl_buf=.true.` kicks:
 
-Measured on hardware (2026-12-13): with
-`ps2_vu1_init_double_buffer (16, 496)` and repeated `dbl_buf=.true.`
-kicks, `XTOP` alternates exactly between 16 and 512 (`BASE` and
-`BASE+OFST`), and the kernel that runs for kick k sees kick k's data at
-TOPS.  A kernel must consume the window through `XTOP` at entry and must
-not read the window while the stream is active (that stalled the VIF
-handshake in one probe).  A VU microprogram does stop at its E-bit end
-(a counter kernel ran exactly once), and the VIF DMA chain completion is
-not a VU-completion signal.  Open anomaly: a single chain queuing two
-(unpack dbl_buf, MSCAL) pairs executed the kernel hundreds of times
-instead of twice - the VIF/VU restart handshake needs more work.
-Re-testing with runtime-only kernel addresses (literal addresses can be
-folded as byte displacements, see vu-gcc-target.md) showed that TOPS is
-sticky: VU1 state survives ps2link resets, so a probe can start with
-TOPS pointing at a previously used buffer.  `ps2_vu1_init_double_buffer` now
-resets VU1 first (`ps2_vu1_reset`), which makes the probes deterministic:
-TOPS alternates 16/512 and the data of kick k is always at TOPS.  With that,
-queued (unpack dbl_buf, MSCAL) pairs execute the kernel exactly once each
-(1 pair -> 1 run, 2 pairs -> 2 runs), so the double-buffer pipeline is
-viable; what is still unproven is a real EE/VU overlap win.
-A 32-kernel queued chain overlapping 8 EE chunks still measures overlap
-1.00 (VU1 531 us, EE 1167 us, pipelined 1703 us ~= the sum): the two
-units do not overlap in wall-clock terms in this setup.
-A kernel that READS the window at TOPS sees zeros (and the buffers keep
-stale data), while a write-only kernel sees kick k's data at TOPS: a VU
-read of the buffer being streamed stalls the VIF unpack.  A usable
-double-buffered kernel must therefore consume the PREVIOUS buffer (the
-one TOPS pointed to before the swap) - the exact protocol still needs a
-careful hardware study.
+- `XTOP` alternates exactly between 16 and 512 (`BASE` and `BASE+OFST`),
+  and the kernel for kick k sees kick k's data at TOPS.  VU1 state (TOPS)
+  is sticky across program runs and ps2link resets, so
+  `ps2_vu1_init_double_buffer` resets VU1 first (`ps2_vu1_reset`); with
+  that the probes are deterministic.
+- A microprogram stops at its E-bit end (a counter kernel ran exactly
+  once), while the VIF DMA chain completes before the VU stops: chain
+  completion is not a VU-completion signal; a kernel-written result
+  sentinel is.
+- Queued (unpack dbl_buf, MSCAL) pairs are not yet understood:
+  a single kick of an XTOP kernel runs exactly once, but queuing 4 or 32
+  pairs leaves the counter at 829-831 in every configuration - nearly
+  independent of the batch count - so the VU is restarted repeatedly
+  while the chain is active (MSCAL does not wait for a running VU, and a
+  longer kernel does not change it).  A batch pipeline needs a real
+  completion protocol, not just queueing.  Practical guidance for
+  now: one kernel per DMA chain (the pattern all the working VU1 tests
+  use), with the EE waiting on a kernel-written sentinel between kicks.
+- EE/VU overlap still measures 1.00: a 32-kernel queued chain next to 8
+  EE chunks costs 531 + 1167 us versus 1703 us pipelined, i.e. the sum.
+
 Working protocol (from examples/vu1_demo/src/vu1_lit3d.vsm, the
-HW-validated reference): globals are unpacked once at fixed addresses
-with dbl_buf=0; per-batch data is unpacked with dbl_buf=1; the kernel
-starts with one XTOP into a VI register and does every per-batch read
-and write at base+offset; the EE queues all batches without waiting and
-the VIF/VU pipeline them.  Isolated probes of TOPS from a kernel are
-still inconsistent (reads returned 0 while the EE saw the data), likely
-because the EE window view also changes in double-buffer mode - treat
-the demo as the reference, not an isolated probe.
-A queued-chain pipeline probe (four batches, kernel reading at XTOP) runs
-the kernel once per batch but the EE-visible counter ended at an
-unexplained value (0x8000043C) and the buffer echoes read zero, so the
-pipeline test is not validated yet.
+HW-validated reference): unpack globals once at fixed addresses with
+dbl_buf=0; unpack per-batch data with dbl_buf=1; the kernel starts with
+one XTOP into a VI register and does every per-batch read/write at
+base+offset; the EE queues all batches without waiting and the VIF/VU
+pipeline them.
 
 ## Using `ps2sdk-fortran` in Your Own Pure-Fortran Project
 

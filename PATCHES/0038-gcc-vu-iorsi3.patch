@@ -1,0 +1,62 @@
+--- a/gcc/config/vu/vu.cc
++++ b/gcc/config/vu/vu.cc
+@@ -709,6 +709,21 @@
+   return vu_with_nops (vu_bundle (0x2ff, lower), 1);
+ }
+ 
++const char *
++vu_emit_ior (rtx d, rtx s, rtx t)
++{
++  vu_lo_write (d);
++  vu_lo_read (s);
++  vu_lo_read (t);
++  int id = vu_vino (d), is = vu_vino (s), it = vu_vino (t);
++  unsigned int lower = 0x80000000u | ((unsigned int) it << 16)
++		       | ((unsigned int) is << 11) | ((unsigned int) id << 6)
++		       | 0x35;
++
++  snprintf (vu_ubuf, sizeof vu_ubuf, "nop");
++  snprintf (vu_lbuf, sizeof vu_lbuf, "ior $vi%d, $vi%d, $vi%d", id, is, it);
++  return vu_with_nops (vu_bundle (0x2ff, lower), 1);
++}
+ 
+ /* Byte and halfword values live in whole VI registers; the VU has no
+    byte memory access.  */
+--- a/gcc/config/vu/vu.md
++++ b/gcc/config/vu/vu.md
+@@ -222,6 +222,25 @@
+   ""
+   "* return vu_emit_iand (operands[0], operands[1], operands[2]);")
+ 
++(define_insn "iorsi3"
++  [(set (match_operand:SI 0 "register_operand" "=q")
++	(ior:SI (match_operand:SI 1 "register_operand" "q")
++		(match_operand:SI 2 "register_operand" "q")))]
++  ""
++  "* return vu_emit_ior (operands[0], operands[1], operands[2]);")
++
++;; The VU has no IXOR: a ^ b == (a | b) - (a & b).
++(define_expand "xorsi3"
++  [(set (match_dup 3)
++	(ior:SI (match_operand:SI 1 "register_operand")
++		(match_operand:SI 2 "register_operand")))
++   (set (match_dup 4)
++	(and:SI (match_dup 1) (match_dup 2)))
++   (set (match_operand:SI 0 "register_operand")
++	(minus:SI (match_dup 3) (match_dup 4)))]
++  ""
++  "operands[3] = gen_reg_rtx (SImode); operands[4] = gen_reg_rtx (SImode);")
++
+ (define_insn "nop"
+   [(unspec_volatile [(const_int 0)] UNSPECV_NOP)]
+   ""
+--- a/gcc/config/vu/vu-protos.h
++++ b/gcc/config/vu/vu-protos.h
+@@ -40,6 +40,7 @@
+ extern const char *vu_emit_move (rtx, rtx);
+ extern const char *vu_emit_iadd (rtx, rtx, rtx);
+ extern const char *vu_emit_iand (rtx, rtx, rtx);
++extern const char *vu_emit_ior (rtx, rtx, rtx);
+ extern const char *vu_emit_movsi (rtx, rtx, int);
+ extern const char *vu_emit_movqi (rtx, rtx);
+ extern const char *vu_emit_iaddiu (rtx, rtx, rtx);

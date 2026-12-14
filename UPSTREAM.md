@@ -42,6 +42,7 @@ All modifications to third-party trees (GNU GCC 15.2.0 and `ps2dev/ps2sdk`) live
 | [`PATCHES/0035-gcc-vu-v4sf-move-alternatives.patch`](PATCHES/0035-gcc-vu-v4sf-move-alternatives.patch) | `gcc/config/vu/vu.cc`, `vu.md`, `vu-protos.h` | Unifies the `V4SF` moves into one pattern with memory alternatives, removing LRA reload cycles for vectorized loops. | `ps2dev`-local `vu-elf` target. |
 | [`PATCHES/0036-gcc-vu-xtop-builtin.patch`](PATCHES/0036-gcc-vu-xtop-builtin.patch) | `gcc/config/vu/vu.cc`, `vu.md`, `vu-protos.h` | Adds the `XTOP` instruction pattern and `__builtin_vu_xtop()` so kernels fed by a VIF1 double-buffered unpack can follow the buffer swap. | `ps2dev`-local `vu-elf` target. |
 | [`PATCHES/0037-gcc-vu-andsi3.patch`](PATCHES/0037-gcc-vu-andsi3.patch) | `gcc/config/vu/vu.cc`, `vu.md`, `vu-protos.h` | Adds the SImode `iand` pattern (previously a `__andsi3` libcall that libgcc does not provide for `vu-elf`). | `ps2dev`-local `vu-elf` target. |
+| [`PATCHES/0038-gcc-vu-iorsi3.patch`](PATCHES/0038-gcc-vu-iorsi3.patch) | `gcc/config/vu/vu.cc`, `vu.md`, `vu-protos.h` | Adds the SImode `ior` pattern and a `xorsi3` expander as `(a | b) - (a & b)` (previously `__iorsi3`/`__xorsi3` libcalls that libgcc does not provide for `vu-elf`). | `ps2dev`-local `vu-elf` target. |
 
 ## PS2SDK (`PATCHES/ps2sdk/`)
 

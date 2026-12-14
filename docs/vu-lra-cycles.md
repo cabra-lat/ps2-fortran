@@ -131,3 +131,12 @@ check" (2018).
   earlier attempt compared against `VI_REGS`, which never matches since
   the constraint class is `GENERAL_REGS`), still ICEs on the minimal
   testcase.  Reverted.
+- Workaround: `-Og` compiles the minimal testcase (and the full
+  extra.f90) without the ICE; `-O1`, `-O2`, `-O3` and `-Os` all ICE.
+  The pseudo at fault (`r169`) has several allocnos across loops
+  (`a7 (r169,l0)` etc.), so one region can end up with a VF register
+  while another use needs VI.
+- Pinning every SImode pseudo used in a memory address to VI (via a
+  TARGET_IRA_CHANGE_PSEUDO_ALLOCNO_CLASS hook scanning the insns) makes
+  things worse: even the working BLAS kernel ICEs, whether applied to
+  all such pseudos or only to ALL_REGS allocnos.  Reverted.
