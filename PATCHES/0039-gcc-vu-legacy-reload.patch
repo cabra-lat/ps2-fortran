@@ -1,0 +1,21 @@
+--- a/gcc/config/vu/vu.cc
++++ b/gcc/config/vu/vu.cc
+@@ -1538,6 +1538,18 @@
+ #undef TARGET_EXPAND_BUILTIN
+ #define TARGET_EXPAND_BUILTIN vu_expand_builtin
+ 
++/* Use the legacy reload pass instead of LRA: LRA cycles on spilled
++   SImode write-backs for this asymmetric register file
++   (docs/vu-lra-cycles.md).  */
++static bool
++vu_lra_p (void)
++{
++  return false;
++}
++
++#undef TARGET_LRA_P
++#define TARGET_LRA_P vu_lra_p
++
+ const char *
+ vu_emit_iand (rtx d, rtx s, rtx t)
+ {

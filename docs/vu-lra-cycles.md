@@ -1,7 +1,12 @@
 # LRA reload cycles on the VU target
 
-Status: open.  Complex vectorized loops (e.g. saxpy with a broadcast
-scalar over three arrays) ICE with
+Status: worked around by `PATCHES/0039` - the VU target uses the legacy
+reload pass instead of LRA (TARGET_LRA_P = false), which compiles the
+previously failing kernels and is verified numerically on hardware by
+`test_vu1_reload`.  The deeper LRA redesign below remains open.
+
+Complex vectorized loops (e.g. saxpy with a broadcast
+scalar over three arrays) ICEd with
 
     maximum number of generated reload insns per insn achieved (90)
 

@@ -28,6 +28,7 @@ CASES=(
   "pipeline.c test_vu0_vu1_pipeline.f90 -O2"
   "saxpyk.c test_vu1_blas.f90 -O2"
   "sdotk.c test_vu1_blas_dot.f90 -O2"
+  "mulaxpyk.c test_vu1_reload.f90 -O2"
 )
 
 for entry in "${CASES[@]}"; do
