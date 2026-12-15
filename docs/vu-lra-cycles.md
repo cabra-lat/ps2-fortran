@@ -154,3 +154,9 @@ check" (2018).
 - The GCC checkout is a shallow single-commit clone, so upstream history
   cannot be searched for prior LRA cycle fixes; the remaining route is a
   deliberate core-LRA change reviewed against the LRA internals docs.
+- Adding a memory alternative to `movsi_internal` (store, `=m,q`) so the
+  "Spill pseudo into memory" path becomes reachable did not change the
+  ICE: the alternative is usable (normal stores still work without the
+  separate `movsi_store`), but it is not considered for the cycling
+  write-back insn (no `alt=4` in the LRA dump).  Inconclusive and
+  reverted; investigating further needs more LRA instrumentation.
