@@ -138,7 +138,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r252 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 149:   (0) v  (1) v
             0 Operand reload: losers++
@@ -149,7 +149,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r252 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 149:   (0) v  (1) q
             0 Operand reload: losers++
@@ -172,7 +172,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r253 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 150:   (0) q  (1) v
             0 Operand reload: losers++
@@ -194,7 +194,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r254 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 151:   (0) v  (1) v
             0 Operand reload: losers++
@@ -205,7 +205,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r254 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 151:   (0) v  (1) q
             0 Operand reload: losers++
@@ -228,7 +228,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r255 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 152:   (0) q  (1) v
             0 Operand reload: losers++
@@ -250,7 +250,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r256 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 153:   (0) v  (1) v
             0 Operand reload: losers++
@@ -261,7 +261,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r256 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 153:   (0) v  (1) q
             0 Operand reload: losers++
@@ -284,7 +284,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r257 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 154:   (0) q  (1) v
             0 Operand reload: losers++
@@ -306,7 +306,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r258 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 155:   (0) v  (1) v
             0 Operand reload: losers++
@@ -317,7 +317,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r258 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 155:   (0) v  (1) q
             0 Operand reload: losers++
@@ -340,7 +340,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r259 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 156:   (0) q  (1) v
             0 Operand reload: losers++
@@ -362,7 +362,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r260 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 157:   (0) v  (1) v
             0 Operand reload: losers++
@@ -373,7 +373,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r260 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 157:   (0) v  (1) q
             0 Operand reload: losers++
@@ -396,7 +396,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r261 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 158:   (0) q  (1) v
             0 Operand reload: losers++
@@ -418,7 +418,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r262 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 159:   (0) v  (1) v
             0 Operand reload: losers++
@@ -429,7 +429,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r262 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 159:   (0) v  (1) q
             0 Operand reload: losers++
@@ -452,7 +452,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r263 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 160:   (0) q  (1) v
             0 Operand reload: losers++
@@ -474,7 +474,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r264 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 161:   (0) v  (1) v
             0 Operand reload: losers++
@@ -485,7 +485,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r264 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 161:   (0) v  (1) q
             0 Operand reload: losers++
@@ -508,7 +508,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r265 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 162:   (0) q  (1) v
             0 Operand reload: losers++
@@ -530,7 +530,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r266 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 163:   (0) v  (1) v
             0 Operand reload: losers++
@@ -541,7 +541,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r266 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 163:   (0) v  (1) q
             0 Operand reload: losers++
@@ -564,7 +564,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r267 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 164:   (0) q  (1) v
             0 Operand reload: losers++
@@ -586,7 +586,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r268 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 165:   (0) v  (1) v
             0 Operand reload: losers++
@@ -597,7 +597,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r268 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 165:   (0) v  (1) q
             0 Operand reload: losers++
@@ -620,7 +620,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r269 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 166:   (0) q  (1) v
             0 Operand reload: losers++
@@ -642,7 +642,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r270 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 167:   (0) v  (1) v
             0 Operand reload: losers++
@@ -653,7 +653,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r270 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 167:   (0) v  (1) q
             0 Operand reload: losers++
@@ -676,7 +676,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r271 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 168:   (0) q  (1) v
             0 Operand reload: losers++
@@ -698,7 +698,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r272 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 169:   (0) v  (1) v
             0 Operand reload: losers++
@@ -709,7 +709,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r272 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 169:   (0) v  (1) q
             0 Operand reload: losers++
@@ -732,7 +732,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r273 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 170:   (0) q  (1) v
             0 Operand reload: losers++
@@ -754,7 +754,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r274 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 171:   (0) v  (1) v
             0 Operand reload: losers++
@@ -765,7 +765,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r274 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 171:   (0) v  (1) q
             0 Operand reload: losers++
@@ -788,7 +788,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r275 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 172:   (0) q  (1) v
             0 Operand reload: losers++
@@ -810,7 +810,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r276 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 173:   (0) v  (1) v
             0 Operand reload: losers++
@@ -821,7 +821,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r276 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 173:   (0) v  (1) q
             0 Operand reload: losers++
@@ -844,7 +844,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r277 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 174:   (0) q  (1) v
             0 Operand reload: losers++
@@ -866,7 +866,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r278 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 175:   (0) v  (1) v
             0 Operand reload: losers++
@@ -877,7 +877,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r278 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 175:   (0) v  (1) q
             0 Operand reload: losers++
@@ -900,7 +900,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r279 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 176:   (0) q  (1) v
             0 Operand reload: losers++
@@ -922,7 +922,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r280 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 177:   (0) v  (1) v
             0 Operand reload: losers++
@@ -933,7 +933,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r280 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 177:   (0) v  (1) q
             0 Operand reload: losers++
@@ -956,7 +956,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r281 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 178:   (0) q  (1) v
             0 Operand reload: losers++
@@ -978,7 +978,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r282 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 179:   (0) v  (1) v
             0 Operand reload: losers++
@@ -989,7 +989,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r282 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 179:   (0) v  (1) q
             0 Operand reload: losers++
@@ -1012,7 +1012,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r283 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 180:   (0) q  (1) v
             0 Operand reload: losers++
@@ -1034,7 +1034,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r284 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 181:   (0) v  (1) v
             0 Operand reload: losers++
@@ -1045,7 +1045,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r284 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 181:   (0) v  (1) q
             0 Operand reload: losers++
@@ -1068,7 +1068,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r285 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 182:   (0) q  (1) v
             0 Operand reload: losers++
@@ -1090,7 +1090,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r286 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 183:   (0) v  (1) v
             0 Operand reload: losers++
@@ -1101,7 +1101,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r286 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 183:   (0) v  (1) q
             0 Operand reload: losers++
@@ -1124,7 +1124,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r287 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 184:   (0) q  (1) v
             0 Operand reload: losers++
@@ -1146,7 +1146,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r288 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 185:   (0) v  (1) v
             0 Operand reload: losers++
@@ -1157,7 +1157,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r288 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 185:   (0) v  (1) q
             0 Operand reload: losers++
@@ -1180,7 +1180,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r289 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 186:   (0) q  (1) v
             0 Operand reload: losers++
@@ -1202,7 +1202,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r290 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 187:   (0) v  (1) v
             0 Operand reload: losers++
@@ -1213,7 +1213,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r290 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 187:   (0) v  (1) q
             0 Operand reload: losers++
@@ -1236,7 +1236,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r291 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 188:   (0) q  (1) v
             0 Operand reload: losers++
@@ -1258,7 +1258,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r292 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 189:   (0) v  (1) v
             0 Operand reload: losers++
@@ -1269,7 +1269,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r292 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 189:   (0) v  (1) q
             0 Operand reload: losers++
@@ -1292,7 +1292,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r293 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 190:   (0) q  (1) v
             0 Operand reload: losers++
@@ -1314,7 +1314,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r294 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 191:   (0) v  (1) v
             0 Operand reload: losers++
@@ -1325,7 +1325,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r294 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 191:   (0) v  (1) q
             0 Operand reload: losers++
@@ -1348,7 +1348,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r295 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 192:   (0) q  (1) v
             0 Operand reload: losers++
@@ -1370,7 +1370,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r296 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 193:   (0) v  (1) v
             0 Operand reload: losers++
@@ -1381,7 +1381,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r296 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 193:   (0) v  (1) q
             0 Operand reload: losers++
@@ -1404,7 +1404,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r297 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 194:   (0) q  (1) v
             0 Operand reload: losers++
@@ -1426,7 +1426,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r298 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 195:   (0) v  (1) v
             0 Operand reload: losers++
@@ -1437,7 +1437,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r298 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 195:   (0) v  (1) q
             0 Operand reload: losers++
@@ -1460,7 +1460,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r299 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 196:   (0) q  (1) v
             0 Operand reload: losers++
@@ -1482,7 +1482,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r300 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 197:   (0) v  (1) v
             0 Operand reload: losers++
@@ -1493,7 +1493,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r300 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 197:   (0) v  (1) q
             0 Operand reload: losers++
@@ -1516,7 +1516,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r301 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 198:   (0) q  (1) v
             0 Operand reload: losers++
@@ -1538,7 +1538,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r302 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 199:   (0) v  (1) v
             0 Operand reload: losers++
@@ -1549,7 +1549,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r302 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 199:   (0) v  (1) q
             0 Operand reload: losers++
@@ -1572,7 +1572,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r303 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 200:   (0) q  (1) v
             0 Operand reload: losers++
@@ -1594,7 +1594,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r304 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 201:   (0) v  (1) v
             0 Operand reload: losers++
@@ -1605,7 +1605,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r304 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 201:   (0) v  (1) q
             0 Operand reload: losers++
@@ -1628,7 +1628,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r305 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 202:   (0) q  (1) v
             0 Operand reload: losers++
@@ -1650,7 +1650,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r306 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 203:   (0) v  (1) v
             0 Operand reload: losers++
@@ -1661,7 +1661,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r306 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 203:   (0) v  (1) q
             0 Operand reload: losers++
@@ -1684,7 +1684,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r307 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 204:   (0) q  (1) v
             0 Operand reload: losers++
@@ -1706,7 +1706,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r308 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 205:   (0) v  (1) v
             0 Operand reload: losers++
@@ -1717,7 +1717,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r308 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 205:   (0) v  (1) q
             0 Operand reload: losers++
@@ -1740,7 +1740,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r309 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 206:   (0) q  (1) v
             0 Operand reload: losers++
@@ -1762,7 +1762,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r310 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 207:   (0) v  (1) v
             0 Operand reload: losers++
@@ -1773,7 +1773,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r310 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 207:   (0) v  (1) q
             0 Operand reload: losers++
@@ -1796,7 +1796,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r311 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 208:   (0) q  (1) v
             0 Operand reload: losers++
@@ -1818,7 +1818,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r312 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 209:   (0) v  (1) v
             0 Operand reload: losers++
@@ -1829,7 +1829,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r312 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 209:   (0) v  (1) q
             0 Operand reload: losers++
@@ -1852,7 +1852,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r313 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 210:   (0) q  (1) v
             0 Operand reload: losers++
@@ -1874,7 +1874,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r314 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 211:   (0) v  (1) v
             0 Operand reload: losers++
@@ -1885,7 +1885,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r314 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 211:   (0) v  (1) q
             0 Operand reload: losers++
@@ -1908,7 +1908,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r315 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 212:   (0) q  (1) v
             0 Operand reload: losers++
@@ -1930,7 +1930,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r316 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 213:   (0) v  (1) v
             0 Operand reload: losers++
@@ -1941,7 +1941,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r316 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 213:   (0) v  (1) q
             0 Operand reload: losers++
@@ -1964,7 +1964,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r317 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 214:   (0) q  (1) v
             0 Operand reload: losers++
@@ -1986,7 +1986,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r318 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 215:   (0) v  (1) v
             0 Operand reload: losers++
@@ -1997,7 +1997,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r318 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 215:   (0) v  (1) q
             0 Operand reload: losers++
@@ -2020,7 +2020,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r319 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 216:   (0) q  (1) v
             0 Operand reload: losers++
@@ -2042,7 +2042,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r320 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 217:   (0) v  (1) v
             0 Operand reload: losers++
@@ -2053,7 +2053,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r320 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 217:   (0) v  (1) q
             0 Operand reload: losers++
@@ -2076,7 +2076,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r321 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 218:   (0) q  (1) v
             0 Operand reload: losers++
@@ -2098,7 +2098,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r322 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 219:   (0) v  (1) v
             0 Operand reload: losers++
@@ -2109,7 +2109,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r322 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 219:   (0) v  (1) q
             0 Operand reload: losers++
@@ -2132,7 +2132,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r323 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 220:   (0) q  (1) v
             0 Operand reload: losers++
@@ -2154,7 +2154,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r324 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 221:   (0) v  (1) v
             0 Operand reload: losers++
@@ -2165,7 +2165,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r324 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 221:   (0) v  (1) q
             0 Operand reload: losers++
@@ -2188,7 +2188,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r325 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 222:   (0) q  (1) v
             0 Operand reload: losers++
@@ -2210,7 +2210,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r326 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 223:   (0) v  (1) v
             0 Operand reload: losers++
@@ -2221,7 +2221,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r326 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 223:   (0) v  (1) q
             0 Operand reload: losers++
@@ -2244,7 +2244,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r327 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 224:   (0) q  (1) v
             0 Operand reload: losers++
@@ -2266,7 +2266,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r328 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 225:   (0) v  (1) v
             0 Operand reload: losers++
@@ -2277,7 +2277,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r328 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 225:   (0) v  (1) q
             0 Operand reload: losers++
@@ -2300,7 +2300,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r329 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 226:   (0) q  (1) v
             0 Operand reload: losers++
@@ -2322,7 +2322,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r330 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 227:   (0) v  (1) v
             0 Operand reload: losers++
@@ -2333,7 +2333,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r330 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 227:   (0) v  (1) q
             0 Operand reload: losers++
@@ -2356,7 +2356,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r331 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 228:   (0) q  (1) v
             0 Operand reload: losers++
@@ -2378,7 +2378,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r332 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 229:   (0) v  (1) v
             0 Operand reload: losers++
@@ -2389,7 +2389,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r332 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 229:   (0) v  (1) q
             0 Operand reload: losers++
@@ -2412,7 +2412,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r333 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 230:   (0) q  (1) v
             0 Operand reload: losers++
@@ -2434,7 +2434,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r334 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 231:   (0) v  (1) v
             0 Operand reload: losers++
@@ -2445,7 +2445,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r334 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 231:   (0) v  (1) q
             0 Operand reload: losers++
@@ -2468,7 +2468,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r335 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 232:   (0) q  (1) v
             0 Operand reload: losers++
@@ -2490,7 +2490,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r336 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 233:   (0) v  (1) v
             0 Operand reload: losers++
@@ -2501,7 +2501,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r336 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 233:   (0) v  (1) q
             0 Operand reload: losers++
@@ -2524,7 +2524,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r337 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 234:   (0) q  (1) v
             0 Operand reload: losers++
@@ -2546,7 +2546,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r338 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 235:   (0) v  (1) v
             0 Operand reload: losers++
@@ -2557,7 +2557,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r338 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 235:   (0) v  (1) q
             0 Operand reload: losers++
@@ -2580,7 +2580,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r339 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 236:   (0) q  (1) v
             0 Operand reload: losers++
@@ -2602,7 +2602,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r340 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=1 of insn 237:   (0) v  (1) v
             0 Operand reload: losers++
@@ -2613,7 +2613,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Operand reload: losers++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r340 cl=2 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=613,losers=2,rld_nregs=2
          Considering alt=3 of insn 237:   (0) v  (1) q
             0 Operand reload: losers++
@@ -2636,7 +2636,7 @@ Changing pseudo 203 in operand 1 of insn 26 on equiv [$vi13:SI+0xd0]
             0 Operand reload: losers++
             0 Non input pseudo reload: reject++
             1 Non pseudo reload: reject++
-            Cycle danger: overall += LRA_MAX_REJECT op0=r169 cl=0 hard=-1 op1=r341 cl=1 hard=-1
+            Cycle danger: overall += LRA_MAX_REJECT
           overall=608,losers=1,rld_nregs=1
          Considering alt=2 of insn 238:   (0) q  (1) v
             0 Operand reload: losers++
@@ -2847,7 +2847,7 @@ Dataflow summary:
         (nil)))
 (call_insn/u 61 60 137 8 (parallel [
             (set (reg:SI 130 $vi2)
-                (call (mem:SI (symbol_ref:SI ("__mulsi3") [flags 0x41]  <function_decl 0x7066f16a6c00 __mulsi3>) [0  S4 A8])
+                (call (mem:SI (symbol_ref:SI ("__mulsi3") [flags 0x41]  <function_decl 0x7927808a6c00 __mulsi3>) [0  S4 A8])
                     (const_int 0 [0])))
             (clobber (reg:SI 143 $vi15))
         ]) ".build/lra-min/v6.f90":13:42 discrim 1 7 {call_value_internal}
@@ -3191,7 +3191,7 @@ Dataflow summary:
         (nil)))
 (call_insn/u 79 78 138 11 (parallel [
             (set (reg:SI 130 $vi2)
-                (call (mem:SI (symbol_ref:SI ("__mulsi3") [flags 0x41]  <function_decl 0x7066f16a6c00 __mulsi3>) [0  S4 A8])
+                (call (mem:SI (symbol_ref:SI ("__mulsi3") [flags 0x41]  <function_decl 0x7927808a6c00 __mulsi3>) [0  S4 A8])
                     (const_int 0 [0])))
             (clobber (reg:SI 143 $vi15))
         ]) ".build/lra-min/v6.f90":15:42 discrim 1 7 {call_value_internal}

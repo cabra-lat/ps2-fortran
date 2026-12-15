@@ -163,3 +163,8 @@ check" (2018).
 - `TARGET_SECONDARY_MEMORY_NEEDED` (VI<->VF SImode moves through memory)
   also leaves the ICE unchanged, and would pessimize the working
   MTIR/MFIR moves.  Reverted.
+- Re-attempted the memory alternative on `movsi_internal` (with a
+  verified 5-alternative pattern): basic stores then ICE in
+  `extract_insn`, and LRA never considers the memory alternative for the
+  cycling insn.  The approach is unworkable as implemented; reverted and
+  the VU compiler rebuilt from the chain state.
