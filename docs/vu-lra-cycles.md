@@ -160,3 +160,6 @@ check" (2018).
   separate `movsi_store`), but it is not considered for the cycling
   write-back insn (no `alt=4` in the LRA dump).  Inconclusive and
   reverted; investigating further needs more LRA instrumentation.
+- `TARGET_SECONDARY_MEMORY_NEEDED` (VI<->VF SImode moves through memory)
+  also leaves the ICE unchanged, and would pessimize the working
+  MTIR/MFIR moves.  Reverted.
