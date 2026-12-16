@@ -59,7 +59,10 @@ and `dbl_buf=.true.` kicks:
   and the kernel for kick k sees kick k's data at TOPS.  VU1 state (TOPS)
   is sticky across program runs and ps2link resets, so
   `ps2_vu1_init_double_buffer` resets VU1 first (`ps2_vu1_reset`); with
-  that the probes are deterministic.
+  that the probes are deterministic.  The OFFSET command sets
+  BASE := TOPS (ps2sdk), so the runtime now sends OFFSET before BASE and
+  the requested base is honoured (verified: windows 16/512 from the
+  second kick; the first kick can still observe the pre-swap TOPS).
 - A microprogram stops at its E-bit end (a counter kernel ran exactly
   once), while the VIF DMA chain completes before the VU stops: chain
   completion is not a VU-completion signal; a kernel-written result
