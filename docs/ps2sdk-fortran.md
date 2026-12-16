@@ -164,3 +164,9 @@ possible causes.
 The VIF microcode upload (MPG) does not write VU data memory even with
 double buffering configured (qwords 0..15 stay zero), so the counter
 anomaly is not upload clobbering either.
+
+Last handshake measurement: polling the last payload qword for a magic
+value is confounded by stale VU memory (it persists across runs), and
+even then the second payload word reads 0 - only the first unpack word is
+reliably visible to the VU before it reads.  A correct pipeline needs the
+VU-side completion signal documented in the EE manual.
