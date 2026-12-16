@@ -160,3 +160,7 @@ stack) the handshake kernel still reads back a value the EE never wrote
 view of data memory genuinely differs from the EE's window view in this
 setup, and no EE-side experiment I can construct distinguishes the
 possible causes.
+
+The VIF microcode upload (MPG) does not write VU data memory even with
+double buffering configured (qwords 0..15 stay zero), so the counter
+anomaly is not upload clobbering either.

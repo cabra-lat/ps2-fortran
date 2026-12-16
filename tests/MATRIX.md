@@ -48,4 +48,4 @@
 | `test_vu1_dblbuf` | runtime | default | 260684 B / 4210128 B | FAIL (8.02s) | NOT RUN (no PS2 BIOS / pcsx2) | missing marker '__PS2_DONE__ 0'; missing 'SUMMARY failures=0' |
 | `test_vu0_cstalign` | runtime | default | 255740 B / 4210304 B | PASS (0.21s) | NOT RUN (no PS2 BIOS / pcsx2) | ok |
 | `test_vu1_reload` | runtime | default | 263196 B / 4210160 B | PASS (0.19s) | NOT RUN (no PS2 BIOS / pcsx2) | ok |
-| `test_vu1_dblpipe` | runtime | default | 260900 B / 4210000 B | FAIL (0.51s) | NOT RUN (no PS2 BIOS / pcsx2) | missing 'SUMMARY failures=0'; forbidden 'FAIL ' present (retried; first: missing marker '__PS2_DONE__ 0'; missing 'SUMMARY failures=0') |
+| `test_vu1_dblpipe` | runtime | default | 260908 B / 4210000 B | FAIL (0.5s) | NOT RUN (no PS2 BIOS / pcsx2) | missing 'SUMMARY failures=0'; forbidden 'FAIL ' present (retried; first: missing marker '__PS2_DONE__ 0'; missing 'SUMMARY failures=0') |
