@@ -154,3 +154,9 @@ VU stored 1 at qword 0 - but that probe read a LITERAL address
 (`*(int *) 8`), which the backend can fold as a byte displacement
 (qword 0, lane z); so this is the documented literal-address trap, not a
 hardware disagreement, and the probe is invalid.
+With the counter moved to the low globals area (qword 10, away from the VU
+stack) the handshake kernel still reads back a value the EE never wrote
+(0x8000043C), so the divergence is not stack clobbering either: the VU's
+view of data memory genuinely differs from the EE's window view in this
+setup, and no EE-side experiment I can construct distinguishes the
+possible causes.
