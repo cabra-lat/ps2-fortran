@@ -74,6 +74,14 @@ converted to (qword, lane) while a register-held pointer value is taken
 as a qword index.  Prefer passing addresses as variables (not literals)
 when the qword interpretation matters.
 
+Root cause (2026-12-15): `vu_mem_off` splits a static `PLUS`
+offset as BYTES into a qword offset plus lane, while a constant
+address that was materialized in a register is used as a QWORD index.
+So `*(int *) 8` means qword 8 in one compile and qword 0 lane z in
+another.  A clean fix would canonicalize constant addresses to `(reg)`
+before the split, which is not structurally distinguishable at emit
+time, so it remains a documented ABI hazard.
+
 ## Calls and stack frames
 
 - Calls: direct `bal $vi15, target` and indirect `jalr $vi15, reg`;
