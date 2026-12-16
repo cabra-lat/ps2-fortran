@@ -76,9 +76,9 @@ and `dbl_buf=.true.` kicks:
 - Queued (unpack dbl_buf, MSCAL) pairs are not yet understood:
   a single kick of an XTOP kernel runs exactly once, but queuing 4 or 32
   pairs leaves the counter at 829-831 in every configuration - nearly
-  independent of the batch count - so the VU is restarted repeatedly
-  while the chain is active (MSCAL does not wait for a running VU, and a
-  longer kernel does not change it).  A batch pipeline needs a real
+  independent of the batch count.  Note that PS2Tek documents MSCAL as
+  stalling until the VU is finished, so the churn has another cause (the
+  counter is not a reliable run count).  A batch pipeline needs a real
   completion protocol, not just queueing.  Practical guidance for
   now: one kernel per DMA chain (the pattern all the working VU1 tests
   use), with the EE waiting on a kernel-written sentinel between kicks.
