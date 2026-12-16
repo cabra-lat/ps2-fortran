@@ -147,3 +147,6 @@ store is found nowhere in VU data memory - the kernel's view of the
 memory it can write is not the EE's 16 KB window.  This is the last fact
 I could establish by experiment; the mapping itself needs the VIF/VU
 documentation.
+An EE-side read-back check confirms the window itself is fine at every
+qword (0, 8, 16, 1000, 1010, 1023 all read back correctly), so the
+divergence is on the VU side.
