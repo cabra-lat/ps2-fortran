@@ -67,6 +67,9 @@ and `dbl_buf=.true.` kicks:
   VIF1_STAT bit 2 (VEW, E-bit wait) is the VIF's own "waiting for the VU"
   indication and the natural completion poll (bit 7 is DBF, the
   double-buffer flag; bits 8/9 are VSS/VFS - stopped by STOP/ForceBreak).
+  In practice VEW was never observed set (48 samples around kicks of
+  short and long kernels all read DBF only), so it is documented but
+  not yet usable as a completion signal.
 - Queued (unpack dbl_buf, MSCAL) pairs are not yet understood:
   a single kick of an XTOP kernel runs exactly once, but queuing 4 or 32
   pairs leaves the counter at 829-831 in every configuration - nearly
