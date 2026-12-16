@@ -149,4 +149,7 @@ I could establish by experiment; the mapping itself needs the VIF/VU
 documentation.
 An EE-side read-back check confirms the window itself is fine at every
 qword (0, 8, 16, 1000, 1010, 1023 all read back correctly), so the
-divergence is on the VU side.
+divergence is on the VU side.  A full-window scan after the kernel ran shows the
+VU stored 1 at qword 0: its read of qword 8 returned 0 although the EE
+wrote and reads back 1010 there.  So the VU and EE disagree about plain
+memory contents too, not just the double-buffered window.
