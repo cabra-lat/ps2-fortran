@@ -134,3 +134,9 @@ complex pipeline kernel - consistent with the VU and the EE disagreeing
 about the same window address under double buffering.  A robust pipeline test needs the
 VIF/VU handshake documented, so it was removed from the suite rather than
 left failing.
+Final pipeline attempt (memory handshake polling TOPS for the exact slot
+word): the kernel does run and publishes TOPS=0 for the first batch, but
+the counter word it updates reads back differently from the VU side than
+from the EE side - the VU's view of a high qword (1010) does not match
+the EE's writes to it.  Without the VIF double-buffer specification this
+cannot be resolved; the pipeline test stays out of the suite.
