@@ -6,7 +6,9 @@
 #define VIF1_STAT (*(volatile uint32_t *) 0x10003C00)
 #define VIF1_FBRST (*(volatile uint32_t *) 0x10003C10)
 
-/* VIF1_STAT: bit 7 is set when the VU is halted (measured on hardware).  */
+/* VIF1_STAT bits (PCSX2 Vif.h): 2 = VEW (E-bit wait, i.e. the VIF is
+   waiting for the VU), 7 = DBF (double-buffer flag), 8 = VSS (stopped by
+   STOP), 9 = VFS (stopped by ForceBreak).  */
 int32_t
 ps2_vu1_stat (void)
 {
@@ -22,12 +24,11 @@ ps2_vu1_force_break (void)
   int i;
 
   VIF1_FBRST = 2;			/* FBK: force break */
-  for (i = 0; i < 1000000 && (VIF1_STAT & 0x80) == 0; i++)
+  for (i = 0; i < 1000000 && (VIF1_STAT & 0x200) == 0; i++)
     ;
   VIF1_FBRST = 0;
-  /* Investigated in docs/vu-open-questions.md: bit 7 is not a reliable
-     halt indication, so the result is advisory.  */
-  return (VIF1_STAT & 0x80) ? 0 : -1;
+  /* VFS (bit 9) is set once the force break took effect.  */
+  return (VIF1_STAT & 0x200) ? 0 : -1;
 }
 
 /* Reset the VIF1/VU1 interface.  VU1 state (notably TOPS) survives program

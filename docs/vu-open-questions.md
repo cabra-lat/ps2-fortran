@@ -72,9 +72,12 @@ a VU1 kernel cost the same as alone.  Findings from the async attempt:
 - The VIF1 DMA chain completes before the VU stops, so the DMA busy bit
   is not a completion signal; the kernel's result sentinel (written
   last) is.
-- `VIF1_STAT` bit 7 is not a reliable "VU halted" indication, and
-  `VIF1_FBRST` force-break (even a VIF1 reset) did not clear a stuck VU
-  state; only a physical power cycle did.
+- `VIF1_STAT` bit 7 is DBF (double-buffer flag), not a VU-halted bit
+  (PCSX2 Vif.h): the useful bits are 2 = VEW (E-bit wait: the VIF is
+  waiting for the VU - the VU-completion signal), 8 = VSS (stopped by
+  STOP) and 9 = VFS (stopped by ForceBreak; set after a force break,
+  which therefore does work).  Earlier notes calling bit 7 a halt bit
+  were wrong.
 - Re-kicking before the previous kernel really finished corrupts the
   running microprogram; it can then spin for seconds and ps2link stops
   answering until it ends.  That is the observed "wedge" - not the exit

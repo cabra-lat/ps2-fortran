@@ -64,6 +64,9 @@ and `dbl_buf=.true.` kicks:
   once), while the VIF DMA chain completes before the VU stops: chain
   completion is not a VU-completion signal; a kernel-written result
   sentinel is.
+  VIF1_STAT bit 2 (VEW, E-bit wait) is the VIF's own "waiting for the VU"
+  indication and the natural completion poll (bit 7 is DBF, the
+  double-buffer flag; bits 8/9 are VSS/VFS - stopped by STOP/ForceBreak).
 - Queued (unpack dbl_buf, MSCAL) pairs are not yet understood:
   a single kick of an XTOP kernel runs exactly once, but queuing 4 or 32
   pairs leaves the counter at 829-831 in every configuration - nearly
