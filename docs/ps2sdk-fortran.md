@@ -120,9 +120,11 @@ mips64r5900el-ps2-elf-gfortran -O2 -mfix-r5900 -ffunction-sections -fdata-sectio
   -Wl,--gc-sections -o demo.elf
 ```
 See [`examples/pure_fortran_ps2/`](../examples/pure_fortran_ps2/app/main.f90) (verified on real PS2 hardware via both `make -C examples/pure_fortran_ps2 run PS2_IP=192.168.2.2` and `scripts/fpm-ps2.sh run-hw 192.168.2.2`) and [`tests/src/test_ps2sdk_fortran.f90`](../tests/src/test_ps2sdk_fortran.f90) for complete zero-C examples.
-A double-buffered pipeline test was built and partially diagnosed but not
-validated: after the VU1 reset TOPS starts at 0 (the OFFSET command sets
-BASE := TOPS), and the kernel's first window read is timing-sensitive -
-the payload becomes visible only after enough preceding VU accesses.  A
-robust pipeline test needs a proper VIF/VU handshake, so it was removed
-from the suite rather than left failing.
+A double-buffered pipeline test was built, including a memory handshake
+(EE pre-fills an invalid sentinel, the kernel polls TOPS until the unpack
+overwrites it), but it is not validated: after the VU1 reset TOPS starts at
+0 (the OFFSET command sets BASE := TOPS), the first window read is
+timing-sensitive, and a value (0x8000043C) keeps appearing in EE-cleared
+globals for reasons not yet identified.  A robust pipeline test needs the
+VIF/VU handshake documented, so it was removed from the suite rather than
+left failing.
