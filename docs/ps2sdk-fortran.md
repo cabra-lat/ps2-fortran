@@ -140,3 +140,10 @@ the counter word it updates reads back differently from the VU side than
 from the EE side - the VU's view of a high qword (1010) does not match
 the EE's writes to it.  Without the VIF double-buffer specification this
 cannot be resolved; the pipeline test stays out of the suite.
+Address-mapping probe: the EE puts a test address in qword 8, the kernel
+writes addr+1 to it, and the EE scans all 1024 qwords (all four lanes)
+for the value.  The EE's write to qword 8 persists, but the kernel's
+store is found nowhere in VU data memory - the kernel's view of the
+memory it can write is not the EE's 16 KB window.  This is the last fact
+I could establish by experiment; the mapping itself needs the VIF/VU
+documentation.
