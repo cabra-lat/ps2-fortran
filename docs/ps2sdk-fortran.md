@@ -125,6 +125,9 @@ A double-buffered pipeline test was built, including a memory handshake
 overwrites it), but it is not validated: after the VU1 reset TOPS starts at
 0 (the OFFSET command sets BASE := TOPS), the first window read is
 timing-sensitive, and a value (0x8000043C) keeps appearing in EE-cleared
-globals for reasons not yet identified.  A robust pipeline test needs the
+globals for reasons not yet identified.  A controlled bisect (unpack-only, MSCAL-only, both)
+leaves the same globals exactly zero, so the value arises only inside the
+complex pipeline kernel - consistent with the VU and the EE disagreeing
+about the same window address under double buffering.  A robust pipeline test needs the
 VIF/VU handshake documented, so it was removed from the suite rather than
 left failing.
