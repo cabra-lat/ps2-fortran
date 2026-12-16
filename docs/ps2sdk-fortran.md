@@ -81,12 +81,12 @@ and `dbl_buf=.true.` kicks:
   use), with the EE waiting on a kernel-written sentinel between kicks.
 - EE/VU overlap still measures 1.00: a 32-kernel queued chain next to 8
   EE chunks costs 531 + 1167 us versus 1703 us pipelined, i.e. the sum.
-- A kernel that READS the window (at TOPS or at the previous buffer)
-  gets zeros and the buffers keep stale data, even after a long pure-ALU
-  delay: a VU read while the VIF unpack is pending aborts or drops the
-  unpack.  Only write-only kernels saw kick k's data at TOPS.  Reading
-  and writing the same window from the kernel while streaming is
-  therefore unsafe in this runtime sequence.
+- A scan kernel reading top+d for d=-8..7 finds the payload exactly at
+  d=0: the VU DOES see kick k's data at TOPS+0.  Earlier probes that read
+  TOPS as their first access got zeros because a VU read while the VIF
+  unpack is still draining aborts the unpack - a few preceding accesses
+  (or any equivalent work) avoid it.  Production kernels therefore read
+  globals/fixed data first and the window later, as the demo does.
 
 Working protocol (from examples/vu1_demo/src/vu1_lit3d.vsm, the
 HW-validated reference): unpack globals once at fixed addresses with
