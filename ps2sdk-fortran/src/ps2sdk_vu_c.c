@@ -76,3 +76,37 @@ ps2_vu1_irq_pending (void)
 {
   return vu1_irq_done;
 }
+
+/* VU1 completion interrupt: the microprogram's E instruction raises it when
+   the I bit is set (vu-elf -mvu-end-irq).  The handler counts completions,
+   which is the VU-side signal the DMA chain cannot provide.  */
+static volatile int32_t vu1_end_count;
+
+static int
+vu1_end_handler (int cause)
+{
+  (void) cause;
+  vu1_end_count++;
+  return 1;
+}
+
+int32_t
+ps2_vu1_end_irq_init (void)
+{
+  vu1_end_count = 0;
+  AddIntcHandler (INTC_VU1, vu1_end_handler, 0);
+  EnableIntc (INTC_VU1);
+  return 0;
+}
+
+int32_t
+ps2_vu1_end_count (void)
+{
+  return vu1_end_count;
+}
+
+void
+ps2_vu1_end_clear (void)
+{
+  vu1_end_count = 0;
+}

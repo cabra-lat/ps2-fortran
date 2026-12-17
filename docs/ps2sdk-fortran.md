@@ -170,3 +170,9 @@ value is confounded by stale VU memory (it persists across runs), and
 even then the second payload word reads 0 - only the first unpack word is
 reliably visible to the VU before it reads.  A correct pipeline needs the
 VU-side completion signal documented in the EE manual.
+VU1 completion interrupt: `-mvu-end-irq` (vu-elf) sets the I bit on the
+final E instruction (verified in the emitted ucode as 0xc00002ff), and
+`ps2_vu1_end_irq_init`/`ps2_vu1_end_count` register an INTC_VU1 handler.
+In the first test no interrupt was counted (count=0 with 4M guards) and
+the probe kernel's execution could not be confirmed independently, so the
+VU-side completion signal is implemented but not yet observed working.

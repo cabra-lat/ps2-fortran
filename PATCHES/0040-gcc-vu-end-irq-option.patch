@@ -1,0 +1,23 @@
+--- a/gcc/config/vu/vu.opt
++++ b/gcc/config/vu/vu.opt
+@@ -22,3 +22,6 @@
+ Target RejectNegative Mask(VU0_DATA)
+ Use the VU0 variant: data memory is 4 KB (the entry stack top is 256 qwords).
+ 
++mvu-end-irq
++Target RejectNegative Mask(VU_END_IRQ)
++Set the interrupt bit on the final E instruction, so the VU raises the VU1 interrupt when the microprogram ends.
+--- a/gcc/config/vu/vu.cc
++++ b/gcc/config/vu/vu.cc
+@@ -971,7 +971,10 @@
+   snprintf (vu_lbuf, sizeof vu_lbuf, "nop");
+   /* Pad to the next 128-bit instruction fetch line, like the
+      hand-written kernels do.  */
+-  return vu_with_nops (vu_bundle (0x400002ff, 0x8000033c), 2);
++  /* With -mvu-end-irq the E instruction also sets the I bit, so the
++     VU raises the VU1 interrupt when the microprogram ends.  */
++  return vu_with_nops (vu_bundle (TARGET_VU_END_IRQ ? 0xC00002ff
++						 : 0x400002ff, 0x8000033c), 2);
+ }
+ 
+ /* Splat one VF lane to all four lanes: ADD.xyzw fd, vf0, fs.bc where bc

@@ -66,6 +66,7 @@ module ps2sdk_vu
   public :: vif1_mpg, vif1_direct, vif1_unpack
   public :: ps2_vu1_init, ps2_vu1_wait, ps2_vu1_flush, ps2_vu1_upload_microcode, ps2_vu1_init_double_buffer
   public :: ps2_vu1_kick_batch, ps2_vu1_stat, ps2_vu1_force_break, ps2_vu1_reset
+  public :: ps2_vu1_end_irq_init, ps2_vu1_end_count, ps2_vu1_end_clear
   public :: ps2_vu1_pkt_init, ps2_vu1_pkt_reset, ps2_vu1_pkt_free, ps2_vu1_pkt_qwords
   public :: ps2_vu1_pkt_add_tag, ps2_vu1_pkt_open_cnt, ps2_vu1_pkt_close_cnt
   public :: ps2_vu1_pkt_push_i32, ps2_vu1_pkt_push_f32, ps2_vu1_pkt_push_i64, ps2_vu1_pkt_pad128
@@ -95,6 +96,17 @@ module ps2sdk_vu
     integer(c_int32_t) function ps2_vu1_irq_pending () bind(C, name="ps2_vu1_irq_pending")
       import :: c_int32_t
     end function ps2_vu1_irq_pending
+
+    integer(c_int32_t) function ps2_vu1_end_irq_init () bind(C, name="ps2_vu1_end_irq_init")
+      import :: c_int32_t
+    end function ps2_vu1_end_irq_init
+
+    integer(c_int32_t) function ps2_vu1_end_count () bind(C, name="ps2_vu1_end_count")
+      import :: c_int32_t
+    end function ps2_vu1_end_count
+
+    subroutine ps2_vu1_end_clear () bind(C, name="ps2_vu1_end_clear")
+    end subroutine ps2_vu1_end_clear
   end interface
 
 contains
