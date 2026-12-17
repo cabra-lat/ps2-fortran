@@ -60,6 +60,32 @@ streams results out.  The canonical pipeline is double-buffered VIF1
 input -> microprogram -> XGKICK output while the EE prepares the next
 batch.
 
+## Data-memory model (measured on hardware)
+
+- Data memory is 1024 qwords (16 KB). The compiler's stack starts at the
+  top (`$vi1 = 1024 - frame`), so globals belong in the LOW qwords (the
+  RW demo keeps them at 0..14).
+- Double buffering uses `VIF1_BASE` / `VIF1_OFST`: `TOPS` is exactly
+  `BASE` or `BASE + OFST` (`VIF1_STAT` bit 7, DBF). The `OFFSET` VIF
+  command sets `BASE := TOPS`, so send OFFSET before BASE.
+- The VIF unpack (`dbl_buf=.true.` = address relative to TOPS) is the
+  reliable path INTO VU memory. Direct EE writes to the VU1 window are
+  not observed by the VU (measured), while VU writes are observed by
+  the EE - so do not use EE-written sentinels or pre-filled buffers.
+- Static address offsets are BYTES: advance one qword with +16. A
+  literal address can also be folded inconsistently (see
+  [vu-gcc-target.md](vu-gcc-target.md)) - prefer runtime-derived
+  addresses in kernels.
+- Completion: a microprogram stops at its E-bit (`-mvu-end-irq` sets the
+  interrupt bit too); the VIF DMA chain completing is NOT a VU signal.
+  `MSCAL` stalls until the VU finishes. `VIF1_STAT`: bit 2 VEW, bit 7
+  DBF, bit 8 VSS (STOP), bit 9 VFS (force break).
+- `scripts/vu1emu.f90` runs kernel microcode on the host and validates
+  kernel logic independently of hardware.
+
+The full experimental log (including the still-open double-buffer
+pipeline handshake) is in [ps2sdk-fortran.md](ps2sdk-fortran.md).
+
 ## Hard limits
 
 1024 qwords of data and 2048 bundles of code per program, single
