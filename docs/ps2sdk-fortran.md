@@ -200,3 +200,12 @@ unpack is in flight in this setup - and the second payload qword still
 reads 0 afterwards.  Only the first unpack word is reliably visible to
 the VU before it reads, which is the core limit for a double-buffered
 pipeline until the VIF manual's TOP/TOPS rules are available.
+
+Conclusion of the memory-path investigation: at a pristine qword the
+kernel published its TOPS (a VU -> EE write, visible) but the counter
+read back 0 after an increment, i.e. the VU had read -1 there - stale VU
+memory the EE cannot change.  The VU and EE views differ only in the
+EE -> VU direction: VIF unpack payloads and VU -> EE writes are visible.
+A double-buffered kernel must therefore keep its entire state on the VU
+side and take input only from VIF payloads (payload words are qword 0
+lanes x, y, z, w - read the second word with +4 bytes, not +16).
