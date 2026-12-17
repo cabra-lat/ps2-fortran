@@ -210,3 +210,11 @@ EE -> VU direction: VIF unpack payloads and VU -> EE writes are visible.
 A double-buffered kernel must therefore keep its entire state on the VU
 side and take input only from VIF payloads (payload words are qword 0
 lanes x, y, z, w - read the second word with +4 bytes, not +16).
+
+Official register semantics (EE Users Manual 6.3.x, VIF1_TOP/TOPS):
+VIF1_TOPS is the UNPACK destination (the buffer the VIF is using); at
+MSCAL/MSCALF/MSCNT its value is copied to VIF1_TOP (what XTOP reads) and
+TOPS is set to BASE or BASE+OFST depending on DBF, which is then
+inverted.  The unpack destination is VIF1_TOPS + ADDR + written qwords
+(FLG=1).  So a kernel reads the just-filled buffer at XTOP, and the next
+transfer fills the other one - exactly the model implemented here.
