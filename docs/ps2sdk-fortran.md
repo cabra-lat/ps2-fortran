@@ -176,3 +176,11 @@ final E instruction (verified in the emitted ucode as 0xc00002ff), and
 In the first test no interrupt was counted (count=0 with 4M guards) and
 the probe kernel's execution could not be confirmed independently, so the
 VU-side completion signal is implemented but not yet observed working.
+
+Directional memory test at qword 8 with register-derived addresses (no
+literal-address folding): kernel A does q8 = q8 + 0x2AAA, the EE then
+writes 0x1111 to q8 (read back ok), kernel B publishes q8.  Kernel B
+read kernel A's value, NOT the EE write: EE -> VU writes to the VU1
+data-memory window are not observed by the VU, while VU -> EE writes
+are.  Protocols must not rely on EE-written sentinels or pre-filled
+buffers; the VIF unpack path is the reliable way in.
