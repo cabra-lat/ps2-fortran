@@ -193,3 +193,10 @@ kernels that treat XTOP as the buffer base work only when TOP == TOPS
 (unpack complete), and why reads during an unpack see misleading
 values.  The VIF-internal TOP/TOPS update rules are in the VIF manual,
 which is not available here.
+
+A kernel polling XTOP until it is stable (8 equal reads) exits immediately
+(guard = 8, stored at TOPS+3 qwords), i.e. TOP does not advance while the
+unpack is in flight in this setup - and the second payload qword still
+reads 0 afterwards.  Only the first unpack word is reliably visible to
+the VU before it reads, which is the core limit for a double-buffered
+pipeline until the VIF manual's TOP/TOPS rules are available.
