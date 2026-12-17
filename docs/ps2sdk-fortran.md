@@ -226,5 +226,7 @@ aligned c_loc).  With that, four queued (unpack dbl_buf, MSCAL) pairs each
 execute once (the counter went from a stale -1 to 3) and the last batch's
 echo at TOPS+2 reads back correctly (40).  Earlier failures were caused
 by unaligned DMA source buffers, not by the VU or the protocol.  The
+pipeline is now a permanent passing test (test_vu1_dblpipe, kernel
+tests/vu/dblok4.c).
 kernel must use qword counts for register-derived address arithmetic
 (top+1 is the next qword); lane offsets only come from static folds.
