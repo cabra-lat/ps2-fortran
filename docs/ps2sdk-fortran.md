@@ -218,3 +218,4 @@ TOPS is set to BASE or BASE+OFST depending on DBF, which is then
 inverted.  The unpack destination is VIF1_TOPS + ADDR + written qwords
 (FLG=1).  So a kernel reads the just-filled buffer at XTOP, and the next
 transfer fills the other one - exactly the model implemented here.
+Coverage note: all probes above drive VU1 through ps2_vu1_kick_batch while every passing suite test uses vu1_submit/vu1_exec. A control kernel (absolute addressing, no double buffer) fails under kick_batch but the equivalent addk test passes under vu1_exec, so kick_batch is uncovered and may have regressed.
