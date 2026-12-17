@@ -80,7 +80,13 @@ address that was materialized in a register is used as a QWORD index.
 So `*(int *) 8` means qword 8 in one compile and qword 0 lane z in
 another.  A clean fix would canonicalize constant addresses to `(reg)`
 before the split, which is not structurally distinguishable at emit
-time, so it remains a documented ABI hazard.
+time, so it remains a documented ABI hazard.  Practical rule confirmed
+with the VU emulator: static offsets are BYTES, so advance one qword with
++16 (`x[i+1]` for an int pointer, not `x[i] + 1`). The VU emulator
+(`scripts/vu1emu.f90`) validates kernels independently of hardware: a
+corrected double-buffer kernel behaves exactly as designed there while
+the hardware still leaves an unexplained value in an EE-cleared counter
+qword.
 
 ## Calls and stack frames
 
