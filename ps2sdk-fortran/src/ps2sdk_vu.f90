@@ -483,7 +483,7 @@ contains
 
     call ps2_vu1_pkt_init(pkt, 4)
     call ps2_vu1_pkt_add_tag(pkt, DMA_TAG_CNT, 0, c_null_ptr, vif1_stcycl(1, 1), vif1_stmod(0))
-    call ps2_vu1_pkt_add_tag(pkt, DMA_TAG_END, 0, c_null_ptr, vif1_offset(offset_qw), vif1_base(base_qw))
+    call ps2_vu1_pkt_add_tag(pkt, DMA_TAG_END, 0, c_null_ptr, vif1_base(base_qw), vif1_offset(offset_qw))
     call FlushCache(WRITEBACK_DCACHE)
     block
       integer(c_int) :: rc
