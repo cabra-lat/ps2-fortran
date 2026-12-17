@@ -184,3 +184,12 @@ read kernel A's value, NOT the EE write: EE -> VU writes to the VU1
 data-memory window are not observed by the VU, while VU -> EE writes
 are.  Protocols must not rely on EE-written sentinels or pre-filled
 buffers; the VIF unpack path is the reliable way in.
+
+From the official VU manual (docs.alexrp.com/mips/ee_vu.pdf): XTOP reads
+the VIF's TOP register at the T stage (XITOP reads ITOP).  TOP and TOPS
+are different VIF registers: DBF selects TOPS = BASE or BASE+OFST, while
+TOP is the running write pointer the VU observes.  This explains why
+kernels that treat XTOP as the buffer base work only when TOP == TOPS
+(unpack complete), and why reads during an unpack see misleading
+values.  The VIF-internal TOP/TOPS update rules are in the VIF manual,
+which is not available here.
