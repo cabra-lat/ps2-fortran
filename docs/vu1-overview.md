@@ -65,9 +65,13 @@ batch.
 - Data memory is 1024 qwords (16 KB). The compiler's stack starts at the
   top (`$vi1 = 1024 - frame`), so globals belong in the LOW qwords (the
   RW demo keeps them at 0..14).
-- Double buffering uses `VIF1_BASE` / `VIF1_OFST`: `TOPS` is exactly
-  `BASE` or `BASE + OFST` (`VIF1_STAT` bit 7, DBF). The `OFFSET` VIF
-  command sets `BASE := TOPS`, so send OFFSET before BASE.
+- Double buffering (EE Users Manual 6.3.8) uses `VIF1_BASE` / `VIF1_OFST`,
+  set in that order: after the OFFSET command `TOPS := BASE` and the DBF
+  flag (`VIF1_STAT` bit 7) is cleared.  Data is unpacked at `TOPS + addr`
+  (with the FLG bit set).  At `MSCAL`, `TOP := TOPS` - which is what
+  `XTOP` returns - `TOPS` becomes the other buffer and DBF toggles, so
+  the microprogram always processes the buffer just written while the
+  next unpack fills the other one.  Call `XTOP` once per transfer.
 - The VIF unpack (`dbl_buf=.true.` = address relative to TOPS) is the
   reliable path INTO VU memory. Direct EE writes to the VU1 window are
   not observed by the VU (measured), while VU writes are observed by
