@@ -50,3 +50,4 @@
 | `test_vu1_reload` | runtime | default | 263196 B / 4210160 B | PASS (0.2s) | NOT RUN (no PS2 BIOS / pcsx2) | ok |
 | `test_vu1_dblpipe` | runtime | default | 260556 B / 4210000 B | PASS (0.17s) | NOT RUN (no PS2 BIOS / pcsx2) | ok |
 | `test_vu1_vbench` | runtime | default | 262164 B / 4210016 B | PASS (0.19s) | NOT RUN (no PS2 BIOS / pcsx2) | ok after retry (first: missing marker '__PS2_DONE__ 0'; missing 'SUMMARY failures=0') |
+| `test_vu1_streamgemv` | runtime | default | 261372 B / 4210000 B | FAIL (0.19s) | NOT RUN (no PS2 BIOS / pcsx2) | missing 'SUMMARY failures=0'; forbidden 'FAIL ' present (retried; first: missing 'SUMMARY failures=0'; forbidden 'FAIL ' present) |
