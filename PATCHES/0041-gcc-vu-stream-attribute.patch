@@ -1,0 +1,50 @@
+--- a/gcc/config/vu/vu.cc
++++ b/gcc/config/vu/vu.cc
+@@ -1341,6 +1341,25 @@
+ 
+   vu_current_entry = vu_entry_function_p ();
+ 
++  /* vu_stream arguments are addressed relative to TOPS: load XTOP into
++     their incoming registers once, so kernels never write XTOP.  */
++  {
++    int int_arg = 0;
++    tree arg;
++
++    for (arg = DECL_ARGUMENTS (cfun->decl); arg; arg = DECL_CHAIN (arg))
++      {
++	tree type = TREE_TYPE (arg);
++
++	if (!(POINTER_TYPE_P (type) || INTEGRAL_TYPE_P (type)))
++	  continue;
++	if (lookup_attribute ("vu_stream", DECL_ATTRIBUTES (arg)))
++	  emit_insn (gen_vu_xtop (gen_rtx_REG (SImode,
++					      VI_REG_FIRST + 2 + int_arg)));
++	int_arg++;
++      }
++  }
++
+   if (vu_current_entry)
+     {
+       /* The entry function is reached through the stub at address 0
+@@ -1553,6 +1572,9 @@
+ #undef TARGET_LRA_P
+ #define TARGET_LRA_P vu_lra_p
+ 
++#undef TARGET_ATTRIBUTE_TABLE
++#define TARGET_ATTRIBUTE_TABLE vu_attribute_table
++
+ const char *
+ vu_emit_iand (rtx d, rtx s, rtx t)
+ {
+@@ -1587,4 +1609,11 @@
+ 
+ #include "target-def.h"
+ 
++/* Target attributes.  */
++TARGET_GNU_ATTRIBUTES (vu_attribute_table, {
++  /* { name, min_len, max_len, decl_req, type_req, fn_type_req,
++       affects_type_identity, handler, exclude } */
++  { "vu_stream", 0, 0, true, false, false, false, NULL, NULL },
++});
++
+ struct gcc_target targetm = TARGET_INITIALIZER;

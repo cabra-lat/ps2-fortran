@@ -28,6 +28,10 @@ Status: first working cut.
   into an integer register, so a kernel fed by a VIF1 double-buffered
   unpack can follow the buffer swap (`PATCHES/0036`).  The emitted
   `xtop $viN` is cross-checked against the ISA oracle.
+- An argument marked `__attribute__((vu_stream))` is replaced by `XTOP`
+  at function entry (one `xtop` in the prologue), so kernels address
+  VIF-streamed data relative to TOPS without writing XTOP
+  (`PATCHES/0041`).
 - Open: LRA robustness for vectorized loops, VU0 memory size option.
 
 ## Register model
