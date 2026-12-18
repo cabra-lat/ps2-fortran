@@ -280,3 +280,13 @@ embedded microcode of `test_vu1_gcc`, `test_vu1_gcc_call` and
   force-resetting VU1 from the EE: write 1 to VIF1_FBRST
   (0x10003C10), then 0 - a small EE program doing that restores the
   machine (verified).
+
+QImode memory accesses (open): the VU has no byte memory access, so a
+QI load/store needs the containing word loaded with ILW/ISW and the byte
+extracted/inserted.  Extraction needs a right shift by 8/16/24, which the
+VU lacks (only constant left shifts are expanded); the practical sequence
+is a float round trip (ITOF0, multiply by 2^-8k, FTOI0, IAND), but 2^-8k
+constants cannot be addressed from microcode (.rodata is out of reach).
+Options: build the scale factor with repeated VF division, or keep QI in
+memory only for the aligned (lane x) case and mask with 0xFF.  This
+blocks lsame/sasum-class routines.
